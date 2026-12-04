@@ -6,6 +6,8 @@ import { LINHA_MAC, LINHA_PEDIDOS, lerLinha, lerQuadros } from "./demandas/nuvem
 import { macAcordado, pedidoTravado } from "./demandas/logica.js";
 import { saudacao, dataLonga, cartoesAbertos, juntarQuadros, prontosParaRevisar } from "./casca-logica.js";
 import { APELIDO_DO_DONO } from "./supa.js";
+import { useEspelho } from "./revisao/useEspelho.js";
+import { paraRevisar } from "./revisao/logica.js";
 
 // A casca do Studio de produção: as três abas e o que elas dividem (os quadros e o sinal do Mac).
 // O Ritmo roda inteiro dentro de um quadro, com o código, os dados e as proteções dele: a casca
@@ -182,6 +184,7 @@ function Casca() {
   useTemaDoRitmo();
   const [aba, setAba] = useState(() => { const a = lerLocal("studio-aba", "demandas"); return ABAS.some((x) => x.id === a) ? a : "demandas"; });
   // o Ritmo carrega na primeira vez que a aba abre, ou já na abertura se ficou edição guardada no aparelho
+  const r = useEspelho(aba === "revisao"); // a lista e as capas do Studio de revisão (espelho que o Mac publica)
   const [ritmoAberto, setRitmoAberto] = useState(() => aba === "ritmo" || temCaixaDoRitmo());
   const [pedidoParado, setPedidoParado] = useState(false);
   const versaoNova = useVersaoNova();
@@ -229,7 +232,8 @@ function Casca() {
   const fresca = d.filaOk === true && Date.now() - d.filaLidaEm.current < 120000;
   const acordado = fresca ? macAcordado(d.mac) : null;
   const nDemandas = useMemo(() => cartoesAbertos(colunas, d.mac?.jota ?? null), [colunas, d.mac]);
-  const nRevisar = useMemo(() => prontosParaRevisar(colunas, d.mac?.jota ?? null).length, [colunas, d.mac]);
+  // o número da aba vem da lista do Studio de revisão; enquanto ela não chegou, da fila do Jota (como antes)
+  const nRevisar = useMemo(() => (r.lista ? paraRevisar(r.lista).length : prontosParaRevisar(colunas, d.mac?.jota ?? null).length), [r.lista, colunas, d.mac]);
   const conta = { demandas: nDemandas, revisao: nRevisar, ritmo: 0 };
   const travado = fresca ? pedidoTravado(d.pedidos, d.mac) : null; // refeito a cada minuto e a cada leitura da fila // refeito a cada minuto (o relógio da casca) e a cada leitura da fila
   const alerta = { demandas: pedidoParado || !!travado, revisao: false, ritmo: ritmoComErro && aba !== "ritmo" };
@@ -263,7 +267,7 @@ function Casca() {
       )}
       <main className="palco">
         <section className="aba" hidden={aba !== "demandas"}><Rede><Demandas d={d} celular={celular} acordado={acordado} aoAtencao={setPedidoParado} travado={travado} /></Rede></section>
-        <section className="aba" hidden={aba !== "revisao"}><Rede><Revisao d={d} celular={celular} acordado={acordado} ativa={aba === "revisao"} /></Rede></section>
+        <section className="aba" hidden={aba !== "revisao"}><Rede><Revisao d={d} r={r} celular={celular} acordado={acordado} ativa={aba === "revisao"} /></Rede></section>
         {aba === "ritmo" && !ritmoCarregou && <p className="suave abrindo-ritmo" role="status">Abrindo o Ritmo…</p>}
         {ritmoAberto && <iframe ref={quadro} className="quadro-ritmo" title="Ritmo" src={RITMO_URL} hidden={aba !== "ritmo"} onLoad={() => setRitmoCarregou(true)} />}
       </main>

@@ -70,3 +70,10 @@ export async function lerCard(id) {
   if (!data || !data.card) throw new Error(data?.erro || "resposta estranha do porteiro");
   return data.card;
 }
+
+// A hora da última gravação de algumas linhas, sem baixar o conteúdo (para saber se vale a pena ler de novo).
+export async function lerCarimbos(ids) {
+  const { data, error } = await supabase.from("app_data").select("id, updated_at").in("id", ids);
+  if (error) throw error;
+  return Object.fromEntries((data ?? []).map((l) => [l.id, l.updated_at]));
+}

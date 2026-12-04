@@ -20,11 +20,47 @@ function macInicial() {
     jota: { "clickup:exemplo0k7n": "rev", "clickup:exemplo090z": "rev", "clickup:exemplo08ra": "rev", "clickup:exemplo08re": "edit", "clickup:exemplo08rk": "fila", "clickup:exemplo08d8": "fila" },
   };
 }
+// O espelho do Studio de revisão, de mentira: nomes inventados e "capas" desenhadas (nenhuma foto de verdade aqui).
+const haHoras = (h) => new Date(Date.now() - h * 3600e3).toISOString();
+const capaFalsa = (c1, c2) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 160"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="90" height="160" fill="url(#g)"/><circle cx="45" cy="62" r="17" fill="#F1DFC8"/><path d="M12 160c2-44 16-62 33-62s31 18 33 62z" fill="#F6F2E8"/></svg>`)}`;
+const vid = (slug, titulo, video, h, extra = {}) => ({ slug, cliente: titulo.split(" · ")[1].split(" (")[0], video, comp: slug, travado: false, aprovado: null, notas: 0, mudancas: 0, conferir: null, emoji: "👀", titulo: `👀 ${titulo}`, desde: haHoras(h), criado: haHoras(h + 30), capa: true, ...extra });
+function listaFalsa() {
+  return {
+    versao: 1, atualizado: new Date().toISOString(),
+    videos: [
+      vid("clinica-aurora-jan-s04", "WIDE · Clínica Aurora (jan S04)", "360 · Janeiro Roxo (jan S04)", 1, { capa: false }),
+      vid("spa-jardim-jan-s04", "WIDE · Spa Jardim (jan S04)", "358 · jan S04 (que parte desse dia você dividiria com alguém?)", 2, { capa: false }),
+      vid("caio-nery-dez-s01", "WIDE · Dr. Caio Nery (dez S01)", "355 · dez S01 · Título de exemplo do vídeo, com tamanho de verdade (Wide)", 3),
+      vid("livia-prates-jan-s02", "WIDE · Dra. Lívia Prates (jan S02)", "353 · jan S02 · Outro título de exemplo, um pouco mais comprido que o normal (Wide)", 4, { conferir: { itens: 3, pendentes: 2, rodada: 2 } }),
+      vid("sofia-jardim-dez-s04", "WIDE · Dra. Sofia Jardim (dez S04)", "352 · dez S04 · Natal (Wide)", 18),
+      vid("livia-prates-dez-s04", "WIDE · Dra. Lívia Prates (dez S04)", "351 · dez S04 · Título curto (Wide)", 19, { notas: 1 }),
+      vid("juliana-prado-2", "FÁBIO · Juliana Prado 2 (06/12)", "349 · rotina de exemplo", 20, { conferir: { itens: 2, pendentes: 0, rodada: 2 } }),
+      vid("livia-prates-dez-s03", "WIDE · Dra. Lívia Prates (dez S03)", "347 · dez S03 · Vídeo aprovado hoje (Wide)", 30, { emoji: "✅", titulo: "✅ WIDE · Dra. Lívia Prates (dez S03)", aprovado: haHoras(0.5), travado: true }),
+      vid("pedro-6-videos-01", "WAD · Dr. Pedro (vídeo 1)", "340 · institucional", 24 * 9, { emoji: "✅", titulo: "✅ WAD · Dr. Pedro (vídeo 1)", aprovado: haHoras(24 * 8), travado: true }),
+      vid("marina-couto-1", "FÁBIO · Marina Couto 1", "331 · exemplo antigo", 24 * 40, { emoji: "🗄️", titulo: "🗄️ FÁBIO · Marina Couto 1", aprovado: haHoras(24 * 39), travado: true }),
+    ],
+    conversas: [
+      { titulo: "✂️ WIDE · Spa Jardim (jan S03)", emoji: "✂️", estado: "EDITANDO", alteracao: false, desde: haHoras(1.2) },
+      { titulo: "🔁 FÁBIO · Alice Moura 1 (v02)", emoji: "🔁", estado: "AJUSTE", alteracao: true, desde: haHoras(0.6) },
+      { titulo: "⏸️ WAD · Clínica Sorriso (cortes)", emoji: "⏸️", estado: "FILA", alteracao: false, desde: haHoras(0.2) },
+      { titulo: "👀 WIDE · Dr. Caio Nery (dez S01)", emoji: "👀", estado: "REVISAR", alteracao: false, desde: haHoras(3) },
+    ],
+  };
+}
+const capasFalsas = () => ({ versao: 1, atualizado: new Date().toISOString(), capas: {
+  "caio-nery-dez-s01": capaFalsa("#8C7B66", "#3E362C"), "livia-prates-jan-s02": capaFalsa("#A79A8B", "#5C5248"), "sofia-jardim-dez-s04": capaFalsa("#C9C1B2", "#6E6658"),
+  "livia-prates-dez-s04": capaFalsa("#4B4A46", "#1F1E1C"), "juliana-prado-2": capaFalsa("#B9A27E", "#5A4A30"),
+} });
 function garantirMac() {
   const b = banco();
   if (!b["demandas-mac-v1"]) { b["demandas-mac-v1"] = { data: macInicial(), updated_at: new Date().toISOString() }; salvar(b); }
+  if (!b["studio-revisao-lista-v1"]) b["studio-revisao-lista-v1"] = { data: listaFalsa(), updated_at: new Date().toISOString() };
+  if (!b["studio-revisao-capas-v1"]) b["studio-revisao-capas-v1"] = { data: capasFalsas(), updated_at: new Date().toISOString() };
   const m = b["demandas-mac-v1"];
   m.data.visto = new Date().toISOString();
+  m.data.revisao = true;
+  // window.__render = false no console tira o render de mentira (para ver o "Nenhum render agora")
+  m.data.render = window.__render === false ? { agora: null, espera: 0, segurada: false } : { agora: { comp: "livia-prates-jan-s02", saida: "previa-v2.mp4", pista: "rapida", urgente: true, pct: 40, restanteMs: 70000 }, espera: 1, segurada: false };
   salvar(b);
 }
 function fingirMac(pedidoId) {
@@ -37,6 +73,7 @@ function consulta() {
   const api = {
     select() { q.retorno = true; return api; },
     eq(c, v) { q.filtros.push([c, v]); return api; },
+    in(c, vs) { q.varios = vs; return api; },
     update(v) { q.acao = "update"; q.valores = v; return api; },
     insert(v) { q.acao = "insert"; q.valores = v; return executar(); },
     maybeSingle() { return executar(true); },
@@ -63,6 +100,7 @@ function consulta() {
       (q.valores.data.pedidos || []).filter((p) => !antes.has(p.id)).forEach((p) => fingirMac(p.id));
       return { data: [{ updated_at: q.valores.updated_at }], error: null };
     }
+    if (q.varios) return { data: q.varios.filter((i) => b[i]).map((i) => ({ id: i, updated_at: b[i].updated_at })), error: null };
     const l = b[id];
     return { data: l ? { data: l.data, updated_at: l.updated_at } : null, error: null };
   }

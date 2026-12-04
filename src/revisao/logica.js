@@ -1,0 +1,100 @@
+// Contas da aba "Studio de revisão": tudo aqui só LÊ o espelho que a ponte do Mac publica (lista de vídeos, capas,
+// render). Nada grava. O nome de cada vídeo é UM só em todo lugar: o título da conversa de edição
+// ("WIDE · Dra. Letícia Dracxler (jan S02)"), com o número e o título do vídeo como detalhe embaixo.
+import { diaLocal } from "../demandas/logica.js";
+
+const MES = "jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez";
+const semEmoji = (t) => String(t ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
+const tem = (emoji, base) => String(emoji ?? "").startsWith(base); // o emoji pode vir com ou sem o "enfeite" invisível
+
+export const nomeUnico = (v) => semEmoji(v?.titulo) || v?.cliente || v?.slug || "";
+
+export function agenciaDe(v) {
+  const t = semEmoji(v?.titulo).toUpperCase();
+  if (t.startsWith("WIDE")) return "wide";
+  if (/^F[ÁA]BIO/.test(t)) return "fabio";
+  if (t.startsWith("WAD")) return "wad";
+  if (/\(wide\)\s*$/i.test(v?.video ?? "")) return "wide";
+  return null;
+}
+
+// "351 · dez S04 · Duas pacientes, resultados diferentes (Wide)" → { num: "351", titulo: "Duas pacientes, resultados diferentes" }
+export function numeroETitulo(video) {
+  let t = String(video ?? "").trim(), num = "";
+  const m = /^(\d{2,4})\s*·\s*/.exec(t);
+  if (m) { num = m[1]; t = t.slice(m[0].length); }
+  t = t.replace(new RegExp(`^(?:${MES})\\s*S\\d+\\s*(?:·\\s*)?`, "i"), "")
+    .replace(new RegExp(`\\s*\\((?:wide|f[áa]bio|wad|(?:${MES})\\s*S\\d+)\\)\\s*$`, "i"), "").trim();
+  const dentro = /^\((.*)\)$/.exec(t); // "(que parte desse ritual…)" → sem os parênteses
+  if (dentro) t = dentro[1].trim();
+  return { num, titulo: t };
+}
+export const detalhe = (v) => { const { num, titulo } = numeroETitulo(v?.video); return [num, titulo].filter(Boolean).join(" · "); };
+
+export const estaParaRevisar = (v) => tem(v.emoji, "👀") && !v.aprovado && !v.travado;
+const porDataDesc = (campo) => (a, b) => String(b[campo] ?? "").localeCompare(String(a[campo] ?? ""));
+export const paraRevisar = (lista) => (lista?.videos ?? []).filter(estaParaRevisar).sort((a, b) => Date.parse(b.desde ?? 0) - Date.parse(a.desde ?? 0));
+
+// a mesma etiqueta no Mac e no celular (antes só o celular mostrava)
+export function etiqueta(v) {
+  const n = v.conferir?.pendentes ?? 0;
+  if (n > 0) return { texto: `conferir · ${n} ${n > 1 ? "itens" : "item"}`, tom: "alt" };
+  if (v.conferir) return { texto: "conferido", tom: "ok" };
+  return { texto: "1ª revisão", tom: "nota" };
+}
+
+const EDICAO = [["✂", "Jota editando", "nota"], ["🔁", "ajuste em andamento", "nota"], ["📤", "exportando", "nota"], ["⏸", "na fila", "ok"], ["⏳", "esperando", "neutro"]];
+export function emEdicao(lista) {
+  return (lista?.conversas ?? []).flatMap((c) => {
+    const e = EDICAO.find(([base]) => tem(c.emoji, base));
+    return e ? [{ nome: semEmoji(c.titulo), ag: agenciaDe(c), texto: c.alteracao && e[0] === "✂" ? "alteração em andamento" : e[1], tom: e[2], desde: c.desde }] : [];
+  }).sort((a, b) => Date.parse(b.desde ?? 0) - Date.parse(a.desde ?? 0));
+}
+
+export function aprovadosHoje(lista, hoje = diaLocal()) {
+  return (lista?.videos ?? []).filter((v) => v.aprovado && diaLocal(new Date(v.aprovado)) === hoje).sort(porDataDesc("aprovado"));
+}
+
+// "hoje 03:46", "ontem 20:35" ou "02/12"
+export function quando(iso, agora = new Date()) {
+  const d = new Date(iso);
+  if (!iso || Number.isNaN(d.getTime())) return "";
+  const p = (n) => String(n).padStart(2, "0");
+  const hora = `${p(d.getHours())}:${p(d.getMinutes())}`;
+  const ontem = new Date(agora); ontem.setDate(ontem.getDate() - 1);
+  if (diaLocal(d) === diaLocal(agora)) return `hoje ${hora}`;
+  if (diaLocal(d) === diaLocal(ontem)) return `ontem ${hora}`;
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}`;
+}
+
+// O aviso de render: só VÍDEO renderizando, em qual pista, se é urgente, quanto falta e quantos esperam.
+export function textoRender(render, videos) {
+  const a = render?.agora;
+  if (!a) return null;
+  const v = (videos ?? []).find((x) => x.comp && x.comp === a.comp);
+  const nome = v ? [numeroETitulo(v.video).num, nomeUnico(v).replace(/^(WIDE|F[ÁA]BIO|WAD)\s*·\s*/i, "")].filter(Boolean).join(" · ") : a.comp;
+  const partes = [a.pista === "rapida" ? "pista rápida" : "pista normal"];
+  if (a.urgente) partes.push("urgente");
+  if (a.restanteMs > 0) partes.push(`falta ~${Math.max(1, Math.round(a.restanteMs / 60000))} min`);
+  return { titulo: `Renderizando · ${nome}`, linha: partes.join(" · "), espera: render.espera || 0 };
+}
+
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+// "Todos os vídeos": por mês de criação, do mais novo para o mais antigo
+export function porMes(lista) {
+  const grupos = new Map();
+  for (const v of [...(lista?.videos ?? [])].sort(porDataDesc("criado"))) {
+    const d = new Date(v.criado);
+    const k = Number.isNaN(d.getTime()) ? "sem data" : `${MESES[d.getMonth()]} de ${d.getFullYear()}`;
+    grupos.set(k, [...(grupos.get(k) ?? []), v]);
+  }
+  return [...grupos].map(([mes, videos]) => ({ mes, videos }));
+}
+export function estadoCurto(v) {
+  if (v.aprovado) return { texto: `aprovado ${quando(v.aprovado).replace(/ \d\d:\d\d$/, "")}`, tom: "ok" };
+  if (v.travado) return { texto: "travado", tom: "neutro" };
+  if (estaParaRevisar(v)) return { texto: "para revisar", tom: "nota" };
+  if (tem(v.emoji, "🗄")) return { texto: "arquivado", tom: "neutro" };
+  if (tem(v.emoji, "✅")) return { texto: "entregue", tom: "ok" };
+  return { texto: "em edição", tom: "neutro" };
+}
