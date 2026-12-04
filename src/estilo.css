@@ -407,3 +407,149 @@ html.escuro .cel { --sombra: 0 1px 2px rgba(0, 0, 0, .35); }
 .folha .dupla .botao { flex: 1 1 0; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* ================================================================ O JOTA NA LATERAL (04/12/2026)
+   Mac: coluna à esquerda em Demandas e no Studio de revisão (o palco vira [Jota | aba]); celular: faixa no topo que
+   abre a folha. A tela usa a largura toda da janela. */
+.topo { max-width: none; padding-left: 24px; padding-right: 24px; }
+.palco.com-jota { display: grid; grid-template-columns: clamp(300px, 24vw, 360px) minmax(0, 1fr); gap: 16px; padding: 4px 0 0 24px; }
+.palco.com-jota > .aba { min-width: 0; }
+.palco.com-jota > .quadro-ritmo { grid-column: 1 / -1; }
+.palco.com-jota .rv, .palco.com-jota .dm { max-width: none; padding-left: 0; padding-right: 24px; padding-top: 4px; }
+.palco.com-jota .rv-mesa { grid-template-columns: minmax(0, 1fr) clamp(300px, 26vw, 420px); }
+.dm.com-jota .colunas { grid-auto-columns: minmax(0, 1fr); }
+.dm.com-jota .topo-dm { gap: 14px; }
+.dm.com-jota .topo-dm > .suave { flex: 1 1 auto; font-size: 12.5px; }
+
+.jt { display: flex; flex-direction: column; min-height: 0; height: calc(100% - 14px); overflow: hidden; }
+.jt-cab { display: flex; align-items: center; gap: 14px; padding: 16px 16px 12px; }
+.jt-quem { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.jt-quem h2 { font-size: 19px; font-weight: 800; letter-spacing: -.01em; }
+.jt-estado { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); }
+.jt-estado .ponto { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-faint); }
+.jt-estado.trabalhando { color: var(--sage-deep); } .jt-estado.trabalhando .ponto { background: var(--sage); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sage) 22%, transparent); }
+.jt-estado.esperando { color: var(--gold-deep); } .jt-estado.esperando .ponto { background: var(--gold); }
+.jt-estado.fora { color: var(--danger-texto, #b4533f); } .jt-estado.fora .ponto { background: var(--danger, #c0533f); }
+.jt-quem .pequeno, .pequeno { font-size: 12px; }
+.jt-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0 16px 12px; }
+.jt-nums span { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 11px; background: var(--wash); font-size: 11.5px; font-weight: 600; color: var(--ink-faint); }
+.jt-nums b { font-size: 18px; font-weight: 800; color: var(--ink); line-height: 1.15; }
+.jt-renders { display: flex; flex-direction: column; gap: 12px; margin: 0 16px 12px; padding: 11px 12px; border-radius: 12px; background: var(--wash); font-size: 12.5px; }
+.jt-renders .rv-rd-topo b { font-size: 12.5px; }
+.jt-renders .rv-rd-linha { font-size: 11.5px; }
+.jt-sec { display: flex; align-items: center; gap: 8px; padding: 12px 16px 6px; }
+.jt-sec h3 { flex: 1; margin: 0; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-faint); display: flex; gap: 7px; }
+.botao.pequeno { min-height: 28px; padding: 0 9px; font-size: 12px; gap: 6px; border-radius: 8px; }
+.jt-lista { flex: 1 1 40%; min-height: 120px; display: flex; flex-direction: column; border-top: 1px solid var(--hair); }
+.jt-lista.curta { flex: 0 1 26%; }
+.jt-rola { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
+.jt-grupo h4 { margin: 0; padding: 8px 16px 3px; display: flex; gap: 7px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-faint); }
+.jt-grupo ul { list-style: none; margin: 0; padding: 0; }
+.jt-grupo li { display: flex; align-items: center; gap: 10px; padding: 6px 16px; }
+.jt-em { width: 20px; flex: 0 0 auto; text-align: center; font-size: 15px; }
+.jt-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.jt-nome b { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jt-etq { align-self: flex-start; margin-top: 3px; padding: 1px 8px; border-radius: 7px; font-size: 11px; font-weight: 700; background: var(--pilula); color: var(--ink-soft); }
+.jt-etq.fazendo { background: var(--gold-wash); color: var(--gold-deep); }
+.jt-etq.voce { background: var(--lav-wash, #262740); color: var(--lav-deep, #CBCCF2); }
+.jt-grupo .ponto { width: 7px; height: 7px; border-radius: 50%; background: var(--pilula); flex: 0 0 auto; }
+.jt-grupo .ponto.vivo { background: var(--sage); }
+.jt-vazio { padding: 10px 16px; font-size: 12.5px; }
+.jt-vaga { border-top: 1px solid var(--hair); overflow-y: auto; max-height: 52%; flex: 0 0 auto; }
+.jt-vaga .pedido-no-jota { padding: 14px 16px; }
+.jt-vaga .pedido-no-jota .pedido-cabeca h2 { font-size: 15px; }
+.jt-conversa { flex: 1 1 52%; min-height: 200px; display: flex; flex-direction: column; border-top: 1px solid var(--hair); background: var(--wash); }
+.jt-conversa.curta { flex: 0 0 auto; min-height: 0; }
+.jt-conversa.curta .jt-fio { max-height: 140px; }
+.jt-fio { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; padding: 4px 12px 10px; }
+.jt-ele, .jt-eu { max-width: 94%; padding: 8px 11px; font-size: 12.5px; line-height: 1.45; }
+.jt-ele { align-self: flex-start; border-radius: 12px 12px 12px 4px; background: var(--surface); border: 1px solid var(--hair); }
+.jt-eu { align-self: flex-end; border-radius: 12px 12px 4px 12px; background: var(--sage-wash); }
+.jt-ele small, .jt-eu small { display: block; margin-bottom: 2px; font-size: 10.5px; font-weight: 700; color: var(--ink-faint); }
+.jt-eu small { color: var(--sage-deep); text-align: right; }
+.jt-eu .botao { margin-top: 6px; }
+.jt-txt p { margin: 0 0 6px; } .jt-txt p:last-child { margin-bottom: 0; }
+.jt-txt ul, .jt-txt ol { margin: 4px 0 6px; padding-left: 18px; }
+.jt-txt code { font-size: .92em; padding: 1px 4px; border-radius: 4px; background: var(--pilula); }
+.jt-txt pre { margin: 4px 0; padding: 8px; border-radius: 8px; background: var(--pilula); overflow-x: auto; font-size: 11.5px; }
+.jt-txt a { color: var(--gold); font-weight: 700; word-break: break-all; }
+.jt-tabela { overflow-x: auto; margin: 4px 0 6px; }
+.jt-tabela table { border-collapse: collapse; font-size: .95em; }
+.jt-tabela th, .jt-tabela td { padding: 4px 10px 4px 0; border-bottom: 1px solid var(--hair); text-align: left; vertical-align: top; }
+.jt-tabela th { color: var(--ink-faint); font-weight: 700; }
+.jt-ev { align-self: center; max-width: 92%; margin: 0; padding: 3px 10px; border-radius: 999px; background: var(--pilula); font-size: 11px; font-weight: 600; color: var(--ink-soft); text-align: center; }
+.jt-escrever { display: flex; gap: 8px; align-items: flex-end; padding: 10px 12px 12px; border-top: 1px solid var(--hair); }
+.jt-escrever textarea { flex: 1; min-width: 0; min-height: 40px; max-height: 140px; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--hair-forte); background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; line-height: 1.4; resize: none; field-sizing: content; }
+.jt-escrever textarea:focus { outline: 2px solid var(--foco); outline-offset: 1px; }
+.botao.sage { background: var(--sage); border-color: var(--sage); color: var(--oliva-tinta, #171B14); }
+.botao.sage:disabled { opacity: .45; }
+.jt-escrever.grande { flex-wrap: wrap; padding: 14px 16px 16px; }
+.jt-escrever.grande textarea { min-height: 70px; font-size: 14px; }
+.jt-dica { flex: 1 0 100%; margin: 0; }
+
+/* janelas (Mac) */
+.jt-veu { position: fixed; inset: 0; z-index: 70; background: rgba(10, 12, 8, .55); animation: some-fundo .18s var(--ease); }
+.jt-janela { position: absolute; left: 24px; top: 84px; bottom: 22px; display: flex; flex-direction: column; overflow: hidden; background: var(--surface); border: 1px solid var(--hair-forte); border-radius: 20px; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .8); animation: sobe .24s var(--ease); }
+.jt-janela.conversa { width: min(760px, calc(100vw - 48px)); }
+.jt-janela.lista { width: min(640px, calc(100vw - 48px)); bottom: auto; max-height: calc(100vh - 110px); }
+.jt-janela-cab { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--hair); }
+.jt-janela-cab .jt-quem { flex: 1; }
+.jt-janela-cab h2 { font-size: 16px; }
+.jt-estado-sub { font-size: 12px; font-weight: 600; color: var(--sage-deep); }
+.jt-janela .jt-fio { padding: 18px 20px; gap: 12px; background: var(--wash); }
+.jt-janela .jt-ele, .jt-janela .jt-eu { max-width: 80%; font-size: 13.5px; padding: 11px 14px; }
+.jt-janela .jt-renders { margin: 12px 16px 0; }
+.jt-rola.grande { padding: 6px 0 14px; }
+.jt-rola.grande .jt-grupo li { padding: 9px 20px; border-top: 1px solid var(--hair); }
+.jt-rola.grande .jt-grupo h4 { padding: 14px 20px 6px; }
+.jt-rola.grande .jt-nome b { white-space: normal; font-size: 13.5px; }
+
+/* celular: faixa no topo + folha */
+.jt-faixa { display: flex; align-items: center; gap: 10px; width: calc(100% - 28px); margin: 0 14px 8px; padding: 9px 12px; border-radius: 16px; border: 1px solid var(--hair); background: var(--surface); color: var(--ink); text-align: left; font: inherit; }
+.jt-faixa-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.jt-faixa-txt b { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.jt-faixa-txt .suave { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jt-faixa-seta { transform: rotate(-90deg); color: var(--ink-faint); }
+.jt-folha { display: flex; flex-direction: column; height: 92dvh; padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); }
+.jt-folha-cab { display: flex; align-items: center; gap: 4px; padding: 0 10px; }
+.jt-folha-cab .jt-cab { padding: 8px 6px 10px; }
+.jt-folha .jt-nums { padding: 0 14px 10px; }
+.jt-folha .jt-renders { margin: 0 14px 10px; }
+.jt-det { margin: 0 14px 8px; border-radius: 12px; background: var(--wash); }
+.jt-det summary { padding: 10px 12px; font-size: 13px; font-weight: 800; cursor: pointer; }
+.jt-det .jt-grupo li { padding: 6px 12px; }
+.jt-folha .jt-fio { flex: 1; background: var(--wash); padding: 12px; margin: 0 14px; border-radius: 14px 14px 0 0; }
+.jt-folha .jt-escrever { margin: 0 14px; border-radius: 0 0 14px 14px; background: var(--wash); }
+.jt-folha .jt-escrever textarea { font-size: 16px; } /* 16 px: o Android não dá zoom ao tocar */
+
+/* o avatar trabalhando: a mão e o clipe da linha do tempo se mexem, o selo pulsa */
+@media (prefers-reduced-motion: no-preference) {
+  .jt-av.vivo .jt-clipe { animation: jt-clipe 3s ease-in-out infinite; transform-box: fill-box; transform-origin: left center; }
+  .jt-av.vivo .jt-mao { animation: jt-mao 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: left center; }
+  .jt-selo.vivo .b1 { animation: jt-barra 1.1s ease-in-out infinite; } .jt-selo.vivo .b2 { animation: jt-barra 1.3s ease-in-out infinite .2s; } .jt-selo.vivo .b3 { animation: jt-barra .9s ease-in-out infinite .1s; }
+  .jt-selo .b1, .jt-selo .b2, .jt-selo .b3 { transform-box: fill-box; transform-origin: center; }
+}
+@keyframes jt-clipe { 0%, 100% { transform: scaleX(.4); } 50% { transform: scaleX(1.5); } }
+@keyframes jt-mao { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-6deg); } }
+@keyframes jt-barra { 0%, 100% { transform: scaleY(.55); } 50% { transform: scaleY(1.25); } }
+.dm.com-jota .topo-dm { margin-top: 0; padding-top: 0; border-top: 0; }
+/* coluna do Jota mais enxuta em cima (a conversa precisa da altura) */
+.jt > .jt-cab { padding: 12px 14px 8px; gap: 12px; }
+.jt > .jt-cab h2 { font-size: 17px; }
+.jt > .jt-nums { padding: 0 14px 10px; }
+.jt > .jt-nums span { padding: 6px 9px; flex-direction: row; align-items: baseline; gap: 5px; }
+.jt > .jt-nums b { font-size: 15px; }
+.jt > .jt-renders { margin: 0 14px 10px; padding: 9px 11px; gap: 9px; }
+.jt-renders .rv-rd { gap: 5px; }
+.jt-renders .rv-rd-topo b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jt-renders .rv-barra { height: 7px; }
+.jt-lista { flex: 1 1 34%; }
+.jt-conversa { flex: 1 1 60%; min-height: 230px; }
+/* com pedido montando em Demandas: a lista do Jota encolhe para o título (o "Ver tudo" continua) e o pedido ganha a altura */
+.jt-lista.curta { flex: 0 0 auto; min-height: 0; }
+.jt-lista.curta .jt-rola { display: none; }
+.jt-vaga { flex: 1 1 auto; max-height: none; min-height: 0; }
+.jt-conversa.curta .jt-fio { max-height: 96px; }
+/* com pedido montando: a conversa vira só o título com "Abrir" (o pedido já tem a caixa de texto dele) */
+.jt-conversa.curta .jt-fio, .jt-conversa.curta .jt-escrever { display: none; }
+.jt-conversa.curta { background: none; }

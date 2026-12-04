@@ -45,6 +45,9 @@ function listaFalsa() {
       { titulo: "🔁 FÁBIO · Alice Moura 1 (v02)", emoji: "🔁", estado: "AJUSTE", alteracao: true, desde: haHoras(0.6) },
       { titulo: "⏸️ WAD · Clínica Sorriso (cortes)", emoji: "⏸️", estado: "FILA", alteracao: false, desde: haHoras(0.2) },
       { titulo: "👀 WIDE · Dr. Caio Nery (dez S01)", emoji: "👀", estado: "REVISAR", alteracao: false, desde: haHoras(3) },
+      { titulo: "⏳ WIDE · Dra. Lívia Prates (jan S01 · ajustes)", emoji: "⏳", estado: "NA FILA DE AJUSTE", alteracao: false, desde: haHoras(2) },
+      { titulo: "⏳ WIDE · Dra. Sofia Jardim (dez S05 · ajustes)", emoji: "⏳", estado: "NA FILA DE AJUSTE", alteracao: false, desde: haHoras(1.8) },
+      { titulo: "✅ WIDE · Dra. Lívia Prates (dez S03)", emoji: "✅", estado: "ENTREGUE", alteracao: false, desde: haHoras(5) },
     ],
   };
 }
@@ -67,11 +70,21 @@ const detalheFalso = () => ({ versao: 1, atualizado: new Date().toISOString(), v
   "livia-prates-dez-s04": { copia: { grande: true }, conferir: null, notas: [], gerais: [] },
   "juliana-prado-2": { copia: copiaFalsa, conferir: { rodada: 2, itens: [{ id: 1, quadro: 30, titulo: "Música do começo", antes: "música antiga", agora: "música nova", estado: "ok", falta: "" }] }, notas: [], gerais: [] },
 } });
+// a conversa do Jota (de mentira): o que a ponte do Mac espelharia
+const conversaFalsa = () => ({ versao: 1, sessao: "teste", atualizado: new Date().toISOString(), mensagens: [
+  { id: "c1", q: "ev", t: haHoras(1.1), texto: "O Joel aprovou o vídeo pelo botão \"Aprovar o vídeo\" (18:10)." },
+  { id: "c2", q: "j", t: haHoras(1.1), texto: "O 353 (Lívia, jan S02) foi aprovado e já está **exportando** para a pasta do lote." },
+  { id: "c3", q: "e", t: haHoras(0.9), texto: "Passa os ajustes da Wide na frente, entrego hoje." },
+  { id: "c4", q: "j", t: haHoras(0.85), texto: "Combinado, a Wide passou na frente. Situação agora:\n\n| Vídeo | Situação |\n|---|---|\n| ✂️ Spa Jardim (jan S03) | editando |\n| 🔁 Alice Moura (v02) | ajuste em andamento |\n| 👀 Caio Nery (dez S01) | pronto para você |\n\nTe aviso quando o Spa Jardim voltar para \"Para revisar\"." },
+  { id: "c5", q: "e", t: haHoras(0.3), texto: "E a WAD?" },
+  { id: "c6", q: "j", t: haHoras(0.29), texto: "A WAD está na fila: a Clínica Sorriso (cortes) entra assim que o Spa Jardim terminar." },
+] });
 function garantirMac() {
   const b = banco();
   if (!b["demandas-mac-v1"]) { b["demandas-mac-v1"] = { data: macInicial(), updated_at: new Date().toISOString() }; salvar(b); }
   if (!b["studio-revisao-lista-v1"]) b["studio-revisao-lista-v1"] = { data: listaFalsa(), updated_at: new Date().toISOString() };
   if (!b["studio-revisao-capas-v1"]) b["studio-revisao-capas-v1"] = { data: capasFalsas(), updated_at: new Date().toISOString() };
+  if (!b["studio-jota-conversa-v1"]) b["studio-jota-conversa-v1"] = { data: conversaFalsa(), updated_at: new Date().toISOString() };
   if (!b["studio-revisao-detalhe-v1"]) b["studio-revisao-detalhe-v1"] = { data: detalheFalso(), updated_at: new Date().toISOString() };
   const m = b["demandas-mac-v1"];
   m.data.visto = new Date().toISOString();

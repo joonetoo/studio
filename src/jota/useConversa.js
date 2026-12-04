@@ -1,0 +1,37 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { lerCarimbos, lerLinha } from "../demandas/nuvem.js";
+
+// A conversa do Jota que a ponte do Mac espelha na nuvem (só leitura). Pergunta só o carimbo a cada 5 s com o app na
+// frente; a linha inteira só é lida quando o carimbo muda. Fica guardada no aparelho: o app abre já com a conversa.
+export const LINHA_CONVERSA = "studio-jota-conversa-v1";
+const CACHE = "studio-jota-conversa";
+const lerLocal = () => { try { return JSON.parse(localStorage.getItem(CACHE)) ?? null; } catch { return null; } };
+
+export function useConversa() {
+  const [dado, setDado] = useState(lerLocal); // { valor, carimbo }
+  const atual = useRef(dado);
+  atual.current = dado;
+  const andando = useRef(false);
+  const atualizar = useCallback(async () => {
+    if (andando.current) return;
+    andando.current = true;
+    try {
+      const c = (await lerCarimbos([LINHA_CONVERSA]))[LINHA_CONVERSA];
+      if (!c || c === atual.current?.carimbo) return;
+      const l = await lerLinha(LINHA_CONVERSA);
+      if (!l.ok || !l.valor) return;
+      const novo = { valor: l.valor, carimbo: l.carimbo };
+      try { localStorage.setItem(CACHE, JSON.stringify(novo)); } catch { /* aparelho cheio: fica na memória */ }
+      setDado(novo);
+    } catch { /* sem sinal: fica a última */ } finally { andando.current = false; }
+  }, []);
+  useEffect(() => {
+    atualizar();
+    const t = setInterval(() => { if (document.visibilityState === "visible") atualizar(); }, 5000);
+    const vis = () => { if (document.visibilityState === "visible") atualizar(); };
+    document.addEventListener("visibilitychange", vis);
+    window.addEventListener("online", vis);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", vis); window.removeEventListener("online", vis); };
+  }, [atualizar]);
+  return { espelho: dado?.valor ?? null, atualizar };
+}

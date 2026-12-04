@@ -321,10 +321,7 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
         <h2>Para revisar<span className="conta">{revisar.length}</span>{!celular && revisar.length > 1 && <span className="fraco rv-ordem">do mais novo para o mais antigo</span>}</h2>
         {revisar.length ? <ul className={celular ? "rv-cartoes" : ""}>{revisar.map(linhaRevisar)}</ul> : <p className="vazio">Nada{de} esperando revisão agora.</p>}
       </section>
-      <section className="cartao rv-bloco">
-        <h2>Em edição<span className="conta apagada">{edicao.length}</span></h2>
-        {edicao.length ? <ul>{edicao.map(linhaEdicao)}</ul> : <p className="vazio">Nenhum vídeo{de} em edição agora.</p>}
-      </section>
+      {/* "Em edição" saiu daqui (04/12/2026): o que o Jota está fazendo fica na coluna dele, à esquerda */}
     </>
   );
   const todos = !meses.length && filtro ? <p className="vazio">Nenhum vídeo{de} na lista.</p> : meses.map((g) => (
@@ -345,7 +342,6 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
   if (celular) {
     return (
       <div className="rv">
-        <AvisoRender render={d.mac?.render} videos={lista.videos} celular />
         {avisos}
         {escolha}
         {vista === "agora" ? <>{agora}{aprovadosBloco}</> : todos}
@@ -357,7 +353,7 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
       {avisos}
       <div className="rv-mesa">
         <div className="rv-esq">{escolha}{vista === "agora" ? agora : todos}</div>
-        <aside className="rv-dir"><AvisoRender render={d.mac?.render} videos={lista.videos} />{aprovadosBloco}</aside>
+        <aside className="rv-dir">{aprovadosBloco}</aside>
       </div>
     </div>
   );

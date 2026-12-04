@@ -10,6 +10,7 @@ import { useEspelho } from "./revisao/useEspelho.js";
 import { paraRevisar } from "./revisao/logica.js";
 import { useRitmo } from "./revisao/useRitmo.js";
 import { aLancar, proposta } from "./revisao/lancamento.js";
+import { ColunaJota, FaixaJota } from "./jota/Jota.jsx";
 
 // A casca do Studio de produção: as três abas e o que elas dividem (os quadros e o sinal do Mac).
 // O Ritmo roda inteiro dentro de um quadro, com o código, os dados e as proteções dele: a casca
@@ -196,6 +197,9 @@ function Casca() {
   const [vagaDoEditor, setVagaDoEditor] = useState(null);
   const versaoNova = useVersaoNova();
   const [ritmoComErro, setRitmoComErro] = useState(false);
+  // o Jota na lateral (04/12/2026): em Demandas o "Pedido ao Jota" é desenhado dentro da coluna dele, nesta vaga
+  const [vagaPedido, setVagaPedido] = useState(null);
+  const [comPedido, setComPedido] = useState(false);
   const [ritmoCarregou, setRitmoCarregou] = useState(false);
 
   // Fluidez: o Ritmo começa a carregar sozinho logo depois que a casca abre (com o aparelho já parado), para a
@@ -279,6 +283,8 @@ function Casca() {
   const compacta = !celular && aba === "revisao" && editorAberto;
   const videoNoCelular = celular && aba === "revisao" && editorAberto; // revisando um vídeo no celular: a tela é toda dele
   const marca = (id) => (alerta[id] ? <span className="alerta" role="img" aria-label="precisa de atenção" /> : conta[id] > 0 ? <span className="conta">{conta[id]}</span> : null);
+  const comJota = !celular && aba !== "ritmo" && !compacta; // Mac: o Jota à esquerda em Demandas e no Studio de revisão
+  const faixaJota = celular && aba !== "ritmo" && !videoNoCelular;
   const sinal = <span className="sinal"><span className={`ponto ${acordado ? "verde" : "cinza"}`} aria-hidden="true" />{d.filaOk === false ? "sem contato com a nuvem" : acordado === null ? "conferindo o Mac…" : acordado ? "Jota no ar" : "Mac desligado"}</span>;
 
   return (
@@ -309,8 +315,10 @@ function Casca() {
         <div className="faixa ok faixa-versao" role="status"><span>Saiu uma versão nova do Studio.</span>
           <button className="botao" onClick={() => location.reload()}>Atualizar</button></div>
       )}
-      <main className="palco">
-        <section className="aba" hidden={aba !== "demandas"}><Rede><Demandas d={d} celular={celular} acordado={acordado} aoAtencao={setPedidoParado} travado={travado} /></Rede></section>
+      {faixaJota && <Rede><FaixaJota d={d} r={r} acordado={acordado} /></Rede>}
+      <main className={`palco${comJota ? " com-jota" : ""}`}>
+        {comJota && <Rede><ColunaJota d={d} r={r} acordado={acordado} vagaPedido={setVagaPedido} comPedido={aba === "demandas" && comPedido} /></Rede>}
+        <section className="aba" hidden={aba !== "demandas"}><Rede><Demandas d={d} celular={celular} acordado={acordado} aoAtencao={setPedidoParado} travado={travado} vaga={comJota ? vagaPedido : null} aoPedido={setComPedido} /></Rede></section>
         <section className="aba" hidden={aba !== "revisao"}><Rede><Revisao d={d} r={r} celular={celular} acordado={acordado} ativa={aba === "revisao"} aoEditor={setEditorAberto} vagaNaBarra={vagaDoEditor} lancamento={lancamento} /></Rede></section>
         {aba === "ritmo" && !ritmoCarregou && <p className="suave abrindo-ritmo" role="status">Abrindo o Ritmo…</p>}
         {ritmoAberto && <iframe ref={quadro} className="quadro-ritmo" title="Ritmo" src={RITMO_URL} hidden={aba !== "ritmo"} onLoad={() => setRitmoCarregou(true)} />}

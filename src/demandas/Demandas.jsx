@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AGENCIAS, ESTADOS_JOTA, alternar, estadoDoPedido, horaCurta, jotaDoCard, pedidoRecente, prazoInfo, textoPedido } from "./logica.js";
 import { acrescentarPedido } from "./nuvem.js";
@@ -76,7 +77,7 @@ function useDitado(onTexto) {
   return { ouvindo, erro, comecar, parar };
 }
 
-export default function Demandas({ d, celular, acordado, aoAtencao, travado }) {
+export default function Demandas({ d, celular, acordado, aoAtencao, travado, vaga, aoPedido }) {
   const { quadros, lendo, erroQuadros, mac, pedidos, atualizarQuadros, atualizarFila, rapidoAte } = d;
   const [selecao, setSelecao] = useState(() => ler(LOCAL.selecao, []));
   const [fala, setFala] = useState(() => ler(LOCAL.fala, ""));
@@ -243,6 +244,9 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado }) {
   }, [pedidos, mudarPendentes]);
 
   const travaEdicao = !!envio || mandando || pendentes.length > 0;
+  // com o Jota na lateral, o pedido aparece na coluna dele só quando tem card escolhido ou pedido saindo/parado
+  const pedidoNaTela = selecao.length > 0 || !!envio || mandando || pendentes.length > 0;
+  useEffect(() => { aoPedido?.(pedidoNaTela); }, [pedidoNaTela, aoPedido]);
   const mandar = () => {
     if (travaEdicao) return; // um pedido de cada vez
     if (!selecao.length) { setAviso({ texto: "Escolha pelo menos um vídeo antes de mandar.", tom: "neutro" }); return; }
@@ -337,7 +341,7 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [colunas, ordemDe, jota, abertas, celular, filtro, emContagem, mandando, abrirCard]);
 
-  const ultimo = pedidos[pedidos.length - 1];
+  const ultimo = pedidos.filter((p) => !p?.conversa).at(-1); // as mensagens da conversa com o Jota não são pedido de vídeo
   const estUltimo = ultimo ? estadoDoPedido(ultimo, mac) : null;
   const textoUltimo = ultimo ? `Último pedido ${horaCurta(ultimo.criado)}: ${estUltimo.texto}${estUltimo.quando ? ` ${horaCurta(estUltimo.quando)}` : ""}` : "";
   const errosDeQuadro = colunas.filter((c) => c.erro);
@@ -440,6 +444,19 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado }) {
       <button className="botao ouro" onClick={() => atualizarQuadros()}>Tentar de novo</button></div></div>
   );
 
+  if (!celular && vaga) {
+    // Mac com o Jota na lateral: os quadros ocupam a largura toda e o pedido vai para a coluna dele
+    return (
+      <div className="dm com-jota">
+        {avisosDosQuadros}
+        {avisos}
+        <div className="dm-linha topo-dm"><span className="suave">Toque nos cards na ordem em que quer editar: o pedido aparece na coluna do Jota.</span><span className="fraco">{lidosAs}</span>{botaoAtualizar("botao")}</div>
+        <div className="colunas">{colunasProntas}</div>
+        {createPortal(<div className="pedido-no-jota">{painelPedido}</div>, vaga)}
+        {leitura}
+      </div>
+    );
+  }
   if (!celular) {
     return (
       <div className="dm">
