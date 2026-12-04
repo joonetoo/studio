@@ -18,6 +18,13 @@ export function agenciaDe(v) {
   return null;
 }
 
+// Filtro por agência da aba Studio de revisão. Sem agência escolhida devolve tudo; com agência, só os dela
+// (vídeo ou conversa sem agência reconhecida só aparece em "Todas"). Quem já traz `ag` (as conversas em edição) usa o que traz.
+export function soDaAgencia(itens, ag) {
+  const todos = itens ?? [];
+  return ag ? todos.filter((x) => (x && "ag" in x ? x.ag : agenciaDe(x)) === ag) : todos;
+}
+
 // "351 · dez S04 · Duas pacientes, resultados diferentes (Wide)" → { num: "351", titulo: "Duas pacientes, resultados diferentes" }
 export function numeroETitulo(video) {
   let t = String(video ?? "").trim(), num = "";

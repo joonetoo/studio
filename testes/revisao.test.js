@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { agenciaDe, aprovadosHoje, detalhe, emEdicao, etiqueta, nomeUnico, numeroETitulo, paraRevisar, porMes, quando, textoRender } from "../src/revisao/logica.js";
+import { agenciaDe, aprovadosHoje, detalhe, emEdicao, etiqueta, nomeUnico, numeroETitulo, paraRevisar, porMes, quando, soDaAgencia, textoRender } from "../src/revisao/logica.js";
 
 const v = (extra) => ({ slug: "x", cliente: "Lívia Prates", video: "353 · jan S02 · Título (Wide)", comp: "Livia353", travado: false, aprovado: null, notas: 0, conferir: null, emoji: "👀", titulo: "👀 WIDE · Lívia Prates (jan S02)", desde: "2026-12-04T03:00:00-03:00", criado: "2026-12-03T10:00:00Z", ...extra });
 
@@ -109,5 +109,23 @@ describe("Lançar no Ritmo ao aprovar: o texto segue o padrão do Joel", () => {
   });
   it("o texto de 'Aprovados hoje' diz onde e por quanto entrou", () => {
     expect(textoDoLivro({ cliente: "wide", ym: "2026-12", headline: "semana 03", valor: 50 }).replace(/ /g, " ")).toBe("Wide, aba dezembro · “semana 03” · R$ 50,00");
+  });
+});
+
+describe("filtro por agência", () => {
+  const videos = [{ slug: "a", titulo: "WAD · Bella" }, { slug: "b", titulo: "🎬 WIDE · OM" }, { slug: "c", titulo: "Fábio · Thiago" }, { slug: "d", titulo: "Convite 35 anos" }];
+  it("sem agência escolhida devolve tudo, até o que não é de agência", () => {
+    expect(soDaAgencia(videos, "").map((v) => v.slug)).toEqual(["a", "b", "c", "d"]);
+    expect(soDaAgencia(undefined, "")).toEqual([]);
+  });
+  it("com agência, só os dela", () => {
+    expect(soDaAgencia(videos, "wad").map((v) => v.slug)).toEqual(["a"]);
+    expect(soDaAgencia(videos, "wide").map((v) => v.slug)).toEqual(["b"]);
+    expect(soDaAgencia(undefined, "wad")).toEqual([]);
+  });
+  it("as conversas em edição já trazem a agência (ou nenhuma)", () => {
+    const edicao = [{ nome: "x", ag: "wad" }, { nome: "y", ag: null }, { nome: "z", ag: "fabio" }];
+    expect(soDaAgencia(edicao, "wad").map((c) => c.nome)).toEqual(["x"]);
+    expect(soDaAgencia(edicao, "").length).toBe(3);
   });
 });

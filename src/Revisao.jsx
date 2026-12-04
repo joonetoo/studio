@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { horaCurta } from "./demandas/logica.js";
-import { agenciaDe, aprovadosHoje, detalhe, emEdicao, estaParaRevisar, estadoCurto, etiqueta, nomeUnico, paraRevisar, porMes, quando, textoRender } from "./revisao/logica.js";
+import { agenciaDe, aprovadosHoje, detalhe, emEdicao, estaParaRevisar, estadoCurto, etiqueta, nomeUnico, paraRevisar, porMes, quando, soDaAgencia, textoRender } from "./revisao/logica.js";
 import { LIGADO_EM, proposta, textoDoLivro } from "./revisao/lancamento.js";
 import { SIGLAS } from "./casca-logica.js";
+import { AGENCIAS } from "./demandas/logica.js";
 import { Icone } from "./marca.jsx";
 import TelaDoVideo from "./revisao/TelaDoVideo.jsx";
 
@@ -69,6 +70,11 @@ function useEditorDoMac(ligar) {
 const Capa = ({ src, classe = "" }) => (src
   ? <span className={`rv-capa ${classe}`} aria-hidden="true" style={{ backgroundImage: `url("${src}")` }} />
   : <span className={`rv-capa vazia ${classe}`} aria-hidden="true">{Icone.tocar}</span>);
+
+// o filtro por agência fica guardado neste aparelho até o Joel tirar (pedido dele, 04/12/2026)
+const CHAVE_FILTRO = "studio-revisao-agencia";
+const filtroGuardado = () => { try { const f = localStorage.getItem(CHAVE_FILTRO); return AGENCIAS[f] ? f : ""; } catch { return ""; } };
+const DE_QUEM = { wide: " da WIDE", wad: " da WAD", fabio: " do Fábio" };
 
 const Bolinha = ({ ag }) => (ag ? <span className={`bolinha pequena ag-${ag}`} aria-hidden="true">{SIGLAS[ag] ?? ""}</span> : null);
 
@@ -141,11 +147,14 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
   const mac = useEditorDoMac(!celular && jaAbriu && ativa);
   const querAbrir = useRef(null);
 
-  const revisar = useMemo(() => paraRevisar(lista), [lista]);
-  const edicao = useMemo(() => emEdicao(lista), [lista]);
-  const aprovados = useMemo(() => aprovadosHoje(lista), [lista]);
-  const meses = useMemo(() => (vista === "todos" ? porMes(lista) : []), [lista, vista]);
-  const total = lista?.videos?.length ?? 0;
+  const [filtro, setFiltro] = useState(filtroGuardado); // "" = todas as agências
+  const filtrar = (ag) => { setFiltro(ag); try { ag ? localStorage.setItem(CHAVE_FILTRO, ag) : localStorage.removeItem(CHAVE_FILTRO); } catch { /* sem lugar para guardar: vale só agora */ } };
+  const de = DE_QUEM[filtro] ?? "";
+  const revisar = useMemo(() => soDaAgencia(paraRevisar(lista), filtro), [lista, filtro]);
+  const edicao = useMemo(() => soDaAgencia(emEdicao(lista), filtro), [lista, filtro]);
+  const aprovados = useMemo(() => soDaAgencia(aprovadosHoje(lista), filtro), [lista, filtro]);
+  const meses = useMemo(() => (vista === "todos" ? porMes(lista).map((g) => ({ ...g, videos: soDaAgencia(g.videos, filtro) })).filter((g) => g.videos.length) : []), [lista, vista, filtro]);
+  const total = useMemo(() => soDaAgencia(lista?.videos, filtro).length, [lista, filtro]);
 
   // depois do "Permitir" do Chrome, abre o vídeo que ele tinha pedido
   useEffect(() => { if (mac.fase === "pronto" && querAbrir.current) { setVideo(querAbrir.current); querAbrir.current = null; } }, [mac.fase]);
@@ -286,6 +295,12 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
         <button className={vista === "agora" ? "ativa" : ""} aria-pressed={vista === "agora"} onClick={() => setVista("agora")}>Agora<span className={`conta${vista === "agora" ? "" : " apagada"}`}>{revisar.length + edicao.length}</span></button>
         <button className={vista === "todos" ? "ativa" : ""} aria-pressed={vista === "todos"} onClick={() => setVista("todos")}>Todos os vídeos<span className={`conta${vista === "todos" ? "" : " apagada"}`}>{total}</span></button>
       </div>
+      <div className="pilula rv-filtro" role="group" aria-label="Filtrar por agência">
+        <button className={filtro ? "" : "ativa"} aria-pressed={!filtro} onClick={() => filtrar("")}>Todas</button>
+        {Object.entries(AGENCIAS).map(([ag, a]) => (
+          <button key={ag} className={filtro === ag ? "ativa" : ""} aria-pressed={filtro === ag} onClick={() => filtrar(filtro === ag ? "" : ag)}><Bolinha ag={ag} />{a.nome}</button>
+        ))}
+      </div>
       <button className="botao so-icone" onClick={r.atualizar} disabled={r.lendo} aria-label="Atualizar a lista"><span className={r.lendo ? "girando" : ""}>{Icone.atualizar}</span></button>
     </div>
   );
@@ -294,15 +309,15 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
     <>
       <section className={celular ? "rv-secao" : "cartao rv-bloco"}>
         <h2>Para revisar<span className="conta">{revisar.length}</span>{!celular && revisar.length > 1 && <span className="fraco rv-ordem">do mais novo para o mais antigo</span>}</h2>
-        {revisar.length ? <ul className={celular ? "rv-cartoes" : ""}>{revisar.map(linhaRevisar)}</ul> : <p className="vazio">Nada esperando revisão agora.</p>}
+        {revisar.length ? <ul className={celular ? "rv-cartoes" : ""}>{revisar.map(linhaRevisar)}</ul> : <p className="vazio">Nada{de} esperando revisão agora.</p>}
       </section>
       <section className="cartao rv-bloco">
         <h2>Em edição<span className="conta apagada">{edicao.length}</span></h2>
-        {edicao.length ? <ul>{edicao.map(linhaEdicao)}</ul> : <p className="vazio">Nenhum vídeo em edição agora.</p>}
+        {edicao.length ? <ul>{edicao.map(linhaEdicao)}</ul> : <p className="vazio">Nenhum vídeo{de} em edição agora.</p>}
       </section>
     </>
   );
-  const todos = meses.map((g) => (
+  const todos = !meses.length && filtro ? <p className="vazio">Nenhum vídeo{de} na lista.</p> : meses.map((g) => (
     <section className="cartao rv-bloco" key={g.mes}>
       <h2>{g.mes}<span className="conta apagada">{g.videos.length}</span></h2>
       <ul>{g.videos.map(linhaTodos)}</ul>
@@ -313,7 +328,7 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
       <h2>Aprovados hoje{aprovados.length > 0 && <span className="conta apagada">{aprovados.length}</span>}</h2>
       {aprovados.length ? (
         <ul>{aprovados.map((v) => <Aprovado key={v.slug} v={v} lancamento={lancamento} />)}</ul>
-      ) : <p className="vazio">Nenhum vídeo aprovado hoje ainda.</p>}
+      ) : <p className="vazio">Nenhum vídeo{de} aprovado hoje ainda.</p>}
     </section>
   );
 
