@@ -86,6 +86,25 @@ export function textoRender(render, videos) {
   return { titulo: `Renderizando · ${nome}`, linha: partes.join(" · "), espera: render.espera || 0 };
 }
 
+// Todos os renders de VÍDEO rodando agora (a pista normal e a rápida podem rodar juntas), cada um com o andamento
+// para a barrinha: % e quadros feitos de quantos (Joel, 04/12/2026). A ponte antiga só mandava `agora`: vale também.
+const milhar = (n) => Math.round(n).toLocaleString("pt-BR");
+export function rendersAgora(render, videos) {
+  const lista = Array.isArray(render?.rodando) ? render.rodando : render?.agora ? [render.agora] : [];
+  return lista.filter((a) => a && a.comp).map((a) => {
+    const v = (videos ?? []).find((x) => x.comp && x.comp === a.comp);
+    const nome = v ? [numeroETitulo(v.video).num, nomeUnico(v).replace(/^(WIDE|F[ÁA]BIO|WAD)\s*·\s*/i, "")].filter(Boolean).join(" · ") : a.comp;
+    const pct = Number.isFinite(a.pct) ? Math.max(0, Math.min(100, a.pct)) : (a.total > 0 && Number.isFinite(a.feito) ? Math.min(100, (100 * a.feito) / a.total) : null);
+    const partes = [];
+    if (a.total > 0 && Number.isFinite(a.feito)) partes.push(`${milhar(a.feito)} de ${milhar(a.total)} quadros`);
+    else partes.push("preparando");
+    partes.push(a.pista === "rapida" ? "pista rápida" : "pista normal");
+    if (a.urgente) partes.push("urgente");
+    if (a.restanteMs > 0) partes.push(`falta ~${Math.max(1, Math.round(a.restanteMs / 60000))} min`);
+    return { chave: `${a.pista}-${a.comp}`, nome, pct, rapida: a.pista === "rapida", linha: partes.join(" · ") };
+  });
+}
+
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 // "Todos os vídeos": por mês de criação, do mais novo para o mais antigo
 export function porMes(lista) {

@@ -77,7 +77,7 @@ function garantirMac() {
   m.data.visto = new Date().toISOString();
   m.data.revisao = true;
   // window.__render = false no console tira o render de mentira (para ver o "Nenhum render agora")
-  m.data.render = window.__render === false ? { agora: null, espera: 0, segurada: false } : { agora: { comp: "livia-prates-jan-s02", saida: "previa-v2.mp4", pista: "rapida", urgente: true, pct: 40, restanteMs: 70000 }, espera: 1, segurada: false };
+  m.data.render = window.__render === false ? { agora: null, espera: 0, segurada: false } : { agora: { comp: "livia-prates-jan-s02", saida: "previa-v2.mp4", pista: "normal", urgente: true, pct: 62.4, feito: 1248, total: 2000, restanteMs: 70000 }, rodando: [{ comp: "livia-prates-jan-s02", saida: "previa-v2.mp4", pista: "normal", urgente: true, pct: 62.4, feito: 1248, total: 2000, restanteMs: 70000 }, { comp: "caio-nery-dez-s01", saida: "copia-celular.mp4", pista: "rapida", urgente: false, pct: 18, feito: 270, total: 1500, restanteMs: 160000 }], espera: 1, segurada: false };
   salvar(b);
 }
 function fingirMac(pedidoId) {

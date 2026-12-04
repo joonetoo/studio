@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { agenciaDe, aprovadosHoje, detalhe, emEdicao, etiqueta, nomeUnico, numeroETitulo, paraRevisar, porMes, quando, soDaAgencia, textoRender } from "../src/revisao/logica.js";
+import { agenciaDe, aprovadosHoje, detalhe, emEdicao, etiqueta, nomeUnico, numeroETitulo, paraRevisar, porMes, quando, rendersAgora, soDaAgencia, textoRender } from "../src/revisao/logica.js";
 
 const v = (extra) => ({ slug: "x", cliente: "Lívia Prates", video: "353 · jan S02 · Título (Wide)", comp: "Livia353", travado: false, aprovado: null, notas: 0, conferir: null, emoji: "👀", titulo: "👀 WIDE · Lívia Prates (jan S02)", desde: "2026-12-04T03:00:00-03:00", criado: "2026-12-03T10:00:00Z", ...extra });
 
@@ -70,6 +70,14 @@ describe("Studio de revisão: aviso de render", () => {
       .toEqual({ titulo: "Renderizando · 353 · Lívia Prates (jan S02)", linha: "pista rápida · urgente · falta ~1 min", espera: 1 });
     expect(textoRender({ agora: { comp: "Outra", pista: "normal", urgente: false, restanteMs: 0 }, espera: 0 }, videos))
       .toEqual({ titulo: "Renderizando · Outra", linha: "pista normal", espera: 0 });
+  });
+  it("barrinha: um item por render rodando (as duas pistas), com % e quadros", () => {
+    const r = rendersAgora({ rodando: [{ comp: "Livia353", pista: "normal", pct: 62.4, feito: 1248, total: 2000, restanteMs: 70000 }, { comp: "Outra", pista: "rapida", urgente: true }], espera: 0 }, videos);
+    expect(r).toHaveLength(2);
+    expect(r[0]).toMatchObject({ nome: "353 · Lívia Prates (jan S02)", pct: 62.4, rapida: false, linha: "1.248 de 2.000 quadros · pista normal · falta ~1 min" });
+    expect(r[1]).toMatchObject({ nome: "Outra", pct: null, rapida: true, linha: "preparando · pista rápida · urgente" });
+    expect(rendersAgora({ agora: { comp: "Outra", pista: "normal" } }, videos)).toHaveLength(1); // ponte antiga
+    expect(rendersAgora({ agora: null, rodando: [] }, videos)).toEqual([]);
   });
   it("sem vídeo renderizando não há aviso de render", () => {
     expect(textoRender({ agora: null, espera: 0 }, videos)).toBe(null);
