@@ -3,7 +3,7 @@
 //   Wide  → "jan S03" (o nome do Studio, com o mês do lote) + o cliente final (mais de 2 min: "vídeo maior de 2 minutos · jan S03");
 //           desde 04/12/2026, a pedido do Joel; antes era "semana 03" e dezembro e janeiro se confundiam
 //   Fábio → "03 12" (dia e mês do prazo) + o cliente final, sem o número do card
-//   WAD   → o nome curto do vídeo + o cliente final
+//   WAD   → "Vídeo 04" (ou, sem número, o nome curto do vídeo) + o cliente final
 // Aqui só se MONTA a proposta (conta pura, com teste). Quem grava é o próprio Ritmo, pelo caminho protegido dele
 // (ver "lançamento automático" no main.js do Ritmo): ele escolhe a aba em aberto, o valor do cadastro e confere o
 // livro do que já foi lançado, para nenhum vídeo entrar duas vezes.
@@ -41,7 +41,12 @@ export function proposta(v) {
     const d = /(\d{1,2})\s*\/\s*(\d{1,2})/.exec(par);
     headline = d ? `${p2(Number(d[1]))} ${p2(Number(d[2]))}` : `${p2(dia.getDate())} ${p2(dia.getMonth() + 1)}`;
   } else {
-    headline = par || numeroETitulo(v.video).titulo || "vídeo";
+    // WAD: "Vídeo 04" (número do vídeo com dois dígitos, como o Joel lança à mão) + o cliente final. O número vem do
+    // nome do vídeo ("364 · VIDEO 4 · …") ou do título ("(vídeo 4)"); sem número, o que estiver entre parênteses
+    // (tirando o "ajustes") ou o título do vídeo. Antes ia o parêntese inteiro e saiu "ajustes" (04/12/2026).
+    const n = /\bv[íi]deo\s*0*(\d{1,3})\b/i.exec(String(v.video ?? "")) ?? /\bv[íi]deo\s*0*(\d{1,3})\b/i.exec(par);
+    const semAjuste = par.replace(/\s*·?\s*ajustes?\s*$/i, "").replace(/^ajustes?$/i, "").trim();
+    headline = n ? `Vídeo ${p2(Number(n[1]))}` : (semAjuste || numeroETitulo(v.video).titulo || "vídeo");
   }
   // Alteração de um vídeo já entregue não lança de novo sozinha (o Joel pode lançar pelo botão, se for o caso).
   // Só conta como alteração o que o Jota chama assim DEPOIS da entrega: "alteração 2", "(v02)". O "· ajustes" é a

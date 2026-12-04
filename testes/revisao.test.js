@@ -99,6 +99,10 @@ describe("Lançar no Ritmo ao aprovar: o texto segue o padrão do Joel", () => {
   });
   it("WAD: nome curto do vídeo + cliente final", () => {
     expect(proposta(v({ aprovado: ap, titulo: "✅ WAD · Clínica Sorriso (vídeo momentos)", video: "338 · institucional" }))).toMatchObject({ cliente: "wad", headline: "vídeo momentos", subcliente: "Clínica Sorriso" });
+    expect(proposta(v({ aprovado: ap, titulo: "✅ WAD · Isabella Vaz (ajustes)", video: "364 · VIDEO 4 · Transporte de canetas (WAD)" }))).toMatchObject({ headline: "Vídeo 04", subcliente: "Isabella Vaz" });
+    expect(proposta(v({ aprovado: ap, titulo: "✅ WAD · Isabella Vaz (vídeo 9 · ajustes)", video: "365 · VIDEO 9 · Dicas (WAD)" })).headline).toBe("Vídeo 09");
+    expect(proposta(v({ aprovado: ap, titulo: "✅ WAD · Isabella Vaz (vídeo 12)", video: "366 · Dicas (WAD)" })).headline).toBe("Vídeo 12");
+    expect(proposta(v({ aprovado: ap, titulo: "✅ WAD · Ferlin (Momentos · ajustes)", video: "367 · institucional" })).headline).toBe("Momentos");
     expect(proposta(v({ aprovado: ap, titulo: "✅ WAD · Dr. Pedro", video: "340 · Tv clínica" }))).toMatchObject({ headline: "Tv clínica", subcliente: "Dr. Pedro" });
   });
   it("alteração de vídeo já entregue e agência desconhecida não lançam sozinhas", () => {
