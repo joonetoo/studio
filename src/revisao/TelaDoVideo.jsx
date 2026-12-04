@@ -113,7 +113,9 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar }) {
         )}
         {fonte.estado === "lendo" && <p className="tv-aviso" role="status">Abrindo o vídeo…</p>}
         {fonte.estado === "erro" && <div className="tv-aviso"><p>Não consegui abrir o vídeo agora.</p><button className="botao" onClick={buscar}>Tentar de novo</button></div>}
-        {fonte.estado === "sem" && <p className="tv-aviso">{det?.copia?.grande ? "Este vídeo é grande demais para a cópia do celular. Revise no Mac." : "A cópia deste vídeo ainda não chegou na nuvem. Ela sobe sozinha depois que o Jota entrega; se demorar, revise no Mac."}</p>}
+        {fonte.estado === "sem" && <p className="tv-aviso">{det?.copia?.grande ? "Este vídeo é grande demais para a cópia do celular. Revise no Mac."
+          : det?.copia?.fazendo ? "O Mac está gerando a cópia deste vídeo agora. Costuma levar alguns minutos: volte daqui a pouco."
+          : "A cópia deste vídeo ainda não chegou na nuvem. O Mac gera sozinho quando a fila de render fica livre; se estiver com pressa, revise no Mac."}</p>}
       </div>
       <p className={`tv-item${foco ? "" : " vazio"}`}>{foco ? <><span className="ordem solta">{itens.indexOf(foco) + 1}</span><span>{foco.titulo}</span></> : <span className="fraco">{itens.length ? "Toque num item do conferir para ir até ele" : " "}</span>}</p>
 
@@ -138,6 +140,7 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar }) {
       </div>
 
       <div className="tv-rolo">
+        {det?.copia?.velha && <p className="faixa neutro" role="status"><span>Esta cópia é de antes da última mexida do Jota no vídeo. A cópia nova está a caminho; para ter certeza, espere ou revise no Mac.</span></p>}
         {aviso && <p className={`faixa ${aviso.tom}`} role="status"><span>{aviso.texto}</span></p>}
         {jaFoi && <p className={`faixa ${jaFoi.ok ? "ok" : "erro"}`} role="status"><span>{jaFoi.ok ? (rasc.enviadoTipo === "aprovar" ? "O Mac recebeu a aprovação." : "O Mac recebeu e passou ao Jota.") : `O Mac não conseguiu aplicar: ${jaFoi.erro ?? "erro"}. Revise no Mac ou tente de novo.`}</span></p>}
         {rasc.enviado && !jaFoi && !aviso && <p className="faixa neutro" role="status"><span>{rasc.enviadoTipo === "aprovar" ? "Aprovação enviada" : "Envio ao Jota feito"}: esperando o Mac receber.</span></p>}
