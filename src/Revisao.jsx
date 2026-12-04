@@ -1,16 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { horaCurta } from "./demandas/logica.js";
-import { agenciaDe, aprovadosHoje, detalhe, emEdicao, estadoCurto, etiqueta, nomeUnico, paraRevisar, porMes, quando, textoRender } from "./revisao/logica.js";
+import { agenciaDe, aprovadosHoje, detalhe, emEdicao, estaParaRevisar, estadoCurto, etiqueta, nomeUnico, paraRevisar, porMes, quando, textoRender } from "./revisao/logica.js";
 import { SIGLAS } from "./casca-logica.js";
 import { Icone } from "./marca.jsx";
 
 // Aba Studio de revisão (tela nova, jeito A aprovado pelo Joel em 04/12/2026): a lista dos vídeos para revisar com a
 // capa de cada um, o que está em edição, os aprovados de hoje e um aviso pequeno de render. Igual no Mac e no celular.
 // Tudo aqui é LEITURA do espelho que a ponte do Mac publica na nuvem (lista, capas e render): nada grava.
-// "Revisar" abre o editor de vídeo, que continua sendo o do Studio de revisão que roda no Mac (porta 3200):
-//   · no Mac, dentro da aba, com um botão para voltar à lista (o Chrome pede uma permissão, uma vez só);
+// "Revisar" abre o editor de vídeo. O motor dele é o programa do Studio de revisão que roda no Mac (porta 3200), que
+// dentro do app veste a cara nova e o arranjo novo (classe "no-studio" lá: ver o fim do painel.css dele):
+//   · no Mac, dentro da aba. A barra de cima do app vira uma só: abas, "← Lista", nome do vídeo, Edição/Cor e o
+//     "tudo salvo". Esses dois últimos vêm do editor por recado entre as duas páginas (só com o endereço dele);
 //   · no celular, pelo Tailscale, como sempre. Assistir pelo celular sem o Mac é a próxima parte.
 const NO_MAC = "http://localhost:3200/";
+const ORIGEM_DO_EDITOR = "http://localhost:3200";
 const NO_CELULAR = "http://macbook-pro-de-joel:3200/";
 
 // O Studio de revisão está respondendo neste computador? (a resposta vem "opaca": só interessa se chegou)
@@ -80,7 +84,7 @@ function AvisoRender({ render, videos, celular }) {
   );
 }
 
-export default function Revisao({ d, r, celular, acordado, ativa }) {
+export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vagaNaBarra }) {
   const { lista, capas } = r;
   const [vista, setVista] = useState("agora"); // agora | todos
   const [video, setVideo] = useState(null); // slug do vídeo aberto no editor (só no Mac)
@@ -108,17 +112,47 @@ export default function Revisao({ d, r, celular, acordado, ativa }) {
 
   // ---------- o editor aberto dentro da aba (Mac) ----------
   const aberto = !celular && video && mac.fase === "pronto" ? (lista?.videos ?? []).find((v) => v.slug === video) ?? { slug: video } : null;
+  const temEditor = !!aberto;
+  useEffect(() => { aoEditor?.(temEditor); return () => aoEditor?.(false); }, [temEditor, aoEditor]);
+  // o editor conta o modo (Edição/Cor) e o "tudo salvo"; daqui vai a troca de modo
+  const quadro = useRef(null);
+  const [ed, setEd] = useState({ modo: "edicao", salvo: "", tipo: "" });
+  useEffect(() => {
+    if (!temEditor) return undefined;
+    setEd({ modo: "edicao", salvo: "", tipo: "" });
+    const ouvir = (ev) => {
+      if (ev.origin !== ORIGEM_DO_EDITOR || ev.data?.de !== "studio-revisao") return;
+      setEd({ modo: ev.data.modo === "cor" ? "cor" : "edicao", salvo: String(ev.data.salvo ?? "").slice(0, 60), tipo: String(ev.data.tipo ?? "") });
+    };
+    window.addEventListener("message", ouvir);
+    return () => window.removeEventListener("message", ouvir);
+  }, [temEditor, video]);
+  const falar = (recado) => { try { quadro.current?.contentWindow?.postMessage({ para: "studio-revisao", ...recado }, ORIGEM_DO_EDITOR); } catch { /* o quadro ainda não abriu */ } };
   if (aberto) {
+    const e = estaParaRevisar(aberto) ? etiqueta(aberto) : null;
+    const barra = (
+      <>
+        <span className="risco" aria-hidden="true" />
+        <button className="botao" onClick={() => setVideo(null)}>{Icone.voltar}Lista</button>
+        <Bolinha ag={agenciaDe(aberto)} />
+        <span className="be-nome"><b>{nomeUnico(aberto)}</b><span className="suave">{detalhe(aberto)}</span></span>
+        {e && <span className={`etiqueta tom-${e.tom}`}>{e.texto}</span>}
+        <span className="be-dir">
+          <span className="pilula" role="tablist" aria-label="Modo do editor">
+            {[["edicao", "Edição"], ["cor", "Cor"]].map(([m, nome]) => (
+              <button key={m} role="tab" aria-selected={ed.modo === m} className={ed.modo === m ? "ativa" : ""} onClick={() => falar({ modo: m })}>{nome}</button>
+            ))}
+          </span>
+          {ed.salvo && <span className={`be-salvo${ed.tipo === "erro" ? " erro" : ""}`} role="status"><span className={`ponto ${ed.tipo === "erro" ? "vermelho" : ed.tipo === "gravando" ? "cinza" : "verde"}`} aria-hidden="true" />{ed.salvo}</span>}
+          <a className="botao so-icone leve" href={endereco(aberto.slug)} target="_blank" rel="noreferrer" aria-label="Abrir o editor numa janela" title="Abrir numa janela">{Icone.abrir}</a>
+        </span>
+      </>
+    );
     return (
       <div className="rv-editor">
-        <div className="rv-editor-topo">
-          <button className="botao" onClick={() => setVideo(null)}>{Icone.voltar}Lista</button>
-          <Bolinha ag={agenciaDe(aberto)} />
-          <b>{nomeUnico(aberto)}</b>
-          <span className="suave rv-editor-sub">{detalhe(aberto)}</span>
-          <a className="botao leve" href={endereco(aberto.slug)} target="_blank" rel="noreferrer">Abrir numa janela {Icone.abrir}</a>
-        </div>
-        <iframe key={aberto.slug} className="quadro-revisao" title={`Editor de ${nomeUnico(aberto)}`} src={endereco(aberto.slug)} allow="fullscreen; autoplay; clipboard-write; local-network-access" />
+        {vagaNaBarra ? createPortal(barra, vagaNaBarra) : <div className="rv-editor-topo">{barra}</div>}
+        <iframe ref={quadro} key={aberto.slug} className="quadro-revisao" title={`Editor de ${nomeUnico(aberto)}`} src={endereco(aberto.slug)}
+          onLoad={() => falar({ pedir: "estado" })} allow="fullscreen; autoplay; clipboard-write; local-network-access" />
       </div>
     );
   }

@@ -257,12 +257,24 @@ a { color: inherit; text-underline-offset: 3px; }
 .rv-render-fila { margin-left: auto; flex: 0 0 auto; font-size: 12.5px; white-space: nowrap; }
 .rv-render-cel { display: flex; align-items: center; gap: 8px; padding: 0 2px; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
 .rv-gira { color: var(--gold); }
-/* o editor (do Studio de revisão do Mac) aberto dentro da aba, com a volta para a lista */
+/* o editor aberto dentro da aba: o quadro ocupa tudo e a barra de cima do app vira uma só, fina */
 .rv-editor { display: flex; flex-direction: column; height: 100%; }
-.rv-editor-topo { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; width: 100%; max-width: 1384px; margin: 0 auto; padding: 2px 28px 10px; }
-.rv-editor-topo b { flex: 0 1 auto; min-width: 0; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rv-editor-sub { flex: 1 1 0; min-width: 0; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rv-editor .quadro-revisao { flex: 1 1 auto; min-height: 0; height: auto; }
+.rv-editor-topo { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 2px 14px 10px; }
+.topo.compacto { max-width: none; min-height: 52px; gap: 12px; padding: 0 14px; border-bottom: 1px solid var(--hair); }
+.topo.compacto .topo-marca svg { width: 30px; height: 30px; }
+.topo.compacto .pilula { margin: 0; }
+.topo.compacto .pilula button { height: 28px; padding: 0 12px; font-size: 12.5px; }
+.barra-editor { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.barra-editor .risco { flex: 0 0 auto; width: 1px; height: 24px; background: var(--hair-forte); }
+.be-nome { flex: 0 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 10px; overflow: hidden; white-space: nowrap; }
+.be-nome b { font-size: 14.5px; font-weight: 800; }
+.be-nome .suave { min-width: 0; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
+.barra-editor .etiqueta { flex: 0 0 auto; }
+.be-dir { margin-left: auto; flex: 0 0 auto; display: flex; align-items: center; gap: 12px; }
+.be-salvo { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+.be-salvo.erro { color: var(--danger-texto); }
+.ponto.vermelho { background: var(--danger); }
 
 /* ---------- celular (One UI, como o Ritmo) ---------- */
 /* cartões sólidos e sombra curta (One UI): a lista rola mais leve no celular */

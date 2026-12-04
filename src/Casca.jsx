@@ -187,6 +187,9 @@ function Casca() {
   const r = useEspelho(aba === "revisao"); // a lista e as capas do Studio de revisão (espelho que o Mac publica)
   const [ritmoAberto, setRitmoAberto] = useState(() => aba === "ritmo" || temCaixaDoRitmo());
   const [pedidoParado, setPedidoParado] = useState(false);
+  // com um vídeo aberto no editor, a barra de cima encolhe e vira uma só: abas + volta para a lista + nome do vídeo
+  const [editorAberto, setEditorAberto] = useState(false);
+  const [vagaDoEditor, setVagaDoEditor] = useState(null);
   const versaoNova = useVersaoNova();
   const [ritmoComErro, setRitmoComErro] = useState(false);
   const [ritmoCarregou, setRitmoCarregou] = useState(false);
@@ -237,14 +240,15 @@ function Casca() {
   const conta = { demandas: nDemandas, revisao: nRevisar, ritmo: 0 };
   const travado = fresca ? pedidoTravado(d.pedidos, d.mac) : null; // refeito a cada minuto e a cada leitura da fila // refeito a cada minuto (o relógio da casca) e a cada leitura da fila
   const alerta = { demandas: pedidoParado || !!travado, revisao: false, ritmo: ritmoComErro && aba !== "ritmo" };
+  const compacta = !celular && aba === "revisao" && editorAberto;
   const marca = (id) => (alerta[id] ? <span className="alerta" role="img" aria-label="precisa de atenção" /> : conta[id] > 0 ? <span className="conta">{conta[id]}</span> : null);
   const sinal = <span className="sinal"><span className={`ponto ${acordado ? "verde" : "cinza"}`} aria-hidden="true" />{d.filaOk === false ? "sem contato com a nuvem" : acordado === null ? "conferindo o Mac…" : acordado ? "Jota no ar" : "Mac desligado"}</span>;
 
   return (
     <div className={`casca${celular ? " cel" : ""}`}>
       {!celular && (
-        <header className="topo">
-          <div className="topo-marca"><IconeStudio /><Marca /></div>
+        <header className={`topo${compacta ? " compacto" : ""}`}>
+          <div className="topo-marca"><IconeStudio />{!compacta && <Marca />}</div>
           <nav className="pilula" aria-label="Abas do Studio">
             {ABAS.map((a) => (
               <button key={a.id} className={aba === a.id ? "ativa" : ""} aria-current={aba === a.id ? "page" : undefined} onClick={() => irPara(a.id)}>
@@ -252,10 +256,13 @@ function Casca() {
               </button>
             ))}
           </nav>
-          <div className="topo-oi">
-            <div className="wm oi">{saudacao()}, <em>{APELIDO_DO_DONO}</em></div>
-            <div className="suave">{dataLonga()} · {sinal}</div>
-          </div>
+          <div className="barra-editor" ref={setVagaDoEditor} hidden={!compacta} />
+          {!compacta && (
+            <div className="topo-oi">
+              <div className="wm oi">{saudacao()}, <em>{APELIDO_DO_DONO}</em></div>
+              <div className="suave">{dataLonga()} · {sinal}</div>
+            </div>
+          )}
         </header>
       )}
       {celular && aba !== "ritmo" && (
@@ -267,7 +274,7 @@ function Casca() {
       )}
       <main className="palco">
         <section className="aba" hidden={aba !== "demandas"}><Rede><Demandas d={d} celular={celular} acordado={acordado} aoAtencao={setPedidoParado} travado={travado} /></Rede></section>
-        <section className="aba" hidden={aba !== "revisao"}><Rede><Revisao d={d} r={r} celular={celular} acordado={acordado} ativa={aba === "revisao"} /></Rede></section>
+        <section className="aba" hidden={aba !== "revisao"}><Rede><Revisao d={d} r={r} celular={celular} acordado={acordado} ativa={aba === "revisao"} aoEditor={setEditorAberto} vagaNaBarra={vagaDoEditor} /></Rede></section>
         {aba === "ritmo" && !ritmoCarregou && <p className="suave abrindo-ritmo" role="status">Abrindo o Ritmo…</p>}
         {ritmoAberto && <iframe ref={quadro} className="quadro-ritmo" title="Ritmo" src={RITMO_URL} hidden={aba !== "ritmo"} onLoad={() => setRitmoCarregou(true)} />}
       </main>
