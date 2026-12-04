@@ -330,4 +330,54 @@ html.escuro .cel { --sombra: 0 1px 2px rgba(0, 0, 0, .35); }
 .cel .rv-linha { flex-wrap: wrap; padding: 12px 14px; }
 .cel .rv-linha .rv-nome { flex-basis: calc(100% - 44px); }
 .cel .rv-linha .rv-nome b { white-space: normal; }
+/* ---------- revisão de um vídeo pelo celular (cópia leve da nuvem) ---------- */
+.tv { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.tv-topo { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px 6px; }
+.tv-nome { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.tv-nome b { font-size: 15px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-nome .suave { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-topo .etiqueta { flex: 0 0 auto; }
+/* o vídeo tem sempre o mesmo tamanho, nas duas abas; o nome do item fica FORA da imagem, na faixa de baixo */
+.tv-palco { flex: 0 0 auto; height: min(40dvh, 400px); display: flex; align-items: center; justify-content: center; background: #0D100B; }
+.tv-palco video { height: 100%; max-width: 100%; display: block; }
+.tv-aviso { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 300px; padding: 20px; color: #ECE6D6; font-size: 13.5px; text-align: center; }
+.tv-aviso .botao { border-color: rgba(236, 230, 214, .4); color: #ECE6D6; }
+.tv-item { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 6px 14px; background: var(--oliva); color: var(--oliva-tinta); font-size: 13px; font-weight: 700; }
+.tv-item.vazio { background: none; color: inherit; font-weight: 500; font-size: 12.5px; }
+.tv-linha { flex: 0 0 auto; padding: 4px 14px 0; }
+.tv-trilho { position: relative; padding-top: 6px; }
+.tv-trilho input { display: block; width: 100%; height: 24px; margin: 0; accent-color: var(--sage); }
+.tv-trilho i { position: absolute; top: 0; width: 3px; height: 7px; margin-left: -1px; border-radius: 2px; background: var(--ouro); pointer-events: none; }
+.tv-trilho i.nota { background: var(--lav-deep); }
+.tv-tempos { display: flex; justify-content: space-between; font-size: 12.5px; }
+.tv-ctrl { flex: 0 0 auto; display: flex; gap: 8px; padding: 6px 14px 8px; }
+.tv-ctrl .botao { flex: 1 1 0; height: 44px; padding: 0; border-radius: 14px; }
+.tv-ctrl .botao.tocar { flex: 1.5 1 0; }
+.vira { display: inline-flex; transform: rotate(180deg); }
+.tv-abas { flex: 0 0 auto; margin: 0 14px; }
+.tv-abas button { flex: 1 1 0; justify-content: center; height: 36px; }
+.tv-rolo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding: 10px 14px; }
+.tv-rolo > * { flex: 0 0 auto; }
+.tv-itens, .tv-notas { display: flex; flex-direction: column; gap: 10px; }
+.tv-itens li { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 18px; }
+.tv-itens li.foco { outline: 2px solid var(--ouro); outline-offset: -1px; }
+.tv-item-cabeca { display: flex; align-items: flex-start; gap: 8px; padding: 0; border: 0; background: none; text-align: left; font-size: 14px; }
+.tv-item-cabeca b { font-weight: 700; }
+.tv-antes { font-size: 13px; color: var(--ink-soft); }
+.tv-antes s { color: var(--ink-faint); }
+.tv .dupla .botao { flex: 1 1 0; height: 42px; border-radius: 12px; }
+.ordem.ok { background: var(--sage-wash); color: var(--sage-deep); }
+.ordem.nao { background: var(--danger-wash); color: var(--danger-texto); }
+.botao.marcado-ok { background: var(--sage-wash); border-color: transparent; color: var(--sage-deep); }
+.botao.marcado-nao { background: var(--danger-wash); border-color: transparent; color: var(--danger-texto); }
+.tv-falta { width: 100%; height: 42px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--hair-forte); background: var(--wash); font-size: 14px; }
+.tv-notas li { display: flex; align-items: center; gap: 6px; padding: 10px 6px 10px 12px; border-radius: 16px; }
+.tv-notas li.nova { border-color: var(--ouro); }
+.tv-notas li > button:first-child { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 8px; padding: 0; border: 0; background: none; text-align: left; font-size: 13.5px; overflow-wrap: anywhere; }
+.tv-acao { flex: 0 0 auto; padding: 8px 14px calc(10px + env(safe-area-inset-bottom)); }
+.tv-acao .botao { width: 100%; }
+.tv-folha-t { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 15px; font-weight: 800; }
+.folha textarea { width: 100%; margin: 10px 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--hair-forte); background: var(--wash); font-size: 15px; line-height: 1.45; resize: none; }
+.folha .dupla .botao { flex: 1 1 0; }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

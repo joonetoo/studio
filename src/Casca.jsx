@@ -277,6 +277,7 @@ function Casca() {
   const travado = fresca ? pedidoTravado(d.pedidos, d.mac) : null; // refeito a cada minuto e a cada leitura da fila // refeito a cada minuto (o relógio da casca) e a cada leitura da fila
   const alerta = { demandas: pedidoParado || !!travado, revisao: false, ritmo: ritmoComErro && aba !== "ritmo" };
   const compacta = !celular && aba === "revisao" && editorAberto;
+  const videoNoCelular = celular && aba === "revisao" && editorAberto; // revisando um vídeo no celular: a tela é toda dele
   const marca = (id) => (alerta[id] ? <span className="alerta" role="img" aria-label="precisa de atenção" /> : conta[id] > 0 ? <span className="conta">{conta[id]}</span> : null);
   const sinal = <span className="sinal"><span className={`ponto ${acordado ? "verde" : "cinza"}`} aria-hidden="true" />{d.filaOk === false ? "sem contato com a nuvem" : acordado === null ? "conferindo o Mac…" : acordado ? "Jota no ar" : "Mac desligado"}</span>;
 
@@ -301,7 +302,7 @@ function Casca() {
           )}
         </header>
       )}
-      {celular && aba !== "ritmo" && (
+      {celular && aba !== "ritmo" && !videoNoCelular && (
         <header className="topo-cel"><IconeStudio /><Marca tam={23} />{sinal}</header>
       )}
       {versaoNova && (
@@ -314,7 +315,7 @@ function Casca() {
         {aba === "ritmo" && !ritmoCarregou && <p className="suave abrindo-ritmo" role="status">Abrindo o Ritmo…</p>}
         {ritmoAberto && <iframe ref={quadro} className="quadro-ritmo" title="Ritmo" src={RITMO_URL} hidden={aba !== "ritmo"} onLoad={() => setRitmoCarregou(true)} />}
       </main>
-      {celular && (
+      {celular && !videoNoCelular && (
         <nav className="barra" aria-label="Abas do Studio">
           {ABAS.map((a) => (
             <button key={a.id} className={aba === a.id ? "ativa" : ""} aria-current={aba === a.id ? "page" : undefined} onClick={() => irPara(a.id)}>

@@ -19,7 +19,8 @@ const VELOCIDADES = [1, 1.5, 2, 0.5];
 
 export default function TelaDoVideo({ v, det, enviados, aoFechar }) {
   const fps = det?.copia?.fps || 30;
-  const [rasc, setRasc] = useState(() => lerRascunho(v.slug));
+  // o rascunho de um envio antigo não vale para uma entrega nova do mesmo vídeo (o Jota devolveu: começa limpo)
+  const [rasc, setRasc] = useState(() => { const r = lerRascunho(v.slug); return r.enviado && r.enviadoDesde !== (v.desde ?? null) ? rascunhoVazio() : r; });
   const mudar = useCallback((f) => setRasc((r) => { const n = f(r); guardarRascunho(v.slug, n); return n; }), [v.slug]);
   const [aba, setAba] = useState(() => (det?.conferir?.itens?.length ? "conferir" : "notas"));
   const [item, setItem] = useState(null); // id do item do conferir em foco
@@ -52,7 +53,12 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar }) {
   const faltaDe = (i) => rasc.conferir[i.id]?.falta ?? i.falta ?? "";
   const marcar = (i, estado) => mudar((r) => ({ ...r, conferir: { ...r.conferir, [i.id]: { estado, falta: estado === "nao" ? (r.conferir[i.id]?.falta ?? i.falta ?? "") : "" } } }));
   const escreverFalta = (i, falta) => mudar((r) => ({ ...r, conferir: { ...r.conferir, [i.id]: { estado: "nao", falta } } }));
-  const acao = useMemo(() => acaoDaRevisao(itens, rasc), [itens, rasc]);
+  // notas que já estão no vídeo e o Jota ainda não aplicou também pedem "mandar" (a mesma trava do editor)
+  const novasNoVideo = (det?.notas ?? []).filter((n) => n.nova).length + (det?.gerais ?? []).filter((n) => n.nova).length;
+  const acao = useMemo(() => acaoDaRevisao(itens, rasc, novasNoVideo), [itens, rasc, novasNoVideo]);
+  // já mandou e não mexeu em mais nada: o botão fica parado em "enviado" (não manda o mesmo pedido duas vezes)
+  const semMudanca = !Object.keys(rasc.conferir).length && !rasc.notas.length && !rasc.gerais.length;
+  const jaEnviou = !!rasc.enviado && semMudanca;
   const notasDaqui = rasc.notas, geraisDaqui = rasc.gerais;
   const nNotas = (det?.notas?.length ?? 0) + (det?.gerais?.length ?? 0) + notasDaqui.length + geraisDaqui.length;
   const jaFoi = enviados?.[rasc.enviado] ?? null; // o que a ponte do Mac respondeu sobre o último envio daqui
@@ -72,7 +78,7 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar }) {
     try {
       await mandarRevisao(envio);
       // o rascunho vira "enviado": some o que já foi, fica o número do envio para acompanhar a chegada no Mac
-      mudar(() => ({ ...rascunhoVazio(), enviado: envio.id, enviadoTipo: tipo, enviadoEm: envio.criado }));
+      mudar(() => ({ ...rascunhoVazio(), enviado: envio.id, enviadoTipo: tipo, enviadoEm: envio.criado, enviadoDesde: v.desde ?? null }));
       setAviso({ texto: tipo === "aprovar" ? "Aprovação enviada. O Mac recebe em até um minuto e o Jota exporta." : "Enviado ao Jota. O Mac recebe em até um minuto.", tom: "ok" });
     } catch {
       setAviso({ texto: "Não saiu: sem conexão com a nuvem. O que você marcou continua guardado aqui; tente de novo.", tom: "erro" });
@@ -168,9 +174,10 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar }) {
       </div>
 
       <div className="tv-acao">
-        {acao.tipo === "falta" && <button className="botao grande" disabled>{acao.pendentes === 1 ? "Falta conferir 1 item" : `Falta conferir ${acao.pendentes} itens`}</button>}
-        {acao.tipo === "mandar" && <button className="botao ouro grande" disabled={mandando} onClick={() => setConfirma("mandar")}>{Icone.enviar}{mandando ? "Mandando…" : `Mandar ao Jota · ${acao.quantos} ${acao.quantos === 1 ? "ajuste" : "ajustes"}`}</button>}
-        {acao.tipo === "aprovar" && <button className="botao ouro grande" disabled={mandando || !!rasc.enviado} onClick={() => setConfirma("aprovar")}>{Icone.ok}{mandando ? "Mandando…" : rasc.enviado ? (rasc.enviadoTipo === "aprovar" ? "Aprovação enviada" : "Enviado ao Jota") : "Aprovar o vídeo"}</button>}
+        {jaEnviou ? <button className="botao grande" disabled>{rasc.enviadoTipo === "aprovar" ? "Aprovação enviada" : "Enviado ao Jota"}</button>
+          : acao.tipo === "falta" ? <button className="botao grande" disabled>{acao.pendentes === 1 ? "Falta conferir 1 item" : `Falta conferir ${acao.pendentes} itens`}</button>
+          : acao.tipo === "mandar" ? <button className="botao ouro grande" disabled={mandando} onClick={() => setConfirma("mandar")}>{Icone.enviar}{mandando ? "Mandando…" : `Mandar ao Jota · ${acao.quantos} ${acao.quantos === 1 ? "ajuste" : "ajustes"}`}</button>
+          : <button className="botao ouro grande" disabled={mandando} onClick={() => setConfirma("aprovar")}>{Icone.ok}{mandando ? "Mandando…" : "Aprovar o vídeo"}</button>}
       </div>
 
       {folha && (

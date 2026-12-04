@@ -5,6 +5,7 @@ import { agenciaDe, aprovadosHoje, detalhe, emEdicao, estaParaRevisar, estadoCur
 import { LIGADO_EM, proposta, textoDoLivro } from "./revisao/lancamento.js";
 import { SIGLAS } from "./casca-logica.js";
 import { Icone } from "./marca.jsx";
+import TelaDoVideo from "./revisao/TelaDoVideo.jsx";
 
 // Aba Studio de revisão (tela nova, jeito A aprovado pelo Joel em 04/12/2026): a lista dos vídeos para revisar com a
 // capa de cada um, o que está em edição, os aprovados de hoje e um aviso pequeno de render. Igual no Mac e no celular.
@@ -13,7 +14,8 @@ import { Icone } from "./marca.jsx";
 // dentro do app veste a cara nova e o arranjo novo (classe "no-studio" lá: ver o fim do painel.css dele):
 //   · no Mac, dentro da aba. A barra de cima do app vira uma só: abas, "← Lista", nome do vídeo, Edição/Cor e o
 //     "tudo salvo". Esses dois últimos vêm do editor por recado entre as duas páginas (só com o endereço dele);
-//   · no celular, pelo Tailscale, como sempre. Assistir pelo celular sem o Mac é a próxima parte.
+//   · no celular, sem o Mac por perto: a tela `revisao/TelaDoVideo.jsx` toca a cópia leve que a ponte pôs na nuvem e
+//     manda conferir, notas, "mandar ao Jota" e "aprovar" por uma fila que a ponte do Mac aplica (sem Tailscale).
 const NO_MAC = "http://localhost:3200/";
 const ORIGEM_DO_EDITOR = "http://localhost:3200";
 const NO_CELULAR = "http://macbook-pro-de-joel:3200/";
@@ -128,6 +130,12 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
   const { lista, capas } = r;
   const [vista, setVista] = useState("agora"); // agora | todos
   const [video, setVideo] = useState(null); // slug do vídeo aberto no editor (só no Mac)
+  // no celular: o vídeo aberto na tela de revisão (cópia leve da nuvem). O voltar do Android fecha a tela.
+  const [noCelular, setNoCelular] = useState(null);
+  const abrirNoCelular = useCallback((slug) => { try { window.history.pushState({ videoDaRevisao: 1 }, ""); } catch { /* ok */ } setNoCelular(slug); }, []);
+  const fecharNoCelular = useCallback(() => { setNoCelular(null); try { if (window.history.state?.videoDaRevisao) window.history.back(); } catch { /* ok */ } }, []);
+  useEffect(() => { const voltou = () => setNoCelular(null); window.addEventListener("popstate", voltou); return () => window.removeEventListener("popstate", voltou); }, []);
+  useEffect(() => { if (!celular && noCelular) fecharNoCelular(); }, [celular, noCelular, fecharNoCelular]); // a janela alargou: essa tela é só do celular
   const [jaAbriu, setJaAbriu] = useState(false); // a aba já foi aberta alguma vez (só então o editor do Mac é procurado)
   useEffect(() => { if (ativa) setJaAbriu(true); }, [ativa]);
   const mac = useEditorDoMac(!celular && jaAbriu && ativa);
@@ -153,7 +161,9 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
   // ---------- o editor aberto dentro da aba (Mac) ----------
   const aberto = !celular && video && mac.fase === "pronto" ? (lista?.videos ?? []).find((v) => v.slug === video) ?? { slug: video } : null;
   const temEditor = !!aberto;
-  useEffect(() => { aoEditor?.(temEditor); return () => aoEditor?.(false); }, [temEditor, aoEditor]);
+  // editor aberto (Mac) ou vídeo aberto (celular): a casca encolhe a barra de cima; no celular some também a de baixo
+  const telaCheia = temEditor || !!(celular && noCelular);
+  useEffect(() => { aoEditor?.(telaCheia); return () => aoEditor?.(false); }, [telaCheia, aoEditor]);
   // o editor conta o modo (Edição/Cor) e o "tudo salvo"; daqui vai a troca de modo
   const quadro = useRef(null);
   const [ed, setEd] = useState({ modo: "edicao", salvo: "", tipo: "" });
@@ -197,6 +207,10 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
     );
   }
 
+  // ---------- o vídeo aberto no celular ----------
+  const vCel = celular && noCelular ? (lista?.videos ?? []).find((x) => x.slug === noCelular) : null;
+  if (vCel) return <TelaDoVideo key={vCel.slug} v={vCel} det={r.detalhe?.[vCel.slug] ?? null} enviados={d.mac?.revisoes ?? null} aoFechar={fecharNoCelular} />;
+
   // ---------- avisos ----------
   const avisos = (
     <>
@@ -226,7 +240,7 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
     if (celular) {
       return (
         <li key={v.slug}>
-          <a className="cartao rv-video-cel" href={endereco(v.slug)} target="_blank" rel="noreferrer">
+          <a className="cartao rv-video-cel" href={endereco(v.slug)} onClick={(ev) => { ev.preventDefault(); abrirNoCelular(v.slug); }}>
             <Capa src={capas[v.slug]} classe="grande" />
             <span className="rv-nome"><span className="rv-titulo"><Bolinha ag={ag} /><b>{nomeUnico(v)}</b></span>
               {det && <span className="suave rv-sub">{det}</span>}

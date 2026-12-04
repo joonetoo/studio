@@ -85,6 +85,13 @@ function fingirMac(pedidoId) {
   setTimeout(() => { const b = banco(); const m = b["demandas-mac-v1"]; if (!m) return; m.data.entregues[pedidoId].jota = new Date().toISOString(); salvar(b); }, 6000);
 }
 
+// finge a ponte do Mac aplicando a revisão feita pelo celular: 4 s depois, o resultado aparece em mac.revisoes
+// (window.__revisaoFalha = true faz o "Mac" recusar, para ver o aviso de erro)
+function fingirRevisao(id) {
+  setTimeout(() => { const b = banco(); const m = b["demandas-mac-v1"]; if (!m) return; m.data.revisoes = { ...(m.data.revisoes || {}), [id]: window.__revisaoFalha ? { ok: false, erro: "o vídeo já foi entregue e está travado", quando: new Date().toISOString() } : { ok: true, quando: new Date().toISOString() } }; m.updated_at = new Date().toISOString(); salvar(b); }, 4000);
+}
+const avisarMac = (linha, p) => (linha === "studio-revisao-pedidos-v1" ? fingirRevisao(p.id) : fingirMac(p.id));
+
 function consulta() {
   const q = { filtros: [], acao: "select", valores: null, retorno: false };
   const api = {
@@ -105,7 +112,7 @@ function consulta() {
     if (q.acao === "insert") {
       if (b[q.valores.id]) return { data: null, error: { code: "23505", message: "duplicate key" } };
       b[q.valores.id] = { data: q.valores.data, updated_at: q.valores.updated_at }; salvar(b);
-      (q.valores.data.pedidos || []).forEach((p) => fingirMac(p.id));
+      (q.valores.data.pedidos || []).forEach((p) => avisarMac(q.valores.id, p));
       return { data: null, error: null };
     }
     if (q.acao === "update") {
@@ -114,7 +121,7 @@ function consulta() {
       if (!l || (carimbo && l.updated_at !== carimbo)) return { data: [], error: null };
       const antes = new Set((l.data.pedidos || []).map((p) => p.id));
       b[id] = { data: q.valores.data, updated_at: q.valores.updated_at }; salvar(b);
-      (q.valores.data.pedidos || []).filter((p) => !antes.has(p.id)).forEach((p) => fingirMac(p.id));
+      (q.valores.data.pedidos || []).filter((p) => !antes.has(p.id)).forEach((p) => avisarMac(id, p));
       return { data: [{ updated_at: q.valores.updated_at }], error: null };
     }
     if (q.varios) return { data: q.varios.filter((i) => b[i]).map((i) => ({ id: i, updated_at: b[i].updated_at })), error: null };
