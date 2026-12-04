@@ -1,6 +1,7 @@
 // Do vídeo aprovado para o lançamento no Ritmo, no padrão que o Joel já usa nos lançamentos dele (conferido nos
 // dados de verdade em 04/12/2026):
-//   Wide  → "semana 03" + o cliente final          (vídeo com mais de 2 min: "vídeo maior de 2 minutos · semana 03")
+//   Wide  → "jan S03" (o nome do Studio, com o mês do lote) + o cliente final (mais de 2 min: "vídeo maior de 2 minutos · jan S03");
+//           desde 04/12/2026, a pedido do Joel; antes era "semana 03" e dezembro e janeiro se confundiam
 //   Fábio → "03 12" (dia e mês do prazo) + o cliente final, sem o número do card
 //   WAD   → o nome curto do vídeo + o cliente final
 // Aqui só se MONTA a proposta (conta pura, com teste). Quem grava é o próprio Ritmo, pelo caminho protegido dele
@@ -13,6 +14,7 @@ import { agenciaDe, nomeUnico, numeroETitulo } from "./logica.js";
 export const LIGADO_EM = "2026-12-04T17:35:00.000Z"; // 14h35 de 04/12/2026 (Brasília): a hora em que entrou no ar
 const DOIS_MINUTOS = 120;
 const p2 = (n) => String(n).padStart(2, "0");
+const MES_CURTO = "jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez";
 
 export function proposta(v) {
   const cliente = agenciaDe(v);
@@ -26,8 +28,13 @@ export function proposta(v) {
 
   let headline = "", subcliente = final;
   if (cliente === "wide") {
+    // O mesmo nome do Studio, com o mês do lote, para dezembro e janeiro não se confundirem (Joel, 04/12/2026):
+    // "jan S03", "dez S01 V2". Vem do nome do vídeo ("357 · jan S03 (…)"); sem ele, do parêntese do título.
+    const doVideo = new RegExp(`^(?:\\d{2,4}\\s*·\\s*)?((?:${MES_CURTO})\\s*S\\s?\\d{1,2}(?:\\s*V\\s?\\d{1,2})?)\\b`, "i").exec(String(v.video ?? "").trim())?.[1];
+    const doTitulo = new RegExp(`((?:${MES_CURTO})\\s*S\\s?\\d{1,2}(?:\\s*V\\s?\\d{1,2})?)\\b`, "i").exec(par)?.[1];
     const s = /\bS\s?(\d{1,2})\b/i.exec(par) ?? /\bS\s?(\d{1,2})\b/i.exec(String(v.video ?? ""));
-    headline = s ? `semana ${p2(Number(s[1]))}` : (par || numeroETitulo(v.video).titulo || "vídeo");
+    headline = (doVideo || doTitulo)?.replace(/\s+/g, " ").trim()
+      ?? (s ? `semana ${p2(Number(s[1]))}` : (par || numeroETitulo(v.video).titulo || "vídeo"));
     if (Number(v.dur) > DOIS_MINUTOS) { base.longo = true; headline = `vídeo maior de 2 minutos · ${headline}`; }
   } else if (cliente === "fabio") {
     subcliente = final.replace(/\s+\d+$/, "");

@@ -81,13 +81,17 @@ import { aLancar, proposta, textoDoLivro } from "../src/revisao/lancamento.js";
 
 describe("Lançar no Ritmo ao aprovar: o texto segue o padrão do Joel", () => {
   const ap = "2026-12-04T15:00:00-03:00";
-  it("Wide: semana + cliente final", () => {
-    expect(proposta(v({ slug: "w", aprovado: ap, dur: 68 }))).toMatchObject({ chave: "w", cliente: "wide", headline: "semana 02", subcliente: "Lívia Prates", data: "2026-12-04", longo: false, semAuto: null });
+  it("Wide: o nome do Studio com o mês do lote (jan S02, dez S01 V2) + cliente final", () => {
+    expect(proposta(v({ aprovado: ap, video: "340 · dez S01 V2 (uma tarde só de vocês)", titulo: "✅ WIDE · OM Medical Spa (dez S01 · ajustes)" })).headline).toBe("dez S01 V2");
+    expect(proposta(v({ aprovado: ap, video: "357 · jan S03 (o avesso de um dia)", titulo: "✅ WIDE · OM Medical Spa (jan S03 · ajustes)" })).headline).toBe("jan S03");
+    expect(proposta(v({ aprovado: ap, video: "360 · Janeiro Roxo", titulo: "✅ WIDE · Clínica Aurora (jan S04)" })).headline).toBe("jan S04");
+    expect(proposta(v({ aprovado: ap, video: "361 · institucional", titulo: "✅ WIDE · Clínica Aurora (S05)" })).headline).toBe("semana 05");
+    expect(proposta(v({ slug: "w", aprovado: ap, dur: 68 }))).toMatchObject({ chave: "w", cliente: "wide", headline: "jan S02", subcliente: "Lívia Prates", data: "2026-12-04", longo: false, semAuto: null });
   });
   it("Wide com mais de 2 minutos: avisa no texto e marca como longo; sem duração conhecida, lança normal e avisa", () => {
-    expect(proposta(v({ aprovado: ap, dur: 121 }))).toMatchObject({ headline: "vídeo maior de 2 minutos · semana 02", longo: true });
-    expect(proposta(v({ aprovado: ap, dur: 120 }))).toMatchObject({ headline: "semana 02", longo: false });
-    expect(proposta(v({ aprovado: ap }))).toMatchObject({ headline: "semana 02", longo: false, semDuracao: true });
+    expect(proposta(v({ aprovado: ap, dur: 121 }))).toMatchObject({ headline: "vídeo maior de 2 minutos · jan S02", longo: true });
+    expect(proposta(v({ aprovado: ap, dur: 120 }))).toMatchObject({ headline: "jan S02", longo: false });
+    expect(proposta(v({ aprovado: ap }))).toMatchObject({ headline: "jan S02", longo: false, semDuracao: true });
   });
   it("Fábio: dia e mês do prazo (do nome) ou do dia da aprovação, e o cliente sem o número do card", () => {
     expect(proposta(v({ aprovado: ap, titulo: "✅ FÁBIO · Marcela Couto 3 (07/12)", video: "351 · rotina" }))).toMatchObject({ cliente: "fabio", headline: "07 12", subcliente: "Marcela Couto" });
@@ -100,7 +104,7 @@ describe("Lançar no Ritmo ao aprovar: o texto segue o padrão do Joel", () => {
   it("alteração de vídeo já entregue e agência desconhecida não lançam sozinhas", () => {
     expect(proposta(v({ aprovado: ap, titulo: "✅ FÁBIO · Alice Moura 1 (v02)" })).semAuto).toMatch(/alteração/);
     expect(proposta(v({ aprovado: ap, titulo: "✅ WIDE · Spa Jardim (dez S03 · ajustes)" })).semAuto).toBeNull(); // ajuste antes da 1ª aprovação: lança
-    expect(proposta(v({ aprovado: ap, titulo: "✅ WIDE · Spa Jardim (dez S03 · ajustes)" })).headline).toBe("semana 03");
+    expect(proposta(v({ aprovado: ap, titulo: "✅ WIDE · Spa Jardim (dez S03 · ajustes)" })).headline).toBe("jan S02");
     expect(proposta(v({ aprovado: ap, titulo: "✅ FÁBIO · Aline Azambuja (alteração 2)" })).semAuto).toMatch(/alteração/);
     expect(proposta(v({ aprovado: ap, titulo: "✅ WAD · Dr. Pedro (alteracao)" })).semAuto).toMatch(/alteração/);
     expect(proposta(v({ aprovado: ap, titulo: "", video: "10 · x" })).semAuto).toMatch(/agência/);
