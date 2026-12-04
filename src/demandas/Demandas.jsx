@@ -1,0 +1,485 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AGENCIAS, ESTADOS_JOTA, alternar, estadoDoPedido, horaCurta, jotaDoCard, pedidoRecente, prazoInfo, textoPedido } from "./logica.js";
+import { acrescentarPedido } from "./nuvem.js";
+import { SIGLAS } from "../casca-logica.js";
+import { Icone } from "../marca.jsx";
+
+// Aba Demandas: a mesma tela que nasceu em 04/12/2026 (os três quadros, a ordem dos toques, a fala e
+// "Mandar ao Jota"), agora dentro do Studio. Só lê os quadros; o que ela grava é o pedido, na linha
+// demandas-pedidos-v1, com gravação condicional (nuvem.js).
+//
+// O caminho de um pedido, sempre um passo de cada vez:
+//   escolhendo → contagem de 10 s (dá para desfazer) → mandando → no ar
+//                                                     └→ não saiu: fica PARADO, guardado no aparelho
+// Enquanto há contagem, envio ou pedido parado, a escolha e o texto ficam travados: o que está na tela é
+// exatamente o que vai (ou foi) para o Jota. Pedido parado sai sozinho quando a internet volta (se for recente)
+// ou o Joel escolhe "Tentar de novo" / "Descartar".
+//
+// Guardado só neste aparelho: a seleção e a fala sobrevivem a fechar a página antes de mandar.
+// "demandas-pendente" (um pedido só) é a chave da Demandas antiga, que mora no mesmo endereço: o que estiver lá entra na lista daqui.
+const LOCAL = { selecao: "demandas-selecao", fala: "demandas-fala", pendentes: "demandas-pendentes", pendenteAntigo: "demandas-pendente", abertas: "demandas-abertas" };
+const ler = (k, padrao) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : padrao; } catch { return padrao; } };
+const guardar = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* ok */ } };
+const DESFAZER_S = 10;
+const TRES_MIN = 3 * 60 * 1000;
+const MAX_POR_SECAO = 60;
+
+// Microfone que vira texto na hora (Chrome no Mac e no Android, em português).
+function useDitado(onTexto) {
+  const Rec = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
+  const [ouvindo, setOuvindo] = useState(false);
+  const [erro, setErro] = useState("");
+  const rec = useRef(null);
+  const querOuvir = useRef(false);
+  const base = useRef("");
+  const finais = useRef("");
+
+  const parar = useCallback(() => {
+    querOuvir.current = false; setOuvindo(false);
+    // depois de parar, um resultado atrasado não mexe mais no texto (ele pode já estar na contagem, ou corrigido à mão)
+    if (rec.current) rec.current.onresult = null;
+    try { rec.current?.stop(); } catch { /* ok */ }
+  }, []);
+  const comecar = useCallback((textoAtual) => {
+    if (!Rec) { setErro("Este navegador não transcreve. Use o microfone do teclado na caixa de texto."); return; }
+    setErro("");
+    base.current = textoAtual ? textoAtual.replace(/\s*$/, " ") : "";
+    finais.current = "";
+    querOuvir.current = true;
+    const r = new Rec();
+    r.lang = "pt-BR"; r.continuous = true; r.interimResults = true;
+    r.onresult = (ev) => {
+      let prov = "";
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const t = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) finais.current += t.trim() + " ";
+        else prov += t;
+      }
+      onTexto((base.current + finais.current + prov).replace(/\s+/g, " ").replace(/^\s/, ""));
+    };
+    r.onerror = (ev) => {
+      if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { setErro("O navegador não deixou usar o microfone. Libere o microfone para esta página."); parar(); }
+      else if (ev.error === "network") { setErro("Sem internet para transcrever agora."); parar(); }
+    };
+    // o Chrome para sozinho depois de um silêncio: se você ainda está falando, liga de novo
+    r.onend = () => {
+      if (!querOuvir.current || rec.current !== r) return; // parou, ou já existe outro microfone ligado depois deste
+      base.current = (base.current + finais.current).replace(/\s*$/, " ");
+      finais.current = "";
+      try { r.start(); } catch { setOuvindo(false); querOuvir.current = false; }
+    };
+    rec.current = r;
+    try { r.start(); setOuvindo(true); } catch { setErro("Não consegui ligar o microfone."); }
+  }, [Rec, onTexto, parar]);
+  useEffect(() => () => { querOuvir.current = false; if (rec.current) rec.current.onresult = null; try { rec.current?.stop(); } catch { /* ok */ } }, []);
+  return { ouvindo, erro, comecar, parar };
+}
+
+export default function Demandas({ d, celular, acordado, aoAtencao, travado }) {
+  const { quadros, lendo, erroQuadros, mac, pedidos, atualizarQuadros, atualizarFila, rapidoAte } = d;
+  const [selecao, setSelecao] = useState(() => ler(LOCAL.selecao, []));
+  const [fala, setFala] = useState(() => ler(LOCAL.fala, ""));
+  const [abertas, setAbertas] = useState(() => ler(LOCAL.abertas, {})); // seta de cada seção (lembrada no aparelho)
+  const [lidos, setLidos] = useState({}); // cards com o texto aberto
+  const [filtro, setFiltro] = useState("tudo");
+  // (se o Android descartou a página com a folha aberta, ela volta aberta: o histórico e a tela ficam de acordo)
+  const [folha, setFolha] = useState(() => { try { return celular && !!window.history.state?.folhaDoPedido; } catch { return false; } });
+  const [envio, setEnvio] = useState(null); // { pedido, restam } durante os 10 s de desfazer
+  const [mandando, setMandando] = useState(false); // a contagem acabou e a nuvem ainda não respondeu
+  const [aviso, setAviso] = useState(null); // { texto, tom }
+  // Pedidos que não saíram (sem sinal, app fechado no meio). É uma LISTA: um pedido nunca toma o lugar de outro
+  // que ainda não saiu. Fica guardada no aparelho na hora (não espera a tela), por isso o espelho em ref.
+  const pendentesRef = useRef(null);
+  const absorvido = useRef(null); // id do pedido que veio da chave da Demandas antiga
+  if (pendentesRef.current === null) {
+    const lista = ler(LOCAL.pendentes, []);
+    const antigo = ler(LOCAL.pendenteAntigo, null);
+    const ok = (Array.isArray(lista) ? lista : []).filter((x) => x && typeof x.id === "string" && Array.isArray(x.cards));
+    if (antigo && typeof antigo.id === "string" && Array.isArray(antigo.cards)) {
+      absorvido.current = antigo.id;
+      if (!ok.some((x) => x.id === antigo.id)) ok.push(antigo);
+    }
+    pendentesRef.current = ok;
+  }
+  const [pendentes, setPendentes] = useState(pendentesRef.current);
+  const mudarPendentes = useCallback((f) => {
+    const nova = f(pendentesRef.current);
+    pendentesRef.current = nova;
+    guardar(LOCAL.pendentes, nova.length ? nova : null);
+    // a chave antiga só é limpa se ainda guarda o pedido que entrou na lista daqui (a Demandas antiga pode ter gravado outro depois)
+    if (absorvido.current && ler(LOCAL.pendenteAntigo, null)?.id === absorvido.current) guardar(LOCAL.pendenteAntigo, null);
+    setPendentes(nova);
+  }, []);
+
+  useEffect(() => guardar(LOCAL.selecao, selecao), [selecao]);
+  useEffect(() => guardar(LOCAL.abertas, abertas), [abertas]);
+  useEffect(() => guardar(LOCAL.fala, fala), [fala]);
+
+  const ditado = useDitado(setFala);
+
+  // ---- a folha do celular: o botão voltar do Android fecha a folha (em vez de fechar o app e mandar o pedido) ----
+  const abrirFolha = useCallback(() => {
+    try { window.history.pushState({ folhaDoPedido: 1 }, ""); } catch { /* ok */ }
+    setFolha(true);
+  }, []);
+  const fecharFolha = useCallback(() => {
+    setFolha(false);
+    try { if (window.history.state?.folhaDoPedido) window.history.back(); } catch { /* ok */ }
+  }, []);
+  useEffect(() => {
+    const voltou = () => setFolha(false);
+    window.addEventListener("popstate", voltou);
+    return () => window.removeEventListener("popstate", voltou);
+  }, []);
+  useEffect(() => {
+    if (!folha) { if (celular) ditado.parar(); return; } // folha fechada: o microfone não fica ouvindo escondido
+    const tecla = (e) => { if (e.key === "Escape") fecharFolha(); };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [folha, celular, fecharFolha]);
+  useEffect(() => { if (!celular && folha) fecharFolha(); }, [celular, folha, fecharFolha]); // a janela alargou: a folha não existe no Mac
+
+  // ---- mandar, com 10 s para desfazer ----
+  const emEnvio = useRef(new Set()); // ids saindo agora: o mesmo pedido nunca sai duas vezes ao mesmo tempo (a nuvem ainda confere o id)
+  const mandados = useRef(new Set()); // pedidos que saíram desta tela: para avisar quando o Jota receber
+  const desfeitos = useRef(new Set()); // pedidos desfeitos na contagem: não saem nem que o "Desfazer" chegue no último instante
+  // sozinho = reenvio automático de um pedido que tinha ficado parado: não fecha o painel
+  const enviar = useCallback(async (pedido, sozinho = false) => {
+    setEnvio((e) => (e && e.pedido.id === pedido.id ? null : e)); // a contagem deste pedido acabou
+    if (desfeitos.current.has(pedido.id) || emEnvio.current.has(pedido.id)) return;
+    emEnvio.current.add(pedido.id);
+    setMandando(true);
+    mudarPendentes((l) => (l.some((x) => x.id === pedido.id) ? l : [...l, pedido])); // guardado no aparelho antes de tentar
+    try {
+      await acrescentarPedido(pedido);
+      mandados.current.add(pedido.id);
+      mudarPendentes((l) => l.filter((x) => x.id !== pedido.id));
+      setSelecao((s) => s.filter((c) => !pedido.cards.some((x) => x.id === c.id)));
+      setFala((f) => (f.trim() === pedido.fala ? "" : f)); // só apaga o texto se ainda for o do pedido que saiu
+      if (!sozinho) fecharFolha();
+      setAviso({ texto: sozinho ? `O pedido de ${horaCurta(pedido.criado)}, que tinha ficado parado, saiu agora.` : "Pedido no ar. O Mac entrega ao Jota assim que pegar.", tom: "ok" });
+      rapidoAte.current = Date.now() + 120000;
+      atualizarFila();
+    } catch (e) {
+      if (!sozinho) setAviso({ texto: "Não consegui mandar agora. O pedido ficou guardado aqui.", tom: "erro" });
+    } finally {
+      emEnvio.current.delete(pedido.id);
+      setMandando(emEnvio.current.size > 0);
+    }
+  }, [atualizarFila, rapidoAte, mudarPendentes, fecharFolha]);
+
+  // Pedido parado e recente: tenta de novo sozinho ao abrir, quando a internet volta, quando o app volta para a
+  // frente e de minuto em minuto. Repetir é seguro: a nuvem ignora um pedido com id que já chegou.
+  // Pedido parado há muito tempo NÃO sai sozinho (o Joel pode já ter resolvido por outro aparelho): ele decide.
+  useEffect(() => {
+    const tentar = () => {
+      if (document.visibilityState !== "visible" || navigator.onLine === false) return;
+      for (const p of pendentesRef.current) if (pedidoRecente(p)) enviar(p, true);
+    };
+    tentar();
+    const t = setInterval(tentar, 60000);
+    window.addEventListener("online", tentar);
+    document.addEventListener("visibilitychange", tentar);
+    return () => { clearInterval(t); window.removeEventListener("online", tentar); document.removeEventListener("visibilitychange", tentar); };
+  }, [enviar]);
+
+  const parado = !mandando && !envio ? pendentes[0] ?? null : null; // pedido que não saiu e não está saindo agora
+  // a casca acende um ponto vermelho na aba Demandas enquanto houver pedido parado
+  useEffect(() => { aoAtencao?.(!!parado); }, [parado, aoAtencao]);
+
+  useEffect(() => {
+    if (!envio) return;
+    if (envio.restam <= 0) { enviar(envio.pedido); return; }
+    const t = setTimeout(() => setEnvio((e) => (e ? { ...e, restam: e.restam - 1 } : e)), 1000);
+    return () => clearTimeout(t);
+  }, [envio, enviar]);
+
+  // fechou ou escondeu a página no meio dos 10 s: manda na hora, para não perder
+  useEffect(() => {
+    const f = () => { if (document.visibilityState === "hidden" && envio) enviar(envio.pedido); };
+    document.addEventListener("visibilitychange", f);
+    window.addEventListener("pagehide", f);
+    return () => { document.removeEventListener("visibilitychange", f); window.removeEventListener("pagehide", f); };
+  }, [envio, enviar]);
+
+  useEffect(() => {
+    if (!aviso || aviso.tom === "erro") return;
+    const t = setTimeout(() => setAviso(null), 6000);
+    return () => clearTimeout(t);
+  }, [aviso]);
+
+  // O pedido que saiu desta tela chegou na conversa do Jota: avisa uma vez, em qualquer tamanho de tela.
+  useEffect(() => {
+    for (const id of mandados.current) {
+      if (mac?.entregues?.[id]?.jota) {
+        mandados.current.delete(id);
+        setAviso({ texto: "Pedido entregue ao Jota.", tom: "ok" });
+      }
+    }
+  }, [mac]);
+
+  // Pedido "parado" que na verdade tinha chegado na nuvem (a resposta se perdeu no caminho): a lista de pedidos,
+  // lida a cada 30 s, mostra. Sai da lista de parados sozinho, sem mandar de novo.
+  useEffect(() => {
+    const naNuvem = new Set(pedidos.map((p) => p?.id));
+    const chegaram = pendentesRef.current.filter((p) => naNuvem.has(p.id) && !emEnvio.current.has(p.id));
+    if (!chegaram.length) return;
+    mudarPendentes((l) => l.filter((p) => !chegaram.some((c) => c.id === p.id)));
+    setSelecao((s) => s.filter((c) => !chegaram.some((p) => p.cards.some((x) => x.id === c.id))));
+    setFala((f) => (chegaram.some((p) => p.fala === f.trim()) ? "" : f));
+    chegaram.forEach((p) => mandados.current.add(p.id));
+    setAviso({ texto: `O pedido de ${horaCurta(chegaram[0].criado)} já tinha chegado na nuvem. Está tudo certo.`, tom: "ok" });
+  }, [pedidos, mudarPendentes]);
+
+  const travaEdicao = !!envio || mandando || pendentes.length > 0;
+  const mandar = () => {
+    if (travaEdicao) return; // um pedido de cada vez
+    if (!selecao.length) { setAviso({ texto: "Escolha pelo menos um vídeo antes de mandar.", tom: "neutro" }); return; }
+    if (ditado.ouvindo) ditado.parar();
+    const quando = new Date();
+    const aparelho = celular ? "celular" : "Mac";
+    const pedido = { id: `p${quando.getTime()}`, criado: quando.toISOString(), aparelho, cards: selecao, fala: fala.trim(), texto: textoPedido({ cards: selecao, fala, quando, aparelho }) };
+    setAviso(null);
+    setEnvio({ pedido, restam: DESFAZER_S });
+  };
+  const desfazer = () => {
+    if (!envio || emEnvio.current.has(envio.pedido.id)) return; // já saiu: não dá mais para dizer "nada foi mandado"
+    desfeitos.current.add(envio.pedido.id);
+    setEnvio(null);
+    setAviso({ texto: "Pedido desfeito. Nada foi mandado.", tom: "neutro" });
+  };
+  const descartar = (p) => {
+    mudarPendentes((l) => l.filter((x) => x.id !== p.id));
+    setAviso({ texto: "Pedido descartado. Os vídeos e o texto continuam aqui, se quiser mandar de novo.", tom: "neutro" });
+  };
+
+  // o texto do card não vai junto no pedido (o Jota abre o link); só deixa o pedido mais pesado
+  const tocar = (card) => {
+    if (envio || mandando) return;
+    if (pendentesRef.current.length) { setAviso({ texto: "Há um pedido parado. Mande de novo ou descarte antes de escolher outros vídeos.", tom: "neutro" }); return; }
+    const { desc, ...leve } = card;
+    setSelecao((s) => alternar(s, leve));
+  };
+  const ordemDe = useMemo(() => new Map(selecao.map((c, i) => [c.id, i + 1])), [selecao]);
+  const jota = mac?.jota ?? null;
+
+  const colunas = quadros?.colunas ?? [];
+  const contagem = (col) => (col.secoes ?? []).reduce((n, s) => n + (s.cards ?? []).filter((c) => !c.feito).length, 0);
+
+  // As colunas só são refeitas quando muda o que elas mostram. Digitar ou ditar o pedido (que muda a cada
+  // sílaba) não redesenha os cards: é o que mantém a tela leve, principalmente no celular.
+  const emContagem = envio !== null;
+  const colunasProntas = useMemo(() => {
+    const cartao = (c) => {
+      const n = ordemDe.get(c.id);
+      const pz = prazoInfo(c.prazo);
+      const j = jotaDoCard(c, jota);
+      return (
+        <li key={c.id}>
+          <button className={`dm-card${n ? " escolhido" : ""}${c.feito || j === "ok" ? " apagado" : ""}`} onClick={() => tocar(c)} aria-pressed={!!n}>
+            {n ? <span className="ordem" aria-label={`Posição ${n} no pedido`}>{n}</span> : null}
+            <span className="dm-cli">{celular && <span className={`bolinha pequena ag-${c.ag}`} aria-hidden="true">{SIGLAS[c.ag] ?? ""}</span>}<span>{c.cli}</span></span>
+            {c.tit && <span className="dm-tit">{c.tit}</span>}
+            <span className="dm-pe">
+              {c.alt && <span className="etiqueta tom-alt">alteração</span>}
+              {j && <span className={`etiqueta tom-${ESTADOS_JOTA[j].tom}`}>{ESTADOS_JOTA[j].texto}</span>}
+              <span className={`prazo${pz.urgente && !c.feito ? " urgente" : ""}`}>{c.feito ? "concluído" : pz.texto}</span>
+            </span>
+          </button>
+          {c.desc && (
+            <button className="ler" aria-expanded={!!lidos[c.id]} onClick={() => setLidos((l) => ({ ...l, [c.id]: !l[c.id] }))}>
+              <span className={`gira${lidos[c.id] ? " aberta" : ""}`}>{Icone.seta}</span>{lidos[c.id] ? "Esconder o que está escrito" : "Ver o que está escrito"}
+            </button>
+          )}
+          {c.desc && lidos[c.id] && <p className="desc">{c.desc}</p>}
+        </li>
+      );
+    };
+    const coluna = (col, mostrarCabeca) => (
+      <section className="coluna" key={col.ag} aria-label={col.nome}>
+        {mostrarCabeca && (
+          <h2 className="coluna-cabeca">
+            <span className={`bolinha ag-${col.ag}`} aria-hidden="true">{SIGLAS[col.ag] ?? ""}</span>
+            {col.nome}
+            <span className="fonte">{col.fonte}</span>
+            <a className="abrir" href={col.url} target="_blank" rel="noreferrer">Abrir {Icone.abrir}</a>
+          </h2>
+        )}
+        {[...(col.secoes ?? []).map((s) => ({ s, padrao: true })), ...(col.recolhidas ?? []).map((s) => ({ s, padrao: false }))].map(({ s, padrao }, i) => {
+          const k = `${col.ag}:${s.nome}`; // a seta lembrada no aparelho é pelo nome da lista
+          const aberta = abertas[k] ?? padrao;
+          const cards = s.cards ?? [];
+          return (
+            <div className="secao" key={`${k}:${i}`}>
+              <button className="secao-botao" aria-expanded={aberta} onClick={() => setAbertas((a) => ({ ...a, [k]: !aberta }))}>
+                <span className={`gira${aberta ? " aberta" : ""}`}>{Icone.seta}</span>{s.nome} <span className="quanto">{cards.length}</span>
+              </button>
+              {aberta && (cards.length ? (
+                <>
+                  <ul className="lista">{cards.slice(0, MAX_POR_SECAO).map(cartao)}</ul>
+                  {cards.length > MAX_POR_SECAO && <p className="vazio">E mais {cards.length - MAX_POR_SECAO} que não couberam aqui. Abra o quadro para ver todos.</p>}
+                </>
+              ) : <p className="vazio">{/altera/i.test(s.nome) ? "Nenhuma alteração pedida." : col.ag === "fabio" && /demanda/i.test(s.nome) ? "Nada novo do Fábio. Quando ele criar um card, aparece aqui." : "Nada aqui agora."}</p>)}
+            </div>
+          );
+        })}
+      </section>
+    );
+    const visiveis = !celular || filtro === "tudo" ? colunas : colunas.filter((c) => c.ag === filtro);
+    return visiveis.map((c) => coluna(c, !celular || filtro === "tudo"));
+    // `tocar` muda junto com a trava (contagem e envio), que está na lista abaixo; o pedido parado ele lê na hora
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [colunas, ordemDe, jota, lidos, abertas, celular, filtro, emContagem, mandando]);
+
+  const ultimo = pedidos[pedidos.length - 1];
+  const estUltimo = ultimo ? estadoDoPedido(ultimo, mac) : null;
+  const textoUltimo = ultimo ? `Último pedido ${horaCurta(ultimo.criado)}: ${estUltimo.texto}${estUltimo.quando ? ` ${horaCurta(estUltimo.quando)}` : ""}` : "";
+  const errosDeQuadro = colunas.filter((c) => c.erro);
+  const velho = quadros?.atualizado && Date.now() - Date.parse(quadros.atualizado) > TRES_MIN; // a casca redesenha de minuto em minuto
+
+  // Os avisos aparecem na lista e, no celular, também dentro da folha do pedido (senão ficariam atrás dela).
+  const avisos = (
+    <>
+      {parado && (
+        <div className="faixa erro" role="alert">
+          <span>{pedidoRecente(parado)
+            ? `O pedido de ${horaCurta(parado.criado)} ainda não saiu. Está guardado aqui e sai sozinho quando a internet voltar.`
+            : `O pedido de ${horaCurta(parado.criado)} não saiu e ficou guardado aqui. Quer mandar agora ou descartar?`}</span>
+          <button className="botao" onClick={() => enviar(parado)}>{pedidoRecente(parado) ? "Tentar agora" : "Mandar agora"}</button>
+          <button className="botao" onClick={() => descartar(parado)}>Descartar</button>
+        </div>
+      )}
+      {travado && !parado && <div className="faixa neutro" role="status"><span>{travado.texto}</span></div>}
+      {aviso && !(aviso.tom === "erro" && parado) && (
+        <div className={`faixa ${aviso.tom}`} role="status"><span>{aviso.texto}</span>
+          <button className="botao so-icone leve" onClick={() => setAviso(null)} aria-label="Fechar aviso">{Icone.x}</button></div>
+      )}
+    </>
+  );
+  const avisosDosQuadros = (
+    <>
+      {erroQuadros && <div className="faixa neutro"><span>{erroQuadros}</span></div>}
+      {!erroQuadros && velho && (
+        <div className="faixa neutro"><span>Os quadros foram lidos às {horaCurta(quadros.atualizado)} e não consegui atualizar desde então.</span>
+          <button className="botao" onClick={() => atualizarQuadros()} disabled={lendo}>{lendo ? "Lendo…" : "Atualizar"}</button></div>
+      )}
+      {errosDeQuadro.map((c) => <div className="faixa neutro" key={c.ag}><span><b>{c.nome}:</b> {c.erro}{c.desde ? ` Os cards dessa agência na tela são da leitura das ${horaCurta(c.desde)}.` : ""}</span></div>)}
+    </>
+  );
+
+  const painelPedido = (
+    <div className="pedido">
+      <div className="pedido-cabeca">
+        {celular && <button className="botao so-icone" onClick={fecharFolha} aria-label="Voltar para a lista">{Icone.voltar}</button>}
+        <h2>Pedido ao Jota</h2>
+        <span className="suave">{selecao.length === 1 ? "1 vídeo" : `${selecao.length} vídeos`}</span>
+      </div>
+      {celular && avisos}
+      {!selecao.length && <p className="suave">Toque nos cards na ordem em que quer editar. O primeiro toque vira o 1.</p>}
+      <ol className="escolhidos">
+        {selecao.map((c, i) => (
+          <li key={c.id}>
+            <span className="ordem solta">{i + 1}</span>
+            <span className="nome">{c.cli}{c.tit ? <span className="suave"> · {c.tit}</span> : null}</span>
+            <span className="fraco">{AGENCIAS[c.ag]?.nome ?? c.ag}</span>
+            <button className="botao so-icone leve" onClick={() => tocar(c)} aria-label={`Tirar ${c.cli} do pedido`} disabled={travaEdicao}>{Icone.x}</button>
+          </li>
+        ))}
+      </ol>
+      <label htmlFor="fala" className="rotulo">O que é para fazer</label>
+      <textarea id="fala" value={fala} disabled={travaEdicao} rows={celular ? 5 : 4}
+        onChange={(e) => { if (ditado.ouvindo) ditado.parar(); setFala(e.target.value); }}
+        placeholder="Aperte Falar e explique os vídeos: o que tem em cada um, o que é urgente, o estilo…" />
+      <div className="fala-linha">
+        <button className={`botao${ditado.ouvindo ? " ouvindo" : ""}`} onClick={() => (ditado.ouvindo ? ditado.parar() : ditado.comecar(fala))} disabled={travaEdicao}>
+          {Icone.mic}{ditado.ouvindo ? "Parar" : "Falar"}</button>
+        {ditado.ouvindo && <span className="suave" role="status">Ouvindo… pode falar</span>}
+      </div>
+      {ditado.erro && <p className="aviso-erro">{ditado.erro}</p>}
+      {envio ? (
+        <div className="contagem" role="status">
+          <span>Mandando em {envio.restam} s</span>
+          <button className="botao" onClick={desfazer}>Desfazer</button>
+          <button className="botao" onClick={() => enviar(envio.pedido)}>Já</button>
+        </div>
+      ) : mandando ? (
+        <button className="botao ouro grande" disabled>Mandando…</button>
+      ) : parado ? (
+        <div className="dupla">
+          <button className="botao ouro grande" onClick={() => enviar(parado)}>{Icone.enviar}Tentar mandar de novo</button>
+          <button className="botao grande" onClick={() => descartar(parado)}>Descartar</button>
+        </div>
+      ) : (
+        <button className="botao ouro grande" onClick={mandar}>{Icone.enviar}Mandar ao Jota</button>
+      )}
+      <p className="fraco pequeno">Depois de mandar, você tem 10 s para desfazer. Se sair do app antes disso, o pedido vai na hora. Chega na conversa do Jota com os links dos cards, nesta ordem.{acordado === false ? " O Mac parece dormindo: o pedido espera e chega quando ele acordar." : ""}</p>
+      <p className="fraco pequeno rodape-pedido">
+        {d.filaOk === false ? "Sem contato com a nuvem" : acordado === null ? "Conferindo o Mac…" : acordado ? "Mac acordado" : mac?.visto ? `Mac sem sinal desde ${horaCurta(mac.visto)}` : "Mac ainda não deu sinal"}
+        {textoUltimo && <> · {textoUltimo}</>}
+      </p>
+    </div>
+  );
+
+  const lidosAs = quadros?.atualizado ? `Quadros lidos às ${horaCurta(quadros.atualizado)}` : "";
+  const botaoAtualizar = (classe) => (
+    <button className={classe} onClick={() => atualizarQuadros()} disabled={lendo} aria-label="Atualizar os quadros">
+      <span className={lendo ? "girando" : ""}>{Icone.atualizar}</span>{classe.includes("so-icone") ? null : lendo ? "Lendo…" : "Atualizar"}</button>
+  );
+
+  if (!quadros && lendo) return <div className="dm"><p className="suave carregando">Lendo os três quadros…</p></div>;
+  if (!quadros) return (
+    <div className="dm"><div className="carregando"><p className="aviso-erro">{erroQuadros || "Não consegui ler os quadros."}</p>
+      <button className="botao ouro" onClick={() => atualizarQuadros()}>Tentar de novo</button></div></div>
+  );
+
+  if (!celular) {
+    return (
+      <div className="dm">
+        {avisosDosQuadros}
+        {avisos}
+        <div className="mesa">
+          <div className="colunas">{colunasProntas}</div>
+          <aside className="cartao lado">
+            {painelPedido}
+            <div className="dm-linha"><span className="fraco">{lidosAs}</span>{botaoAtualizar("botao")}</div>
+          </aside>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="dm cel">
+      <div className="filtros-linha">
+        <nav className="filtros" aria-label="Agências">
+          {[{ ag: "tudo", nome: "Todos", n: colunas.reduce((s, c) => s + contagem(c), 0) }, ...colunas.map((c) => ({ ag: c.ag, nome: c.nome, n: contagem(c) }))].map((a) => (
+            <button key={a.ag} className={`botao redondo${filtro === a.ag ? " ativa" : ""}`} onClick={() => setFiltro(a.ag)} aria-pressed={filtro === a.ag}>{a.nome}<span> {a.n}</span></button>
+          ))}
+        </nav>
+        {botaoAtualizar("botao redondo so-icone")}
+      </div>
+      {avisosDosQuadros}
+      {!folha && avisos}
+      <div className="dm-rola">
+        {lidosAs && <p className="fraco pequeno lidos-as">{lidosAs}</p>}
+        {colunasProntas}
+      </div>
+      <div className="bandeja">
+        <span className="bandeja-texto">
+          <b>{selecao.length ? `${selecao.length} ${selecao.length === 1 ? "escolhido" : "escolhidos"}` : "Nenhum escolhido"}</b>
+          <span>{selecao.length ? "na ordem do toque" : textoUltimo || "toque nos vídeos na ordem"}</span>
+        </span>
+        <button className="botao ouro grande" onClick={abrirFolha}>{Icone.mic}{envio ? `Mandando em ${envio.restam} s` : mandando ? "Mandando…" : parado ? "Pedido parado" : "Falar o pedido"}</button>
+      </div>
+      {folha && (
+        <div className="folha-fundo" onClick={(e) => e.target === e.currentTarget && fecharFolha()}>
+          <div className="folha" role="dialog" aria-modal="true" aria-label="Pedido ao Jota">
+            <span className="alca" aria-hidden="true" />
+            {painelPedido}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,26 @@
+{
+  "name": "studio-de-producao",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "falsa": "VITE_NUVEM_FALSA=1 vite --port 5196 --strictPort",
+    "build": "vite build && node scripts/juntar-ritmo.mjs && node scripts/conferir-build.mjs",
+    "test": "vitest run",
+    "predeploy": "npm test",
+    "deploy": "npm run build && gh-pages -d dist"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.7.0",
+    "gh-pages": "^6.3.0",
+    "jsdom": "^31.0.1",
+    "vite": "^6.4.6",
+    "vitest": "^5.1.2"
+  }
+}

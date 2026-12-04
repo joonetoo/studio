@@ -1,0 +1,63 @@
+// Conversa com a nuvem (Supabase). Duas linhas na tabela app_data, cada uma com UM dono que grava:
+//   demandas-pedidos-v1  → só esta tela grava (acrescenta pedidos; nunca apaga um que não foi entregue)
+//   demandas-mac-v1      → só o Mac grava (sinal de vida, pedidos entregues, estado dos vídeos na fila do Jota)
+// Regras da skill zero-data-loss: leitura em três estados (dado / vazio de verdade / falhou), três tentativas,
+// e gravação condicional (só grava se a linha não mudou desde a leitura; senão lê de novo e refaz).
+import { supabase } from "../supa.js";
+
+export const LINHA_PEDIDOS = "demandas-pedidos-v1";
+export const LINHA_MAC = "demandas-mac-v1";
+const GUARDAR = 60; // pedidos guardados na linha (os mais antigos já entregues saem)
+
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// { ok: true, valor, carimbo } | { ok: true, valor: null } (não existe) | { ok: false, erro }
+export async function lerLinha(id) {
+  let ultimo = null;
+  for (let t = 0; t < 3; t++) {
+    try {
+      const { data, error } = await supabase.from("app_data").select("data, updated_at").eq("id", id).maybeSingle();
+      if (error) throw error;
+      if (!data) return { ok: true, valor: null, carimbo: null };
+      return { ok: true, valor: data.data, carimbo: data.updated_at };
+    } catch (e) {
+      ultimo = e;
+      if (t < 2) await espera(800 * (t + 1));
+    }
+  }
+  return { ok: false, erro: ultimo };
+}
+
+// Acrescenta um pedido na fila da nuvem. Nunca grava por cima: se outro aparelho mexeu no meio, lê de novo.
+export async function acrescentarPedido(pedido) {
+  for (let t = 0; t < 5; t++) {
+    const l = await lerLinha(LINHA_PEDIDOS);
+    if (!l.ok) throw new Error("sem conexão com a nuvem");
+    const antes = l.valor && Array.isArray(l.valor.pedidos) ? l.valor.pedidos : [];
+    if (l.valor && !Array.isArray(l.valor.pedidos)) throw new Error("a fila na nuvem está num formato estranho");
+    if (antes.some((p) => p.id === pedido.id)) return; // já tinha ido (resposta perdida da tentativa anterior)
+    const pedidos = [...antes, pedido].slice(-GUARDAR);
+    const valor = { versao: 1, pedidos };
+    const agora = new Date().toISOString();
+    if (l.valor === null) {
+      const { error } = await supabase.from("app_data").insert({ id: LINHA_PEDIDOS, data: valor, updated_at: agora });
+      if (!error) return;
+      if (!/duplicate|conflict|23505/i.test(`${error.code} ${error.message}`)) throw error;
+    } else {
+      const { data, error } = await supabase.from("app_data").update({ data: valor, updated_at: agora })
+        .eq("id", LINHA_PEDIDOS).eq("updated_at", l.carimbo).select("updated_at");
+      if (error) throw error;
+      if (data && data.length) return;
+    }
+    await espera(300 + Math.random() * 500); // alguém gravou no meio: tenta de novo com a linha nova
+  }
+  throw new Error("a fila mudou várias vezes seguidas");
+}
+
+// Os três quadros, pelo porteiro na nuvem.
+export async function lerQuadros() {
+  const { data, error } = await supabase.functions.invoke("demandas-quadros", { method: "GET" });
+  if (error) throw error;
+  if (!data || !Array.isArray(data.colunas)) throw new Error("resposta estranha do porteiro");
+  return data;
+}

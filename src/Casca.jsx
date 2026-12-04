@@ -1,0 +1,281 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Demandas from "./demandas/Demandas.jsx";
+import Revisao from "./Revisao.jsx";
+import { IconeStudio, Marca, Icone } from "./marca.jsx";
+import { LINHA_MAC, LINHA_PEDIDOS, lerLinha, lerQuadros } from "./demandas/nuvem.js";
+import { macAcordado, pedidoTravado } from "./demandas/logica.js";
+import { saudacao, dataLonga, cartoesAbertos, juntarQuadros, prontosParaRevisar } from "./casca-logica.js";
+import { APELIDO_DO_DONO } from "./supa.js";
+
+// A casca do Studio de produção: as três abas e o que elas dividem (os quadros e o sinal do Mac).
+// O Ritmo roda inteiro dentro de um quadro, com o código, os dados e as proteções dele: a casca
+// nunca lê nem grava a linha do Ritmo.
+const RITMO_URL = import.meta.env.DEV ? (import.meta.env.VITE_RITMO_URL || "http://localhost:5197/") : "./ritmo/";
+const ABAS = [
+  { id: "demandas", nome: "Demandas", icone: Icone.lista },
+  { id: "revisao", nome: "Revisão", icone: Icone.filme },
+  { id: "ritmo", nome: "Ritmo", icone: Icone.nota },
+];
+const CACHE_QUADROS = "demandas-quadros-cache";
+const CACHE_MAC = "studio-mac-cache"; // a última fila do Mac lida (para abrir já com as listas, mesmo sem sinal)
+const lerLocal = (k, padrao) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : padrao; } catch { return padrao; } };
+const guardarLocal = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ok */ } };
+
+function useCelular() {
+  const consulta = "(max-width: 760px)"; // o mesmo corte do Ritmo, para a casca e o quadro dele mudarem juntos
+  const [c, setC] = useState(() => window.matchMedia(consulta).matches);
+  useEffect(() => {
+    const m = window.matchMedia(consulta);
+    const f = () => setC(m.matches);
+    m.addEventListener("change", f);
+    return () => m.removeEventListener("change", f);
+  }, []);
+  return c;
+}
+
+// Os quadros (ClickUp e Trello, pelo porteiro) e a fila do Mac: só leitura, relidos a cada 30 s com a tela na frente.
+function useQuadros() {
+  const [quadros, setQuadros] = useState(() => lerLocal(CACHE_QUADROS, null));
+  const [lendo, setLendo] = useState(() => !lerLocal(CACHE_QUADROS, null)); // sem nada guardado, já abre em "Lendo…"
+  const [erroQuadros, setErroQuadros] = useState("");
+  const [mac, setMac] = useState(() => lerLocal(CACHE_MAC, null));
+  const [filaOk, setFilaOk] = useState(null); // null = ainda não li nesta abertura · true = li · false = a última leitura falhou
+  const [pedidos, setPedidos] = useState([]);
+  const quadrosAgora = useRef(quadros);
+  quadrosAgora.current = quadros;
+  const ultimaLeitura = useRef(0);
+  const rapidoAte = useRef(0); // depois de mandar um pedido, olha a fila a cada 5 s por 2 min
+  const lendoAgora = useRef(false);
+  const filaAgora = useRef(false);
+  const filaLidaEm = useRef(0); // quando a fila foi lida com sucesso pela última vez
+
+  // auto = a leitura de fundo: não gira o botão nem troca a tela se der erro uma vez
+  // (a tela avisa sozinha quando a última leitura boa ficou velha)
+  const atualizarQuadros = useCallback(async (auto = false) => {
+    if (lendoAgora.current) { if (!auto) setLendo(true); return; } // já tem uma leitura andando: só mostra que está lendo
+    lendoAgora.current = true;
+    if (!auto) { setLendo(true); setErroQuadros(""); }
+    try {
+      const q = juntarQuadros(await lerQuadros(), quadrosAgora.current);
+      setQuadros(q); guardarLocal(CACHE_QUADROS, q); setErroQuadros("");
+      ultimaLeitura.current = Date.now();
+    } catch (e) {
+      if (!auto) setErroQuadros(navigator.onLine ? "Não consegui ler os quadros agora. Mostrando a última leitura." : "Sem internet. Mostrando a última leitura.");
+    } finally { lendoAgora.current = false; setLendo(false); }
+  }, []);
+
+  const atualizarFila = useCallback(async () => {
+    if (filaAgora.current) return; // uma leitura da fila por vez (com sinal ruim elas não se empilham)
+    filaAgora.current = true;
+    try {
+      const [m, p] = await Promise.all([lerLinha(LINHA_MAC), lerLinha(LINHA_PEDIDOS)]);
+      if (m.ok) { filaLidaEm.current = Date.now(); setMac(m.valor); guardarLocal(CACHE_MAC, m.valor); }
+      if (p.ok) setPedidos(Array.isArray(p.valor?.pedidos) ? p.valor.pedidos : []);
+      setFilaOk(m.ok);
+    } finally { filaAgora.current = false; }
+  }, []);
+
+  useEffect(() => {
+    atualizarQuadros(); atualizarFila();
+    const vis = () => {
+      if (document.visibilityState !== "visible") return;
+      atualizarFila();
+      if (Date.now() - ultimaLeitura.current > 25000) atualizarQuadros(true);
+    };
+    let passo = 0;
+    const t = setInterval(() => {
+      passo++;
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() < rapidoAte.current || passo % 6 === 0) atualizarFila();
+      if (passo % 6 === 0 && Date.now() - ultimaLeitura.current > 25000) atualizarQuadros(true);
+    }, 5000);
+    document.addEventListener("visibilitychange", vis);
+    window.addEventListener("focus", vis);
+    window.addEventListener("online", vis);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", vis); window.removeEventListener("focus", vis); window.removeEventListener("online", vis); };
+  }, [atualizarQuadros, atualizarFila]);
+
+  return { quadros, lendo, erroQuadros, mac, filaOk, filaLidaEm, pedidos, atualizarQuadros, atualizarFila, rapidoAte };
+}
+
+// Com o app aberto por dias (janela do Mac, app do celular só retomado), uma publicação nova não chegaria sozinha.
+// Ao voltar para a frente, confere se a página publicada ainda aponta para o mesmo código; se mudou, a casca oferece
+// "Atualizar" (não recarrega sozinha, para não atropelar nada que esteja sendo feito). Só no app publicado.
+function useVersaoNova() {
+  const [nova, setNova] = useState(false);
+  useEffect(() => {
+    if (!import.meta.env.PROD) return;
+    const meu = document.querySelector('script[type="module"][src]')?.getAttribute("src")?.split("/").pop();
+    if (!meu) return;
+    let ultima = 0;
+    const conferir = async () => {
+      if (document.visibilityState !== "visible" || Date.now() - ultima < 5 * 60 * 1000) return;
+      ultima = Date.now();
+      try {
+        const r = await fetch("./index.html", { cache: "no-store", signal: AbortSignal.timeout(10000) });
+        if (!r.ok) return;
+        const pagina = await r.text();
+        if (/assets\/index-[\w-]+\.js/.test(pagina) && !pagina.includes(meu)) setNova(true);
+      } catch { /* sem rede: confere na próxima */ }
+    };
+    const t = setInterval(conferir, 30 * 60 * 1000);
+    document.addEventListener("visibilitychange", conferir);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", conferir); };
+  }, []);
+  return nova;
+}
+
+// O Ritmo guarda no aparelho ("caixa de saída") a edição que ainda não chegou na nuvem e reenvia ao abrir.
+// Aqui ele só abre quando a aba é aberta; então, se há caixa guardada, a casca acorda o Ritmo já na abertura.
+// Só olha o NOME das chaves do aparelho: não lê os dados nem a linha do Ritmo.
+function temCaixaDoRitmo() {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) || "";
+      if (k.startsWith("jnf-outbox:jnf-financeiro-v1:") && !k.endsWith(":base")) return true;
+    }
+  } catch { /* ok */ }
+  return false;
+}
+
+// Se uma aba quebrar por um dado estranho, as outras continuam (o Ritmo principalmente).
+class Rede extends React.Component {
+  constructor(p) { super(p); this.state = { caiu: false }; }
+  static getDerivedStateFromError() { return { caiu: true }; }
+  componentDidCatch() { try { localStorage.removeItem(CACHE_QUADROS); } catch { /* ok */ } } // a última leitura guardada pode ser a causa
+  render() {
+    if (!this.state.caiu) return this.props.children;
+    return (
+      <div className="dm"><div className="carregando">
+        <p className="aviso-erro">Esta aba teve um problema para desenhar. As outras continuam funcionando.</p>
+        <button className="botao ouro" onClick={() => location.reload()}>Abrir de novo</button>
+      </div></div>
+    );
+  }
+}
+
+// O tema é o do Ritmo (guardado em "ritmo-tema"): mudou lá dentro, a casca acompanha.
+function useTemaDoRitmo() {
+  useEffect(() => {
+    const aplicar = () => {
+      let t = "auto";
+      try { t = localStorage.getItem("ritmo-tema") || "auto"; } catch { /* ok */ }
+      const escuro = t === "escuro" || (t === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.classList.toggle("escuro", escuro);
+      const m = document.querySelector("meta[name=theme-color]");
+      if (m) m.content = escuro ? "#171B14" : "#E8E1D0";
+    };
+    const aoGuardar = (e) => { if (!e.key || e.key === "ritmo-tema") aplicar(); };
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    window.addEventListener("storage", aoGuardar);
+    mq.addEventListener("change", aplicar);
+    return () => { window.removeEventListener("storage", aoGuardar); mq.removeEventListener("change", aplicar); };
+  }, []);
+}
+
+// Rede de segurança em volta de tudo: um dado estranho guardado no aparelho não pode impedir o app de abrir.
+export default function CascaSegura() { return <Rede><Casca /></Rede>; }
+
+function Casca() {
+  const celular = useCelular();
+  const d = useQuadros();
+  useTemaDoRitmo();
+  const [aba, setAba] = useState(() => { const a = lerLocal("studio-aba", "demandas"); return ABAS.some((x) => x.id === a) ? a : "demandas"; });
+  // o Ritmo carrega na primeira vez que a aba abre, ou já na abertura se ficou edição guardada no aparelho
+  const [ritmoAberto, setRitmoAberto] = useState(() => aba === "ritmo" || temCaixaDoRitmo());
+  const [pedidoParado, setPedidoParado] = useState(false);
+  const versaoNova = useVersaoNova();
+  const [ritmoComErro, setRitmoComErro] = useState(false);
+  const [ritmoCarregou, setRitmoCarregou] = useState(false);
+
+  // Fluidez: o Ritmo começa a carregar sozinho logo depois que a casca abre (com o aparelho já parado), para a
+  // aba dele abrir na hora. É o mesmo que abrir o Ritmo: ele lê os dados dele e reenvia o que ficou guardado.
+  useEffect(() => {
+    if (ritmoAberto || navigator.connection?.saveData) return;
+    const espera = celular ? 3500 : 1200;
+    const t = setTimeout(() => setRitmoAberto(true), espera);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const [, setMinuto] = useState(0);
+  const quadro = useRef(null);
+
+  useEffect(() => { const t = setInterval(() => setMinuto((n) => n + 1), 60000); return () => clearInterval(t); }, []);
+
+  // "erro ao salvar" do Ritmo tem que aparecer mesmo com outra aba na frente: a casca só olha o aviso que o
+  // próprio Ritmo desenha (não lê dado nenhum) e acende um ponto vermelho na aba dele.
+  useEffect(() => {
+    if (!ritmoAberto) return;
+    const t = setInterval(() => {
+      let erro = false;
+      // erro ao salvar · aviso de versões diferentes entre aparelhos · sem conexão · pedindo para entrar de novo
+      try { erro = !!quadro.current?.contentDocument?.querySelector(".savestate.error, .conflito-banner, .off-aviso, .lg-card"); } catch { /* quadro de outro endereço (teste) */ }
+      setRitmoComErro(erro);
+    }, 3000);
+    return () => clearInterval(t);
+  }, [ritmoAberto]);
+
+  const irPara = (id) => {
+    setAba(id); guardarLocal("studio-aba", id);
+    if (id !== "ritmo") return;
+    setRitmoAberto(true);
+    // voltou para o Ritmo: avisa o quadro, para ele buscar o que mudou em outro aparelho (como ao voltar para a janela)
+    try { quadro.current?.contentWindow?.dispatchEvent(new Event("focus")); } catch { /* quadro de outro endereço (teste) */ }
+  };
+
+  const colunas = d.quadros?.colunas ?? null;
+  // Só afirma "Jota no ar" / "Mac desligado" com a fila lida há pouco (2 min). Ao voltar de um tempo em segundo
+  // plano, a leitura antiga não vale: fica "conferindo…" até a nova chegar. null = não sei.
+  const fresca = d.filaOk === true && Date.now() - d.filaLidaEm.current < 120000;
+  const acordado = fresca ? macAcordado(d.mac) : null;
+  const nDemandas = useMemo(() => cartoesAbertos(colunas, d.mac?.jota ?? null), [colunas, d.mac]);
+  const nRevisar = useMemo(() => prontosParaRevisar(colunas, d.mac?.jota ?? null).length, [colunas, d.mac]);
+  const conta = { demandas: nDemandas, revisao: nRevisar, ritmo: 0 };
+  const travado = fresca ? pedidoTravado(d.pedidos, d.mac) : null; // refeito a cada minuto e a cada leitura da fila // refeito a cada minuto (o relógio da casca) e a cada leitura da fila
+  const alerta = { demandas: pedidoParado || !!travado, revisao: false, ritmo: ritmoComErro && aba !== "ritmo" };
+  const marca = (id) => (alerta[id] ? <span className="alerta" role="img" aria-label="precisa de atenção" /> : conta[id] > 0 ? <span className="conta">{conta[id]}</span> : null);
+  const sinal = <span className="sinal"><span className={`ponto ${acordado ? "verde" : "cinza"}`} aria-hidden="true" />{d.filaOk === false ? "sem contato com a nuvem" : acordado === null ? "conferindo o Mac…" : acordado ? "Jota no ar" : "Mac desligado"}</span>;
+
+  return (
+    <div className={`casca${celular ? " cel" : ""}`}>
+      {!celular && (
+        <header className="topo">
+          <div className="topo-marca"><IconeStudio /><Marca /></div>
+          <nav className="pilula" aria-label="Abas do Studio">
+            {ABAS.map((a) => (
+              <button key={a.id} className={aba === a.id ? "ativa" : ""} aria-current={aba === a.id ? "page" : undefined} onClick={() => irPara(a.id)}>
+                {a.nome}{marca(a.id)}
+              </button>
+            ))}
+          </nav>
+          <div className="topo-oi">
+            <div className="wm oi">{saudacao()}, <em>{APELIDO_DO_DONO}</em></div>
+            <div className="suave">{dataLonga()} · {sinal}</div>
+          </div>
+        </header>
+      )}
+      {celular && aba !== "ritmo" && (
+        <header className="topo-cel"><IconeStudio /><Marca tam={23} />{sinal}</header>
+      )}
+      {versaoNova && (
+        <div className="faixa ok faixa-versao" role="status"><span>Saiu uma versão nova do Studio.</span>
+          <button className="botao" onClick={() => location.reload()}>Atualizar</button></div>
+      )}
+      <main className="palco">
+        <section className="aba" hidden={aba !== "demandas"}><Rede><Demandas d={d} celular={celular} acordado={acordado} aoAtencao={setPedidoParado} travado={travado} /></Rede></section>
+        <section className="aba" hidden={aba !== "revisao"}><Rede><Revisao d={d} celular={celular} acordado={acordado} /></Rede></section>
+        {aba === "ritmo" && !ritmoCarregou && <p className="suave abrindo-ritmo" role="status">Abrindo o Ritmo…</p>}
+        {ritmoAberto && <iframe ref={quadro} className="quadro-ritmo" title="Ritmo" src={RITMO_URL} hidden={aba !== "ritmo"} onLoad={() => setRitmoCarregou(true)} />}
+      </main>
+      {celular && (
+        <nav className="barra" aria-label="Abas do Studio">
+          {ABAS.map((a) => (
+            <button key={a.id} className={aba === a.id ? "ativa" : ""} aria-current={aba === a.id ? "page" : undefined} onClick={() => irPara(a.id)}>
+              <span className="barra-ic">{a.icone}{marca(a.id)}</span>{a.nome}
+            </button>
+          ))}
+        </nav>
+      )}
+    </div>
+  );
+}
