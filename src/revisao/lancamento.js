@@ -1,0 +1,60 @@
+// Do vídeo aprovado para o lançamento no Ritmo, no padrão que o Joel já usa nos lançamentos dele (conferido nos
+// dados de verdade em 04/12/2026):
+//   Wide  → "semana 03" + o cliente final          (vídeo com mais de 2 min: "vídeo maior de 2 minutos · semana 03")
+//   Fábio → "03 12" (dia e mês do prazo) + o cliente final, sem o número do card
+//   WAD   → o nome curto do vídeo + o cliente final
+// Aqui só se MONTA a proposta (conta pura, com teste). Quem grava é o próprio Ritmo, pelo caminho protegido dele
+// (ver "lançamento automático" no main.js do Ritmo): ele escolhe a aba em aberto, o valor do cadastro e confere o
+// livro do que já foi lançado, para nenhum vídeo entrar duas vezes.
+import { diaLocal } from "../demandas/logica.js";
+import { agenciaDe, nomeUnico, numeroETitulo } from "./logica.js";
+
+// Só aprovações DEPOIS deste instante lançam sozinhas (os aprovados antes disso o Joel já lançou à mão).
+export const LIGADO_EM = "2026-12-04T17:35:00.000Z"; // 14h35 de 04/12/2026 (Brasília): a hora em que entrou no ar
+const DOIS_MINUTOS = 120;
+const p2 = (n) => String(n).padStart(2, "0");
+
+export function proposta(v) {
+  const cliente = agenciaDe(v);
+  const nome = nomeUnico(v);
+  const resto = nome.replace(/^[^·]+·\s*/, ""); // tira "WIDE · "
+  const par = /\(([^)]*)\)\s*$/.exec(resto)?.[1]?.trim() ?? "";
+  const final = resto.replace(/\s*\([^)]*\)\s*$/, "").trim();
+  const dia = v.aprovado ? new Date(v.aprovado) : new Date();
+  const base = { chave: v.slug, cliente, data: diaLocal(dia), longo: false, semAuto: null };
+  if (!cliente) return { ...base, headline: "", subcliente: final, semAuto: "não reconheci a agência pelo nome do vídeo" };
+
+  let headline = "", subcliente = final;
+  if (cliente === "wide") {
+    const s = /\bS\s?(\d{1,2})\b/i.exec(par) ?? /\bS\s?(\d{1,2})\b/i.exec(String(v.video ?? ""));
+    headline = s ? `semana ${p2(Number(s[1]))}` : (par || numeroETitulo(v.video).titulo || "vídeo");
+    if (Number(v.dur) > DOIS_MINUTOS) { base.longo = true; headline = `vídeo maior de 2 minutos · ${headline}`; }
+  } else if (cliente === "fabio") {
+    subcliente = final.replace(/\s+\d+$/, "");
+    const d = /(\d{1,2})\s*\/\s*(\d{1,2})/.exec(par);
+    headline = d ? `${p2(Number(d[1]))} ${p2(Number(d[2]))}` : `${p2(dia.getDate())} ${p2(dia.getMonth() + 1)}`;
+  } else {
+    headline = par || numeroETitulo(v.video).titulo || "vídeo";
+  }
+  // alteração de um vídeo já entregue não lança de novo sozinha (o Joel pode lançar pelo botão, se for o caso)
+  const alteracao = /altera|ajuste|\bv\s?0?[2-9]\b/i.test(nome);
+  return { ...base, headline, subcliente, semAuto: alteracao ? "alteração de vídeo já entregue: não lança de novo" : null,
+    ...(cliente === "wide" && !Number.isFinite(Number(v.dur)) ? { semDuracao: true } : {}) };
+}
+
+// Quais vídeos da lista devem lançar sozinhos agora: aprovados depois de LIGADO_EM, fora do livro do Ritmo e sem impedimento.
+export function aLancar(lista, livro, ligadoEm = LIGADO_EM) {
+  return (lista?.videos ?? [])
+    .filter((v) => v.aprovado && Date.parse(v.aprovado) >= Date.parse(ligadoEm) && !(livro && livro[v.slug]))
+    .map(proposta).filter((p) => !p.semAuto);
+}
+
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const reais = (n) => `R$ ${Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+// "Lançado no Ritmo: Wide, aba dezembro · “semana 03” · R$ 50,00"
+export function textoDoLivro(l) {
+  if (!l) return "";
+  const nomes = { wide: "Wide", fabio: "Fábio", wad: "WAD" };
+  const mes = MESES[Number(String(l.ym ?? "").slice(5, 7)) - 1] ?? l.ym;
+  return `${nomes[l.cliente] ?? l.cliente}, aba ${mes} · “${l.headline}” · ${reais(l.valor)}`;
+}

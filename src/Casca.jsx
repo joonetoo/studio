@@ -8,6 +8,8 @@ import { saudacao, dataLonga, cartoesAbertos, juntarQuadros, prontosParaRevisar 
 import { APELIDO_DO_DONO } from "./supa.js";
 import { useEspelho } from "./revisao/useEspelho.js";
 import { paraRevisar } from "./revisao/logica.js";
+import { useRitmo } from "./revisao/useRitmo.js";
+import { aLancar, proposta } from "./revisao/lancamento.js";
 
 // A casca do Studio de produção: as três abas e o que elas dividem (os quadros e o sinal do Mac).
 // O Ritmo roda inteiro dentro de um quadro, com o código, os dados e as proteções dele: a casca
@@ -206,6 +208,38 @@ function Casca() {
   const [, setMinuto] = useState(0);
   const quadro = useRef(null);
 
+  // ---- aprovou no Studio de revisão → lança no Ritmo (etapa 3, 04/12/2026) ----
+  // A casca só PEDE; quem lança e grava é o Ritmo, pelo caminho protegido dele, e é o livro dele que diz o que já
+  // foi lançado (por isso não lança duas vezes, nem com dois aparelhos abertos). Sem o Ritmo pronto, nada sai.
+  const ritmoOrigem = useMemo(() => new URL(RITMO_URL, window.location.href).origin, []);
+  const ritmo = useRitmo(quadro, ritmoAberto && ritmoCarregou, ritmoOrigem);
+  const recusados = useRef(new Map()); // pedidos que o Ritmo recusou nesta abertura (não fica insistindo)
+  const lancando = useRef(false);
+  const [, setVolta] = useState(0);
+  useEffect(() => {
+    const ps = aLancar(r.lista, ritmo.livro ?? {}).filter((p) => !recusados.current.has(p.chave));
+    if (!ps.length) return;
+    if (!ritmoAberto) { setRitmoAberto(true); return; } // tem vídeo aprovado para lançar: acorda o Ritmo
+    if (!ritmo.pronto || !ritmo.livro || lancando.current) return;
+    lancando.current = true;
+    ritmo.pedir("lancar", { pedidos: ps }).then((res) => {
+      for (const f of res.falhas ?? []) recusados.current.set(f.chave, f.motivo);
+    }).finally(() => { lancando.current = false; setVolta((n) => n + 1); });
+  }, [r.lista, ritmo.livro, ritmo.pronto, ritmo.pedir, ritmoAberto]);
+  const lancamento = useMemo(() => ({
+    livro: ritmo.livro, pronto: ritmo.pronto,
+    recusa: (chave) => recusados.current.get(chave) ?? null,
+    lancar: async (v) => {
+      if (!ritmoAberto) setRitmoAberto(true);
+      const res = await ritmo.pedir("lancar", { pedidos: [proposta(v)], forcar: true });
+      const falha = (res.falhas ?? [])[0];
+      if (res.ok && !falha) recusados.current.delete(v.slug);
+      return res.ok && !falha ? { ok: true } : { ok: false, motivo: falha?.motivo ?? res.motivo ?? "não deu para lançar agora" };
+    },
+    desfazer: (chave) => ritmo.pedir("desfazer", { chave }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [ritmo.livro, ritmo.pronto, ritmo.pedir, ritmoAberto]);
+
   useEffect(() => { const t = setInterval(() => setMinuto((n) => n + 1), 60000); return () => clearInterval(t); }, []);
 
   // "erro ao salvar" do Ritmo tem que aparecer mesmo com outra aba na frente: a casca só olha o aviso que o
@@ -274,7 +308,7 @@ function Casca() {
       )}
       <main className="palco">
         <section className="aba" hidden={aba !== "demandas"}><Rede><Demandas d={d} celular={celular} acordado={acordado} aoAtencao={setPedidoParado} travado={travado} /></Rede></section>
-        <section className="aba" hidden={aba !== "revisao"}><Rede><Revisao d={d} r={r} celular={celular} acordado={acordado} ativa={aba === "revisao"} aoEditor={setEditorAberto} vagaNaBarra={vagaDoEditor} /></Rede></section>
+        <section className="aba" hidden={aba !== "revisao"}><Rede><Revisao d={d} r={r} celular={celular} acordado={acordado} ativa={aba === "revisao"} aoEditor={setEditorAberto} vagaNaBarra={vagaDoEditor} lancamento={lancamento} /></Rede></section>
         {aba === "ritmo" && !ritmoCarregou && <p className="suave abrindo-ritmo" role="status">Abrindo o Ritmo…</p>}
         {ritmoAberto && <iframe ref={quadro} className="quadro-ritmo" title="Ritmo" src={RITMO_URL} hidden={aba !== "ritmo"} onLoad={() => setRitmoCarregou(true)} />}
       </main>

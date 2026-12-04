@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import { horaCurta } from "./demandas/logica.js";
 import { agenciaDe, aprovadosHoje, detalhe, emEdicao, estaParaRevisar, estadoCurto, etiqueta, nomeUnico, paraRevisar, porMes, quando, textoRender } from "./revisao/logica.js";
+import { LIGADO_EM, proposta, textoDoLivro } from "./revisao/lancamento.js";
 import { SIGLAS } from "./casca-logica.js";
 import { Icone } from "./marca.jsx";
 
@@ -84,7 +85,46 @@ function AvisoRender({ render, videos, celular }) {
   );
 }
 
-export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vagaNaBarra }) {
+// Uma linha de "Aprovados hoje": o que entrou no Ritmo (com Desfazer) ou por que não entrou (com o botão de lançar).
+function Aprovado({ v, lancamento }) {
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState("");
+  const reg = lancamento?.livro?.[v.slug] ?? null;
+  const prop = useMemo(() => proposta(v), [v]);
+  const fazer = async (f) => { setOcupado(true); setErro(""); try { const res = await f(); if (res && res.ok === false) setErro(res.motivo ?? "Não deu agora."); } finally { setOcupado(false); } };
+  const lancar = () => fazer(() => lancamento.lancar(v));
+  const recusa = lancamento?.recusa(v.slug);
+  let texto, botao = null;
+  if (reg && !reg.desfeito) {
+    texto = `Lançado no Ritmo: ${textoDoLivro(reg)}${prop.semDuracao ? ". Não consegui medir a duração: se tiver mais de 2 minutos, acerte o valor no Ritmo" : ""}`;
+    botao = <button className="botao" disabled={ocupado} onClick={() => fazer(() => lancamento.desfazer(v.slug))}>Desfazer</button>;
+  } else if (reg?.desfeito) {
+    texto = "Lançamento desfeito: não está no Ritmo.";
+    botao = <button className="botao" disabled={ocupado} onClick={lancar}>Lançar no Ritmo</button>;
+  } else if (!lancamento || lancamento.livro === null) {
+    texto = "Esperando o Ritmo abrir para conferir o lançamento…";
+  } else if (recusa) {
+    texto = `Não lancei: ${recusa}.`;
+    botao = <button className="botao" disabled={ocupado} onClick={lancar}>Tentar de novo</button>;
+  } else if (prop.semAuto) {
+    texto = `${prop.semAuto[0].toUpperCase()}${prop.semAuto.slice(1)}.`;
+    botao = prop.cliente ? <button className="botao" disabled={ocupado} onClick={lancar}>Lançar mesmo assim</button> : null;
+  } else if (Date.parse(v.aprovado) < Date.parse(LIGADO_EM)) {
+    texto = "Aprovado antes de o lançamento automático existir. Se você já lançou à mão, não precisa fazer nada.";
+    botao = <button className="botao" disabled={ocupado} onClick={lancar}>Lançar no Ritmo</button>;
+  } else texto = "Lançando no Ritmo…";
+  return (
+    <li className="rv-linha rv-aprovado">
+      <span className={`rv-ok${reg && !reg.desfeito ? "" : " espera"}`} aria-hidden="true">{Icone.ok}</span>
+      <span className="rv-nome"><b>{nomeUnico(v)}</b>
+        <span className="suave rv-sub solto">{texto}</span>
+        {erro && <span className="rv-erro" role="alert">{erro}</span>}
+        {botao && <span className="rv-acoes">{botao}</span>}</span>
+    </li>
+  );
+}
+
+export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vagaNaBarra, lancamento }) {
   const { lista, capas } = r;
   const [vista, setVista] = useState("agora"); // agora | todos
   const [video, setVideo] = useState(null); // slug do vídeo aberto no editor (só no Mac)
@@ -258,12 +298,7 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
     <section className="cartao rv-bloco">
       <h2>Aprovados hoje{aprovados.length > 0 && <span className="conta apagada">{aprovados.length}</span>}</h2>
       {aprovados.length ? (
-        <ul>{aprovados.map((v) => (
-          <li className="rv-linha" key={v.slug}>
-            <span className="rv-ok" aria-hidden="true">{Icone.ok}</span>
-            <span className="rv-nome"><b>{nomeUnico(v)}</b><span className="suave rv-sub">{[detalhe(v), `aprovado às ${quando(v.aprovado).replace("hoje ", "")}`].filter(Boolean).join(" · ")}</span></span>
-          </li>
-        ))}</ul>
+        <ul>{aprovados.map((v) => <Aprovado key={v.slug} v={v} lancamento={lancamento} />)}</ul>
       ) : <p className="vazio">Nenhum vídeo aprovado hoje ainda.</p>}
     </section>
   );

@@ -17,7 +17,9 @@ if (!studio.includes("ritmo-auth")) erros.push("o Studio não está usando a ent
 
 const ritmo = js(path.join(DIST, "ritmo/assets"));
 if (!ritmo.includes("jnf-financeiro-v1")) erros.push("o Ritmo não aponta para a linha de verdade");
-for (const proibido of ["jnf-financeiro-teste", "criarNuvemFalsa", "ritmo-previa-falsa", "mei-beta"]) if (ritmo.includes(proibido)) erros.push(`o Ritmo levou coisa de teste: "${proibido}"`);
+for (const proibido of ["jnf-financeiro-teste", "criarNuvemFalsa", "ritmo-previa-falsa", "mei-beta", "localhost:5196"]) if (ritmo.includes(proibido)) erros.push(`o Ritmo levou coisa de teste: "${proibido}"`);
+// o lançamento automático (etapa 3): o Ritmo montado tem que saber atender o pedido do Studio
+if (!ritmo.includes("ritmo-studio")) erros.push("o Ritmo montado não tem a porta do lançamento automático");
 if (!readFileSync(path.join(DIST, "ritmo/index.html"), "utf8").includes("no-studio")) erros.push("o Ritmo montado não tem o modo dentro do Studio");
 
 if (erros.length) { console.error("NÃO PUBLICAR:\n- " + erros.join("\n- ")); process.exit(1); }

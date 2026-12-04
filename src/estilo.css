@@ -248,6 +248,11 @@ a { color: inherit; text-underline-offset: 3px; }
 .rv-quando { flex: 0 0 auto; min-width: 124px; text-align: right; font-size: 12.5px; white-space: nowrap; }
 .rv-quando.curto { min-width: 84px; }
 .rv-ok { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--sage-wash); color: var(--sage-deep); }
+.rv-ok.espera { background: var(--pilula); color: var(--ink-soft); }
+.rv-aprovado { align-items: flex-start; }
+.rv-sub.solto { white-space: normal; overflow: visible; line-height: 1.4; }
+.rv-acoes { display: flex; gap: 8px; margin-top: 8px; }
+.rv-erro { margin-top: 4px; font-size: 12.5px; font-weight: 600; color: var(--danger-texto); }
 /* o aviso de render: pequeno, só vídeo */
 .rv-render { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; font-size: 13px; font-weight: 600; }
 .rv-render-ic { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--gold-wash); color: var(--gold-deep); }

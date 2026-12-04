@@ -76,3 +76,38 @@ describe("Studio de revisão: aviso de render", () => {
     expect(textoRender(undefined, videos)).toBe(null);
   });
 });
+
+import { aLancar, proposta, textoDoLivro } from "../src/revisao/lancamento.js";
+
+describe("Lançar no Ritmo ao aprovar: o texto segue o padrão do Joel", () => {
+  const ap = "2026-12-04T15:00:00-03:00";
+  it("Wide: semana + cliente final", () => {
+    expect(proposta(v({ slug: "w", aprovado: ap, dur: 68 }))).toMatchObject({ chave: "w", cliente: "wide", headline: "semana 02", subcliente: "Lívia Prates", data: "2026-12-04", longo: false, semAuto: null });
+  });
+  it("Wide com mais de 2 minutos: avisa no texto e marca como longo; sem duração conhecida, lança normal e avisa", () => {
+    expect(proposta(v({ aprovado: ap, dur: 121 }))).toMatchObject({ headline: "vídeo maior de 2 minutos · semana 02", longo: true });
+    expect(proposta(v({ aprovado: ap, dur: 120 }))).toMatchObject({ headline: "semana 02", longo: false });
+    expect(proposta(v({ aprovado: ap }))).toMatchObject({ headline: "semana 02", longo: false, semDuracao: true });
+  });
+  it("Fábio: dia e mês do prazo (do nome) ou do dia da aprovação, e o cliente sem o número do card", () => {
+    expect(proposta(v({ aprovado: ap, titulo: "✅ FÁBIO · Marcela Couto 3 (07/12)", video: "351 · rotina" }))).toMatchObject({ cliente: "fabio", headline: "07 12", subcliente: "Marcela Couto" });
+    expect(proposta(v({ aprovado: ap, titulo: "✅ FÁBIO · Alice Moura 1", video: "334 · x" }))).toMatchObject({ headline: "04 12", subcliente: "Alice Moura" });
+  });
+  it("WAD: nome curto do vídeo + cliente final", () => {
+    expect(proposta(v({ aprovado: ap, titulo: "✅ WAD · Clínica Sorriso (vídeo momentos)", video: "338 · institucional" }))).toMatchObject({ cliente: "wad", headline: "vídeo momentos", subcliente: "Clínica Sorriso" });
+    expect(proposta(v({ aprovado: ap, titulo: "✅ WAD · Dr. Pedro", video: "340 · Tv clínica" }))).toMatchObject({ headline: "Tv clínica", subcliente: "Dr. Pedro" });
+  });
+  it("alteração de vídeo já entregue e agência desconhecida não lançam sozinhas", () => {
+    expect(proposta(v({ aprovado: ap, titulo: "✅ FÁBIO · Alice Moura 1 (v02)" })).semAuto).toMatch(/alteração/);
+    expect(proposta(v({ aprovado: ap, titulo: "✅ WIDE · Spa Jardim (dez S03 · ajustes)" })).semAuto).toMatch(/alteração/);
+    expect(proposta(v({ aprovado: ap, titulo: "", video: "10 · x" })).semAuto).toMatch(/agência/);
+  });
+  it("só lança sozinho o que foi aprovado depois de ligado, e nunca o que já está no livro do Ritmo", () => {
+    const lista = { videos: [v({ slug: "antes", aprovado: "2026-12-04T10:00:00Z" }), v({ slug: "novo", aprovado: "2026-12-05T10:00:00Z" }), v({ slug: "ja", aprovado: "2026-12-05T11:00:00Z" }), v({ slug: "sem" }), v({ slug: "alt", aprovado: "2026-12-05T12:00:00Z", titulo: "✅ WIDE · X (dez S03 · ajustes)" })] };
+    expect(aLancar(lista, { ja: { quando: "x" } }, "2026-12-04T18:30:00Z").map((p) => p.chave)).toEqual(["novo"]);
+    expect(aLancar(null, {})).toEqual([]);
+  });
+  it("o texto de 'Aprovados hoje' diz onde e por quanto entrou", () => {
+    expect(textoDoLivro({ cliente: "wide", ym: "2026-12", headline: "semana 03", valor: 50 }).replace(/ /g, " ")).toBe("Wide, aba dezembro · “semana 03” · R$ 50,00");
+  });
+});
