@@ -185,7 +185,7 @@ export function ColunaJota({ d, r, acordado, vagaPedido, comPedido }) {
       <div className={`jt-conversa${comPedido ? " curta" : ""}`}>
         <div className="jt-sec"><h3>Conversa com o Jota</h3>
           <button className="botao pequeno" onClick={() => setJanela("conversa")}>{EXPANDIR}Abrir</button></div>
-        <Fio falas={j.falas} tentar={j.tentarDeNovo} ultimas={comPedido ? 2 : 12} />
+        <Fio falas={j.falas} tentar={j.tentarDeNovo} ultimas={comPedido ? 2 : 6} />
         <Escrever j={j} />
       </div>
       {janela === "lista" && (
