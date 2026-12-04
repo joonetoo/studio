@@ -36,9 +36,12 @@ export function proposta(v) {
   } else {
     headline = par || numeroETitulo(v.video).titulo || "vídeo";
   }
-  // alteração de um vídeo já entregue não lança de novo sozinha (o Joel pode lançar pelo botão, se for o caso)
-  const alteracao = /altera|ajuste|\bv\s?0?[2-9]\b/i.test(nome);
-  return { ...base, headline, subcliente, semAuto: alteracao ? "alteração de vídeo já entregue: não lança de novo" : null,
+  // Alteração de um vídeo já entregue não lança de novo sozinha (o Joel pode lançar pelo botão, se for o caso).
+  // Só conta como alteração o que o Jota chama assim DEPOIS da entrega: "alteração 2", "(v02)". O "· ajustes" é a
+  // rodada de ajuste ANTES da primeira aprovação: é a primeira entrega e lança (Joel, 04/12/2026: o jan S03 da OM Spa
+  // ficou sem lançar por causa disso). O livro do Ritmo continua impedindo o mesmo vídeo de entrar duas vezes.
+  const alteracao = /altera[çc][ãa]o|\bv\s?0?[2-9]\b/i.test(nome);
+  return { ...base, headline, subcliente, semAuto: alteracao ? "é alteração de um vídeo já entregue e cobrado: não entra de novo no Ritmo" : null,
     ...(cliente === "wide" && !Number.isFinite(Number(v.dur)) ? { semDuracao: true } : {}) };
 }
 

@@ -99,12 +99,15 @@ describe("Lançar no Ritmo ao aprovar: o texto segue o padrão do Joel", () => {
   });
   it("alteração de vídeo já entregue e agência desconhecida não lançam sozinhas", () => {
     expect(proposta(v({ aprovado: ap, titulo: "✅ FÁBIO · Alice Moura 1 (v02)" })).semAuto).toMatch(/alteração/);
-    expect(proposta(v({ aprovado: ap, titulo: "✅ WIDE · Spa Jardim (dez S03 · ajustes)" })).semAuto).toMatch(/alteração/);
+    expect(proposta(v({ aprovado: ap, titulo: "✅ WIDE · Spa Jardim (dez S03 · ajustes)" })).semAuto).toBeNull(); // ajuste antes da 1ª aprovação: lança
+    expect(proposta(v({ aprovado: ap, titulo: "✅ WIDE · Spa Jardim (dez S03 · ajustes)" })).headline).toBe("semana 03");
+    expect(proposta(v({ aprovado: ap, titulo: "✅ FÁBIO · Aline Azambuja (alteração 2)" })).semAuto).toMatch(/alteração/);
+    expect(proposta(v({ aprovado: ap, titulo: "✅ WAD · Dr. Pedro (alteracao)" })).semAuto).toMatch(/alteração/);
     expect(proposta(v({ aprovado: ap, titulo: "", video: "10 · x" })).semAuto).toMatch(/agência/);
   });
   it("só lança sozinho o que foi aprovado depois de ligado, e nunca o que já está no livro do Ritmo", () => {
-    const lista = { videos: [v({ slug: "antes", aprovado: "2026-12-04T10:00:00Z" }), v({ slug: "novo", aprovado: "2026-12-05T10:00:00Z" }), v({ slug: "ja", aprovado: "2026-12-05T11:00:00Z" }), v({ slug: "sem" }), v({ slug: "alt", aprovado: "2026-12-05T12:00:00Z", titulo: "✅ WIDE · X (dez S03 · ajustes)" })] };
-    expect(aLancar(lista, { ja: { quando: "x" } }, "2026-12-04T18:30:00Z").map((p) => p.chave)).toEqual(["novo"]);
+    const lista = { videos: [v({ slug: "antes", aprovado: "2026-12-04T10:00:00Z" }), v({ slug: "novo", aprovado: "2026-12-05T10:00:00Z" }), v({ slug: "ja", aprovado: "2026-12-05T11:00:00Z" }), v({ slug: "sem" }), v({ slug: "alt", aprovado: "2026-12-05T12:00:00Z", titulo: "✅ FÁBIO · X (alteração 2)" }), v({ slug: "aj", aprovado: "2026-12-05T13:00:00Z", titulo: "✅ WIDE · X (jan S03 · ajustes)" })] };
+    expect(aLancar(lista, { ja: { quando: "x" } }, "2026-12-04T18:30:00Z").map((p) => p.chave)).toEqual(["novo", "aj"]);
     expect(aLancar(null, {})).toEqual([]);
   });
   it("o texto de 'Aprovados hoje' diz onde e por quanto entrou", () => {
