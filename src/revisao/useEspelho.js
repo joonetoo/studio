@@ -7,12 +7,14 @@ import { lerCarimbos, lerLinha } from "../demandas/nuvem.js";
 // o app abre já com a lista e as capas, mesmo sem sinal.
 export const LINHA_LISTA = "studio-revisao-lista-v1";
 export const LINHA_CAPAS = "studio-revisao-capas-v1";
-const CACHE = { [LINHA_LISTA]: "studio-revisao-lista", [LINHA_CAPAS]: "studio-revisao-capas" };
+export const LINHA_DETALHE = "studio-revisao-detalhe-v1"; // por vídeo em revisão: onde está a cópia leve, o conferir e as notas
+const CACHE = { [LINHA_LISTA]: "studio-revisao-lista", [LINHA_CAPAS]: "studio-revisao-capas", [LINHA_DETALHE]: "studio-revisao-detalhe" };
+const LINHAS = [LINHA_LISTA, LINHA_CAPAS, LINHA_DETALHE];
 const lerLocal = (k) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch { return null; } };
 const guardarLocal = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* aparelho cheio: fica só na memória */ } };
 
 export function useEspelho(ativa) {
-  const [dados, setDados] = useState(() => ({ [LINHA_LISTA]: lerLocal(CACHE[LINHA_LISTA]), [LINHA_CAPAS]: lerLocal(CACHE[LINHA_CAPAS]) }));
+  const [dados, setDados] = useState(() => Object.fromEntries(LINHAS.map((id) => [id, lerLocal(CACHE[id])])));
   const [ok, setOk] = useState(null); // null = ainda não li nesta abertura · true = li · false = a última leitura falhou
   const [lendo, setLendo] = useState(false);
   const atual = useRef(dados);
@@ -24,8 +26,8 @@ export function useEspelho(ativa) {
     andando.current = true;
     if (naMao) setLendo(true);
     try {
-      const carimbos = await lerCarimbos([LINHA_LISTA, LINHA_CAPAS]);
-      for (const id of [LINHA_LISTA, LINHA_CAPAS]) {
+      const carimbos = await lerCarimbos(LINHAS);
+      for (const id of LINHAS) {
         if (!carimbos[id] || carimbos[id] === atual.current[id]?.carimbo) continue;
         const l = await lerLinha(id);
         if (!l.ok) throw l.erro ?? new Error("sem conexão");
@@ -50,5 +52,5 @@ export function useEspelho(ativa) {
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", vis); window.removeEventListener("online", vis); };
   }, [atualizar, ativa]);
 
-  return { lista: dados[LINHA_LISTA]?.valor ?? null, capas: dados[LINHA_CAPAS]?.valor?.capas ?? {}, ok, lendo, atualizar: () => atualizar(true) };
+  return { lista: dados[LINHA_LISTA]?.valor ?? null, capas: dados[LINHA_CAPAS]?.valor?.capas ?? {}, detalhe: dados[LINHA_DETALHE]?.valor?.videos ?? {}, ok, lendo, atualizar: () => atualizar(true) };
 }

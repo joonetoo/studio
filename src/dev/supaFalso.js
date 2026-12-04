@@ -1,6 +1,7 @@
 // Nuvem de MENTIRA, só para o servidor de teste (npm run falsa). Não fala com o Supabase, o ClickUp nem o Trello:
 // quadros com nomes e títulos inventados e uma "app_data" guardada só neste navegador.
 // Também finge o Mac: 3 s depois de um pedido chegar, ele vai para a caixinha; 6 s depois, entregue ao Jota.
+import videoDeTeste from "./video-de-teste.mp4?url"; // 8 s de barras coloridas, só para o servidor de teste
 export const SUPABASE_URL = "falsa";
 export const EMAIL_DO_DONO = "joel.netomga@gmail.com";
 export const APELIDO_DO_DONO = "Joel";
@@ -51,11 +52,27 @@ const capasFalsas = () => ({ versao: 1, atualizado: new Date().toISOString(), ca
   "caio-nery-dez-s01": capaFalsa("#8C7B66", "#3E362C"), "livia-prates-jan-s02": capaFalsa("#A79A8B", "#5C5248"), "sofia-jardim-dez-s04": capaFalsa("#C9C1B2", "#6E6658"),
   "livia-prates-dez-s04": capaFalsa("#4B4A46", "#1F1E1C"), "juliana-prado-2": capaFalsa("#B9A27E", "#5A4A30"),
 } });
+// o que o celular precisa para revisar cada vídeo (de mentira): cópia, itens do conferir e notas
+const copiaFalsa = { arq: "teste/v-1.mp4", bytes: 150000, fps: 30, seg: 8, feita: new Date().toISOString() };
+const detalheFalso = () => ({ versao: 1, atualizado: new Date().toISOString(), videos: {
+  "clinica-aurora-jan-s04": { copia: null, conferir: null, notas: [], gerais: [] },
+  "spa-jardim-jan-s04": { copia: copiaFalsa, conferir: null, notas: [], gerais: [] },
+  "caio-nery-dez-s01": { copia: copiaFalsa, conferir: null, notas: [{ i: 1, quadro: 60, texto: "Nota de exemplo que já estava no vídeo." }], gerais: [] },
+  "livia-prates-jan-s02": { copia: copiaFalsa, conferir: { rodada: 2, itens: [
+    { id: 1, quadro: 45, titulo: "Tela 2a: texto separado do destaque", antes: "texto em cima do floreio", agora: "texto ao lado, com folga", estado: "ok", falta: "" },
+    { id: 2, quadro: 120, titulo: "Legenda do segundo trecho", antes: "legenda cortada na borda", agora: "legenda inteira, duas linhas", estado: null, falta: "" },
+    { id: 3, quadro: 200, titulo: "B-roll do fim", antes: "B-roll repetido", agora: "B-roll novo, da clínica", estado: null, falta: "" },
+  ] }, notas: [], gerais: [{ i: 1, texto: "Nota geral de exemplo." }] },
+  "sofia-jardim-dez-s04": { copia: copiaFalsa, conferir: null, notas: [], gerais: [] },
+  "livia-prates-dez-s04": { copia: { grande: true }, conferir: null, notas: [], gerais: [] },
+  "juliana-prado-2": { copia: copiaFalsa, conferir: { rodada: 2, itens: [{ id: 1, quadro: 30, titulo: "Música do começo", antes: "música antiga", agora: "música nova", estado: "ok", falta: "" }] }, notas: [], gerais: [] },
+} });
 function garantirMac() {
   const b = banco();
   if (!b["demandas-mac-v1"]) { b["demandas-mac-v1"] = { data: macInicial(), updated_at: new Date().toISOString() }; salvar(b); }
   if (!b["studio-revisao-lista-v1"]) b["studio-revisao-lista-v1"] = { data: listaFalsa(), updated_at: new Date().toISOString() };
   if (!b["studio-revisao-capas-v1"]) b["studio-revisao-capas-v1"] = { data: capasFalsas(), updated_at: new Date().toISOString() };
+  if (!b["studio-revisao-detalhe-v1"]) b["studio-revisao-detalhe-v1"] = { data: detalheFalso(), updated_at: new Date().toISOString() };
   const m = b["demandas-mac-v1"];
   m.data.visto = new Date().toISOString();
   m.data.revisao = true;
@@ -195,6 +212,7 @@ export const supabase = {
     },
   },
   from() { return consulta(); },
+  storage: { from() { return { async createSignedUrl() { await espera(200); const f = falhou(); return f ? { data: null, error: f } : { data: { signedUrl: videoDeTeste }, error: null }; } }; } },
   functions: {
     async invoke(_nome, opcoes) {
       await espera(500);

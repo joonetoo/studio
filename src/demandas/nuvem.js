@@ -77,3 +77,38 @@ export async function lerCarimbos(ids) {
   if (error) throw error;
   return Object.fromEntries((data ?? []).map((l) => [l.id, l.updated_at]));
 }
+
+// O endereço (assinado, vale 1 hora) da cópia leve de um vídeo na gaveta fechada, para o celular tocar.
+export async function enderecoDaCopia(arq) {
+  const { data, error } = await supabase.storage.from("studio-revisao").createSignedUrl(arq, 3600);
+  if (error || !data?.signedUrl) throw error ?? new Error("sem endereço");
+  return data.signedUrl;
+}
+
+// A revisão feita pelo celular (conferir marcado, notas e a ação final) entra numa fila própria na nuvem; a ponte do
+// Mac pega e aplica pelo Studio de revisão. Mesma regra do pedido da Demandas: nunca grava por cima (se outro aparelho
+// mexeu no meio, lê de novo), e o mesmo envio mandado duas vezes entra uma vez só.
+export const LINHA_REVISOES = "studio-revisao-pedidos-v1";
+export async function mandarRevisao(envio) {
+  for (let t = 0; t < 5; t++) {
+    const l = await lerLinha(LINHA_REVISOES);
+    if (!l.ok) throw new Error("sem conexão com a nuvem");
+    if (l.valor && !Array.isArray(l.valor.pedidos)) throw new Error("a fila da revisão está num formato estranho");
+    const antes = l.valor?.pedidos ?? [];
+    if (antes.some((p) => p.id === envio.id)) return;
+    const valor = { versao: 1, pedidos: [...antes, envio].slice(-40) };
+    const agora = new Date().toISOString();
+    if (l.valor === null) {
+      const { error } = await supabase.from("app_data").insert({ id: LINHA_REVISOES, data: valor, updated_at: agora });
+      if (!error) return;
+      if (!/duplicate|conflict|23505/i.test(`${error.code} ${error.message}`)) throw error;
+    } else {
+      const { data, error } = await supabase.from("app_data").update({ data: valor, updated_at: agora })
+        .eq("id", LINHA_REVISOES).eq("updated_at", l.carimbo).select("updated_at");
+      if (error) throw error;
+      if (data && data.length) return;
+    }
+    await espera(300 + Math.random() * 500);
+  }
+  throw new Error("a fila mudou várias vezes seguidas");
+}
