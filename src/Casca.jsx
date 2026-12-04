@@ -13,7 +13,7 @@ import { APELIDO_DO_DONO } from "./supa.js";
 const RITMO_URL = import.meta.env.DEV ? (import.meta.env.VITE_RITMO_URL || "http://localhost:5197/") : "./ritmo/";
 const ABAS = [
   { id: "demandas", nome: "Demandas", icone: Icone.lista },
-  { id: "revisao", nome: "Revisão", icone: Icone.filme },
+  { id: "revisao", nome: "Studio de revisão", icone: Icone.filme },
   { id: "ritmo", nome: "Ritmo", icone: Icone.nota },
 ];
 const CACHE_QUADROS = "demandas-quadros-cache";

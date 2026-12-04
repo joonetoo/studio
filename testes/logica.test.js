@@ -95,3 +95,45 @@ describe("detalhes que mudam o que a tela faz", () => {
     expect(horaCurta(new Date(2020, 0, 2, 9, 5).toISOString())).toBe("02/01 9h05");
   });
 });
+
+import { partesComLinks, quandoCurto } from "../src/demandas/logica.js";
+import { vi } from "vitest";
+
+describe("janela de leitura do card", () => {
+  it("o endereço vira link encurtado, sem engolir a pontuação nem o texto em volta", () => {
+    const p = partesComLinks("Link: https://drive.google.com/file/d/10kJZgYE0H22h6WtMGYIPBjr_eLvP2OtT/view?usp=sharing. Obrigado");
+    expect(p.map((x) => !!x.url)).toEqual([false, true, false]);
+    expect(p[1].url).toBe("https://drive.google.com/file/d/10kJZgYE0H22h6WtMGYIPBjr_eLvP2OtT/view?usp=sharing");
+    expect(p[1].texto.startsWith("drive.google.com/file/d/")).toBe(true);
+    expect(p[1].texto.endsWith("…")).toBe(true);
+    expect(p[2].texto).toBe(". Obrigado");
+  });
+  it("texto sem endereço fica inteiro; vazio não quebra", () => {
+    expect(partesComLinks("só texto")).toEqual([{ texto: "só texto" }]);
+    expect(partesComLinks(null)).toEqual([]);
+  });
+  it("endereço entre parênteses não leva o parêntese junto", () => {
+    const p = partesComLinks("Fonte (https://fonts.adobe.com/fonts/articulat-cf)");
+    expect(p[1].url).toBe("https://fonts.adobe.com/fonts/articulat-cf");
+    expect(p[2].texto).toBe(")");
+  });
+  it("data de comentário: curta, com o ano só quando não é o deste ano", () => {
+    const agora = new Date(2026, 11, 4);
+    expect(quandoCurto(new Date(2026, 11, 3, 17, 46).toISOString(), agora)).toBe("3 dez, 17:46");
+    expect(quandoCurto(new Date(2025, 0, 9, 8, 5).toISOString(), agora)).toBe("9 jan 2025, 08:05");
+    expect(quandoCurto("lixo", agora)).toBe("");
+  });
+});
+
+describe("porteiro: texto do ClickUp e do Trello com o endereço dos links", () => {
+  it("o link do Drive que sumia (ficava só 'Link:') aparece inteiro", async () => {
+    vi.stubGlobal("Deno", { serve() {}, env: { get: () => undefined } });
+    const { semMarkdown } = await import("../supabase/functions/demandas-quadros/index.ts");
+    expect(semMarkdown("Link: [https://drive.google.com/file/d/10kJZgYE0H22h6WtMGYIPBjr\\_eLvP2OtT/view?usp=sharing](https://drive.google.com/file/d/10kJZgYE0H22h6WtMGYIPBjr_eLvP2OtT/view?usp=sharing)"))
+      .toBe("Link: https://drive.google.com/file/d/10kJZgYE0H22h6WtMGYIPBjr_eLvP2OtT/view?usp=sharing");
+    expect(semMarkdown("Fontes:\n[Articulat CF](https://fonts.adobe.com/x \"smartCard-inline\")")).toBe("Fontes:\nArticulat CF (https://fonts.adobe.com/x)");
+    expect(semMarkdown("**Urgente** entregar\\_hoje")).toBe("Urgente entregar_hoje");
+    expect(semMarkdown("texto comum, sem nada")).toBe("texto comum, sem nada");
+    vi.unstubAllGlobals();
+  });
+});

@@ -109,6 +109,36 @@ const QUADROS = () => ({
   ],
 });
 
+// Um card inteiro, de mentira, para a janela de leitura.
+const haDias = (d, h = 14, m = 18) => { const x = new Date(); x.setDate(x.getDate() - d); x.setHours(h, m, 0, 0); return x.toISOString(); };
+function CARD(id) {
+  if (id.startsWith("clickup:")) {
+    const video = !/exemplo0t00/.test(id);
+    return {
+      id, nome: video ? "Título de exemplo do vídeo" : "Dr. Caio Nery · dez S01", lista: "em andamento", url: `https://app.clickup.com/t/${id.slice(8)}`, prazo: video ? "2026-12-17" : null,
+      desc: video ? "Corte seco no começo, legenda grande.\nReferência: https://www.instagram.com/reel/EXEMPLO123/" : "Link: https://drive.google.com/file/d/10kJZgYE0H22h6WtMGYIPBjr_eLvP2OtT/view?usp=sharing",
+      etiquetas: [], anexos: [], eventos: video ? [{ tipo: "comentario", quem: "Rodrigo Exemplo", quando: haDias(1, 9, 40), texto: "Esse é prioridade da semana." }] : [],
+      ...(video ? { pai: { nome: "Dra. Lívia Prates · dez S04", desc: "Link: https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQrStUvWxYz012345", eventos: [] } } : {}),
+    };
+  }
+  const semNada = /cortesOK|orto01xx/.test(id);
+  return {
+    id, nome: "Juliana Prado 2", lista: "Editado", url: `https://trello.com/c/${id.slice(7)}`, prazo: "2026-12-06",
+    desc: semNada ? "" : "Fontes:\nArticulat CF from Connary Fagen (https://fonts.adobe.com/fonts/articulat-cf)\n\nBrushine collective (está na pasta junto com o vídeo)\n\nVídeos de referência:\n\nhttps://www.instagram.com/reel/EXEMPLO123/\nhttps://www.instagram.com/reel/EXEMPLO456/",
+    etiquetas: semNada ? [] : ["Dezembro"],
+    anexos: semNada ? [] : [{ nome: "Revisao - 03 12 - Juliana Prado Dezembro Laranja.mp4.pdf", quando: haDias(1, 14, 18) }],
+    eventos: semNada ? [] : [
+      { tipo: "comentario", quem: "joel neto filmes", quando: haDias(1, 17, 46), texto: "@fabioexemplo alterado" },
+      { tipo: "moveu", quem: "joel neto filmes", quando: haDias(1, 17, 46), texto: "de Edição para Editado" },
+      { tipo: "moveu", quem: "joel neto filmes", quando: haDias(1, 14, 24), texto: "de Alteração para Edição" },
+      { tipo: "comentario", quem: "Fábio Exemplo", quando: haDias(1, 14, 18), texto: "Revisao - 03 12 - Juliana Prado Dezembro Laranja.mp4.pdf\n\nTrocar a música do começo e subir a legenda no trecho da clínica. O resto está aprovado." },
+      { tipo: "anexou", quem: "Fábio Exemplo", quando: haDias(1, 14, 18), texto: "Revisao - 03 12 - Juliana Prado Dezembro Laranja.mp4.pdf" },
+      { tipo: "moveu", quem: "Fábio Exemplo", quando: haDias(1, 14, 18), texto: "de Editado para Alteração" },
+      { tipo: "moveu", quem: "joel neto filmes", quando: haDias(1, 13, 3), texto: "de Edição para Editado" },
+    ],
+  };
+}
+
 let entrou = localStorage.getItem("falsa-entrou") === "1";
 const ouvintes = new Set();
 const sessao = () => (entrou ? { user: { email: EMAIL_DO_DONO }, access_token: "falsa" } : null);
@@ -128,9 +158,11 @@ export const supabase = {
   },
   from() { return consulta(); },
   functions: {
-    async invoke() {
+    async invoke(_nome, opcoes) {
       await espera(500);
       const f = falhou(); if (f) return { data: null, error: f };
+      const card = opcoes?.body?.card;
+      if (card) return { data: { card: CARD(card) }, error: null };
       return { data: QUADROS(), error: null };
     },
   },

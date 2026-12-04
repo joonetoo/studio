@@ -61,3 +61,12 @@ export async function lerQuadros() {
   if (!data || !Array.isArray(data.colunas)) throw new Error("resposta estranha do porteiro");
   return data;
 }
+
+// Um card inteiro para leitura (descrição com os links, anexos, comentários e movimentos), buscado na hora em que
+// o Joel abre a janela. Só leitura: o porteiro não comenta, não move e não marca nada.
+export async function lerCard(id) {
+  const { data, error } = await supabase.functions.invoke("demandas-quadros", { body: { card: id } });
+  if (error) throw error;
+  if (!data || !data.card) throw new Error(data?.erro || "resposta estranha do porteiro");
+  return data.card;
+}

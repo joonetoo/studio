@@ -24,6 +24,7 @@ export const Icone = {
   x: svg(14, <path d="M6 6l12 12M18 6 6 18" />),
   seta: svg(15, <path d="m6 9 6 6 6-6" />),
   voltar: svg(20, <path d="m15 6-6 6 6 6" />),
+  ler: svg(14, <><path d="M5 5h14v10H9l-4 4z" /><path d="M9 9h6M9 12h4" /></>),
   abrir: svg(13, <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />),
   lista: svg(21, <><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M8 9h8M8 13h8M8 17h5" /></>),
   filme: svg(21, <><rect x="3" y="5" width="18" height="14" rx="4" /><path d="M10 9.5v5l4.5-2.5z" /></>),

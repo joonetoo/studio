@@ -125,3 +125,33 @@ export function pedidoRecente(pedido, agora = Date.now()) {
   const criado = Date.parse(pedido?.criado ?? "");
   return Number.isFinite(criado) && agora - criado < MEIA_HORA;
 }
+
+// "3 dez, 17:46" (este ano) ou "3 dez 2025, 17:46": a data de um comentário, do jeito curto
+const MESES_CURTOS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+export function quandoCurto(iso, agora = new Date()) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const hora = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return `${d.getDate()} ${MESES_CURTOS[d.getMonth()]}${d.getFullYear() === agora.getFullYear() ? "" : ` ${d.getFullYear()}`}, ${hora}`;
+}
+
+// Corta um texto em pedaços, separando os endereços (https://…) para virarem link. O endereço aparece encurtado
+// na tela ("drive.google.com/file/d/10kJZ…"): dá para ver de onde é sem ocupar três linhas.
+export function partesComLinks(texto, max = 46) {
+  const partes = [];
+  const re = /https?:\/\/[^\s<>"]+/g;
+  const t = String(texto ?? "");
+  let i = 0, m;
+  while ((m = re.exec(t))) {
+    let url = m[0];
+    const sobra = /[).,;:!?\]]+$/.exec(url); // pontuação colada no fim não faz parte do endereço
+    if (sobra && !(sobra[0].startsWith(")") && url.includes("("))) url = url.slice(0, -sobra[0].length);
+    if (m.index > i) partes.push({ texto: t.slice(i, m.index) });
+    const curto = url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+    partes.push({ texto: curto.length > max ? `${curto.slice(0, max)}…` : curto, url });
+    i = m.index + url.length;
+    re.lastIndex = i;
+  }
+  if (i < t.length) partes.push({ texto: t.slice(i) });
+  return partes;
+}

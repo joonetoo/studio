@@ -139,11 +139,13 @@ a { color: inherit; text-underline-offset: 3px; }
 .dm { width: 100%; max-width: 1384px; margin: 0 auto; padding: 14px 28px 40px; display: flex; flex-direction: column; gap: 12px; }
 /* o painel do pedido fica SEMPRE à direita e à vista (preso ao rolar); com a janela estreita quem se ajeita são as colunas */
 .mesa { display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 26vw, 340px); gap: 22px; align-items: start; }
-.colunas { min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 22px; align-items: start; }
+.colunas { min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 /* janela estreita no Mac: as agências ficam uma embaixo da outra (como no celular), nunca uma perdida lá embaixo */
 @media (max-width: 1040px) { .colunas { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); } }
-.coluna { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.coluna-cabeca { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 15px; font-weight: 800; }
+/* cada agência no seu quadro (pedido do Joel, 04/12): o mesmo cartão do "Pedido ao Jota", com os vídeos em fichas mais fundas dentro */
+.coluna { min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 14px 14px 10px; border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--hair); box-shadow: var(--sombra); }
+.coluna .dm-card { background: var(--wash); box-shadow: none; }
+.coluna-cabeca { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--hair); font-size: 15px; font-weight: 800; }
 .coluna-cabeca .fonte { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 600; color: var(--ink-faint); }
 .coluna-cabeca .abrir { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); }
 .secao-botao { display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 2px; border: 0; border-radius: 8px; background: none; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); text-align: left; }
@@ -160,8 +162,41 @@ a { color: inherit; text-underline-offset: 3px; }
 .dm-pe { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; width: 100%; margin-top: 8px; }
 .prazo { margin-left: auto; font-size: 12px; color: var(--ink-faint); }
 .prazo.urgente { color: var(--danger); font-weight: 700; }
-.ler { display: inline-flex; align-items: center; gap: 4px; margin: 4px 0 0 4px; padding: 4px 6px; border: 0; border-radius: 8px; background: none; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
-.desc { margin: 4px 0 2px; padding: 10px 12px; border-radius: 12px; background: var(--wash); color: var(--ink-soft); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ler { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 0 4px; padding: 4px 6px; border: 0; border-radius: 8px; background: none; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+.ler:hover { background: var(--pilula); color: var(--ink); }
+
+/* janela de leitura de um card (só leitura): descrição e anexos de um lado, comentários do outro, como no Trello */
+.leitura-fundo { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 28px; background: rgba(23, 27, 20, .5); animation: some-fundo .2s var(--ease); }
+.leitura { display: flex; flex-direction: column; width: min(940px, 100%); max-height: min(88dvh, 860px); border-radius: 22px; border: 1px solid var(--hair); background: var(--surface); box-shadow: 0 40px 80px -40px rgba(0, 0, 0, .55); overflow: hidden; animation: sobe .25s var(--ease); }
+.lt-cabeca { flex: 0 0 auto; display: flex; align-items: flex-start; gap: 12px; padding: 18px 18px 16px 20px; border-bottom: 1px solid var(--hair); }
+.lt-cabeca .bolinha { margin-top: 2px; }
+.lt-titulo { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.lt-titulo h2 { font-size: 19px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.lt-titulo p { font-size: 13.5px; overflow-wrap: anywhere; }
+.lt-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.prazo.solto { margin-left: 0; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+.prazo.solto.urgente { color: var(--danger); }
+.lt-corpo { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+.lt-col { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 22px; padding: 18px 20px 24px; }
+.lt-lado { border-left: 1px solid var(--hair); background: var(--wash); }
+.lt-col section { display: flex; flex-direction: column; gap: 10px; }
+.lt-col h3 { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; font-weight: 800; color: var(--ink-soft); }
+.lt-col h3 .fraco { font-weight: 600; }
+.lt-texto { font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.lt-texto a { color: var(--gold); font-weight: 700; }
+.lt-anexos { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+.lt-anexos li { padding: 9px 12px; border-radius: 12px; background: var(--wash); overflow-wrap: anywhere; }
+.lt-anexos a { color: var(--gold); font-weight: 700; }
+.lt-eventos { display: flex; flex-direction: column; gap: 14px; }
+.ev { display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+.ev-topo b { font-weight: 800; }
+.ev-fala { padding: 10px 12px; border-radius: 4px 14px 14px 14px; background: var(--surface); border: 1px solid var(--hair); }
+.ev-fala .lt-texto { font-size: 13.5px; line-height: 1.5; }
+.ev.leve { gap: 1px; color: var(--ink-soft); font-size: 12.5px; }
+.ev.leve .ev-topo b { font-weight: 700; }
+.ev-texto { overflow-wrap: anywhere; }
+.lt-col .faixa { font-size: 12.5px; }
+@media (max-width: 900px) { .lt-cabeca .botao:not(.so-icone) { display: none; } }
 .lado { min-width: 0; position: sticky; top: 14px; max-height: calc(100dvh - 110px); overflow-y: auto; padding: 18px; }
 .pedido { display: flex; flex-direction: column; gap: 12px; }
 .pedido-cabeca { display: flex; align-items: center; gap: 10px; }
@@ -215,7 +250,14 @@ html.escuro .cel { --sombra: 0 1px 2px rgba(0, 0, 0, .35); }
 .folha .pedido > .faixa { margin: 0; }
 .dm.cel .coluna-cabeca .abrir { min-height: 40px; padding: 0 4px; }
 .dm-rola { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 14px; padding: 2px 14px 10px; }
-.dm.cel .coluna { flex: 0 0 auto; }
+.dm.cel .coluna { flex: 0 0 auto; padding: 12px 12px 8px; }
+.cel .leitura-fundo { align-items: flex-end; padding: 0; }
+.cel .leitura { width: 100%; max-height: 94dvh; border: 0; border-radius: 28px 28px 0 0; }
+.cel .lt-cabeca { padding: 18px 14px 14px 16px; }
+.cel .lt-titulo h2 { font-size: 18px; }
+.cel .lt-corpo { display: block; overflow-y: auto; overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
+.cel .lt-col { overflow: visible; padding: 16px 16px 20px; }
+.cel .lt-lado { border-left: 0; border-top: 1px solid var(--hair); }
 .dm.cel .dm-card { padding: 13px 14px; border-radius: 18px; }
 .dm.cel .dm-cli { font-size: 15px; }
 .dm.cel .secao-botao { min-height: 40px; font-size: 13px; }

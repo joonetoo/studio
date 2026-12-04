@@ -3,6 +3,7 @@ import { AGENCIAS, ESTADOS_JOTA, alternar, estadoDoPedido, horaCurta, jotaDoCard
 import { acrescentarPedido } from "./nuvem.js";
 import { SIGLAS } from "../casca-logica.js";
 import { Icone } from "../marca.jsx";
+import Leitura from "./Leitura.jsx";
 
 // Aba Demandas: a mesma tela que nasceu em 04/12/2026 (os três quadros, a ordem dos toques, a fala e
 // "Mandar ao Jota"), agora dentro do Studio. Só lê os quadros; o que ela grava é o pedido, na linha
@@ -80,7 +81,7 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado }) {
   const [selecao, setSelecao] = useState(() => ler(LOCAL.selecao, []));
   const [fala, setFala] = useState(() => ler(LOCAL.fala, ""));
   const [abertas, setAbertas] = useState(() => ler(LOCAL.abertas, {})); // seta de cada seção (lembrada no aparelho)
-  const [lidos, setLidos] = useState({}); // cards com o texto aberto
+  const [lendoCard, setLendoCard] = useState(null); // { card, secao } do card aberto na janela de leitura
   const [filtro, setFiltro] = useState("tudo");
   // (se o Android descartou a página com a folha aberta, ela volta aberta: o histórico e a tela ficam de acordo)
   const [folha, setFolha] = useState(() => { try { return celular && !!window.history.state?.folhaDoPedido; } catch { return false; } });
@@ -126,8 +127,17 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado }) {
     setFolha(false);
     try { if (window.history.state?.folhaDoPedido) window.history.back(); } catch { /* ok */ }
   }, []);
+  // ---- a janela de leitura de um card: o voltar do Android (e o Esc) fecha a janela ----
+  const abrirCard = useCallback((card, secao) => {
+    try { window.history.pushState({ cardAberto: 1 }, ""); } catch { /* ok */ }
+    setLendoCard({ card, secao });
+  }, []);
+  const fecharCard = useCallback(() => {
+    setLendoCard(null);
+    try { if (window.history.state?.cardAberto) window.history.back(); } catch { /* ok */ }
+  }, []);
   useEffect(() => {
-    const voltou = () => setFolha(false);
+    const voltou = () => { setFolha(false); setLendoCard(null); };
     window.addEventListener("popstate", voltou);
     return () => window.removeEventListener("popstate", voltou);
   }, []);
@@ -271,7 +281,7 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado }) {
   // sílaba) não redesenha os cards: é o que mantém a tela leve, principalmente no celular.
   const emContagem = envio !== null;
   const colunasProntas = useMemo(() => {
-    const cartao = (c) => {
+    const cartao = (c, secao) => {
       const n = ordemDe.get(c.id);
       const pz = prazoInfo(c.prazo);
       const j = jotaDoCard(c, jota);
@@ -287,12 +297,7 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado }) {
               <span className={`prazo${pz.urgente && !c.feito ? " urgente" : ""}`}>{c.feito ? "concluído" : pz.texto}</span>
             </span>
           </button>
-          {c.desc && (
-            <button className="ler" aria-expanded={!!lidos[c.id]} onClick={() => setLidos((l) => ({ ...l, [c.id]: !l[c.id] }))}>
-              <span className={`gira${lidos[c.id] ? " aberta" : ""}`}>{Icone.seta}</span>{lidos[c.id] ? "Esconder o que está escrito" : "Ver o que está escrito"}
-            </button>
-          )}
-          {c.desc && lidos[c.id] && <p className="desc">{c.desc}</p>}
+          <button className="ler" aria-haspopup="dialog" onClick={() => abrirCard(c, secao)}>{Icone.ler}Ver o que está escrito</button>
         </li>
       );
     };
@@ -317,7 +322,7 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado }) {
               </button>
               {aberta && (cards.length ? (
                 <>
-                  <ul className="lista">{cards.slice(0, MAX_POR_SECAO).map(cartao)}</ul>
+                  <ul className="lista">{cards.slice(0, MAX_POR_SECAO).map((c) => cartao(c, s.nome))}</ul>
                   {cards.length > MAX_POR_SECAO && <p className="vazio">E mais {cards.length - MAX_POR_SECAO} que não couberam aqui. Abra o quadro para ver todos.</p>}
                 </>
               ) : <p className="vazio">{/altera/i.test(s.nome) ? "Nenhuma alteração pedida." : col.ag === "fabio" && /demanda/i.test(s.nome) ? "Nada novo do Fábio. Quando ele criar um card, aparece aqui." : "Nada aqui agora."}</p>)}
@@ -330,7 +335,7 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado }) {
     return visiveis.map((c) => coluna(c, !celular || filtro === "tudo"));
     // `tocar` muda junto com a trava (contagem e envio), que está na lista abaixo; o pedido parado ele lê na hora
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [colunas, ordemDe, jota, lidos, abertas, celular, filtro, emContagem, mandando]);
+  }, [colunas, ordemDe, jota, abertas, celular, filtro, emContagem, mandando, abrirCard]);
 
   const ultimo = pedidos[pedidos.length - 1];
   const estUltimo = ultimo ? estadoDoPedido(ultimo, mac) : null;
@@ -421,6 +426,8 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado }) {
     </div>
   );
 
+  const leitura = lendoCard && <Leitura key={lendoCard.card.id} card={lendoCard.card} secao={lendoCard.secao} estadoJota={jotaDoCard(lendoCard.card, jota)} aoFechar={fecharCard} />;
+
   const lidosAs = quadros?.atualizado ? `Quadros lidos às ${horaCurta(quadros.atualizado)}` : "";
   const botaoAtualizar = (classe) => (
     <button className={classe} onClick={() => atualizarQuadros()} disabled={lendo} aria-label="Atualizar os quadros">
@@ -445,6 +452,7 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado }) {
             <div className="dm-linha"><span className="fraco">{lidosAs}</span>{botaoAtualizar("botao")}</div>
           </aside>
         </div>
+        {leitura}
       </div>
     );
   }
@@ -480,6 +488,7 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado }) {
           </div>
         </div>
       )}
+      {leitura}
     </div>
   );
 }
