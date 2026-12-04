@@ -557,5 +557,5 @@ html.escuro .cel { --sombra: 0 1px 2px rgba(0, 0, 0, .35); }
    (só as últimas falas e a caixa de escrever), porque o "Abrir" mostra a conversa inteira */
 .jt-lista { flex: 1 1 auto; min-height: 160px; }
 .jt-conversa { flex: 0 0 auto; min-height: 0; }
-.jt-conversa .jt-fio { flex: 0 0 auto; height: 168px; }
+.jt-conversa .jt-fio { flex: 0 0 auto; height: clamp(200px, 30vh, 280px); }
 .jt-conversa .jt-sec { padding-top: 10px; }
