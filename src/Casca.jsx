@@ -263,7 +263,7 @@ function Casca() {
       )}
       <main className="palco">
         <section className="aba" hidden={aba !== "demandas"}><Rede><Demandas d={d} celular={celular} acordado={acordado} aoAtencao={setPedidoParado} travado={travado} /></Rede></section>
-        <section className="aba" hidden={aba !== "revisao"}><Rede><Revisao d={d} celular={celular} acordado={acordado} /></Rede></section>
+        <section className="aba" hidden={aba !== "revisao"}><Rede><Revisao d={d} celular={celular} acordado={acordado} ativa={aba === "revisao"} /></Rede></section>
         {aba === "ritmo" && !ritmoCarregou && <p className="suave abrindo-ritmo" role="status">Abrindo o Ritmo…</p>}
         {ritmoAberto && <iframe ref={quadro} className="quadro-ritmo" title="Ritmo" src={RITMO_URL} hidden={aba !== "ritmo"} onLoad={() => setRitmoCarregou(true)} />}
       </main>
