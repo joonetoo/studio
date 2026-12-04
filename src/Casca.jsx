@@ -14,7 +14,9 @@ import { aLancar, proposta } from "./revisao/lancamento.js";
 // A casca do Studio de produção: as três abas e o que elas dividem (os quadros e o sinal do Mac).
 // O Ritmo roda inteiro dentro de um quadro, com o código, os dados e as proteções dele: a casca
 // nunca lê nem grava a linha do Ritmo.
-const RITMO_URL = import.meta.env.DEV ? (import.meta.env.VITE_RITMO_URL || "http://localhost:5197/") : "./ritmo/";
+// (em produção o endereço leva o carimbo da montagem: casca nova sempre abre o Ritmo novo, sem esperar a memória do navegador)
+/* global __CARIMBO__ */
+const RITMO_URL = import.meta.env.DEV ? (import.meta.env.VITE_RITMO_URL || "http://localhost:5197/") : `./ritmo/?v=${__CARIMBO__}`;
 const ABAS = [
   { id: "demandas", nome: "Demandas", icone: Icone.lista },
   { id: "revisao", nome: "Studio de revisão", icone: Icone.filme },
