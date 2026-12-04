@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>Studio de produção</title>
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#E8E1D0" />
+    <script>
+      /* mesmo tema do Ritmo (Claro / Escuro / Automático), guardado no aparelho: só aparência */
+      (function () {
+        try {
+          var t = localStorage.getItem("ritmo-tema") || "auto";
+          var e = t === "escuro" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+          if (e) {
+            document.documentElement.classList.add("escuro");
+            var m = document.querySelector("meta[name=theme-color]");
+            if (m) m.content = "#171B14";
+          }
+        } catch (x) {}
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script type="module" crossorigin src="./assets/index-nrxAkwW5.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Cjy2lS9W.css">
+  </head>
+  <body>
+    <!-- o que aparece no primeiro instante, antes do código chegar: o fundo do tema e o ícone (sem tela branca) -->
+    <style>
+      html, body { margin: 0; background: #E8E1D0; }
+      html.escuro, html.escuro body { background: #171B14; }
+      .abrindo { display: flex; align-items: center; justify-content: center; height: 100vh; height: 100dvh; }
+    </style>
+    <div id="root"><div class="abrindo"><svg width="76" height="76" viewBox="0 0 100 100" aria-label="Abrindo o Studio de produção" role="img"><rect width="100" height="100" rx="26" fill="#2E3925"/><rect x="22" y="30" width="40" height="11" rx="5.5" fill="#F6F2E8"/><rect x="34" y="45" width="44" height="11" rx="5.5" fill="#AFC48D"/><rect x="22" y="60" width="30" height="11" rx="5.5" fill="#F6F2E8"/><rect x="55" y="20" width="5" height="60" rx="2.5" fill="#C99A44"/><circle cx="57.5" cy="20" r="6" fill="#C99A44"/></svg></div></div>
+  </body>
+</html>
