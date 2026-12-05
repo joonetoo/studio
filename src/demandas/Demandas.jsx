@@ -263,7 +263,8 @@ export default function Demandas({ d, av, celular, acordado, aoAtencao, travado,
   useEffect(() => { aoPedido?.(pedidoNaTela); }, [pedidoNaTela, aoPedido]);
   const mandar = () => {
     if (travaEdicao) return; // um pedido de cada vez
-    if (!selecao.length) { setAviso({ texto: "Escolha pelo menos um vídeo antes de mandar.", tom: "neutro" }); return; }
+    // sem card escolhido também vale (Joel, 05/12/2026): é pedido falado, de vídeo que não tem card (WhatsApp, TikTok)
+    if (!selecao.length && !fala.trim()) { setAviso({ texto: "Escolha um vídeo ou diga o que é para fazer antes de mandar.", tom: "neutro" }); return; }
     if (ditado.ouvindo) ditado.parar();
     const quando = new Date();
     const aparelho = celular ? "celular" : "Mac";
@@ -407,10 +408,10 @@ export default function Demandas({ d, av, celular, acordado, aoAtencao, travado,
       <div className="pedido-cabeca">
         {celular && <button className="botao so-icone" onClick={fecharFolha} aria-label="Voltar para a lista">{Icone.voltar}</button>}
         <h2>Pedido ao Jota</h2>
-        <span className="suave">{selecao.length === 1 ? "1 vídeo" : `${selecao.length} vídeos`}</span>
+        <span className="suave">{!selecao.length ? "sem card" : selecao.length === 1 ? "1 vídeo" : `${selecao.length} vídeos`}</span>
       </div>
       {celular && avisos}
-      {!selecao.length && <p className="suave">Toque nos cards na ordem em que quer editar. O primeiro toque vira o 1.</p>}
+      {!selecao.length && <p className="suave">Toque nos cards na ordem em que quer editar. Vídeo sem card (chegou pelo WhatsApp, é do seu TikTok)? É só falar aqui embaixo e mandar.</p>}
       <ol className="escolhidos">
         {selecao.map((c, i) => (
           <li key={c.id}>
@@ -565,7 +566,7 @@ export default function Demandas({ d, av, celular, acordado, aoAtencao, travado,
       <div className="bandeja">
         <span className="bandeja-texto">
           <b>{selecao.length ? `${selecao.length} ${selecao.length === 1 ? "escolhido" : "escolhidos"}` : "Nenhum escolhido"}</b>
-          <span>{selecao.length ? "na ordem do toque" : textoUltimo || "toque nos vídeos na ordem"}</span>
+          <span>{selecao.length ? "na ordem do toque" : textoUltimo || "toque nos vídeos, ou só fale"}</span>
         </span>
         <button className="botao ouro grande" onClick={abrirFolha}>{Icone.mic}{envio ? `Mandando em ${envio.restam} s` : mandando ? "Mandando…" : parado ? "Pedido parado" : "Falar o pedido"}</button>
       </div>

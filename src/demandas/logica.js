@@ -59,6 +59,14 @@ const quandoTexto = (d) => {
 // O recado que chega na conversa do Jota. A fala do Joel vai sem mudar uma palavra.
 export function textoPedido({ cards, fala, quando = new Date(), aparelho = "Mac" }) {
   const n = cards.length;
+  // Sem card escolhido (Joel, 05/12/2026): pedido só falado, de vídeo que não está em quadro nenhum.
+  if (!n) return [
+    `[Demandas] O Joel fez um pedido falado, sem escolher card (pedido de ${quandoTexto(quando)}, pelo ${aparelho}).`,
+    "",
+    `O que o Joel falou, sem mudar uma palavra:\n${String(fala ?? "").trim()}`,
+    "",
+    'Faça como se o Joel tivesse falado isto aqui na conversa. Se for vídeo sem card (chegou pelo WhatsApp, é do TikTok dele), siga o guia (guias/conversas.md, "Avulso pedido direto a você").',
+  ].join("\n");
   const linhas = [
     `[Demandas] O Joel escolheu ${n} ${n === 1 ? "vídeo" : "vídeos"} para editar, nesta ordem (pedido de ${quandoTexto(quando)}, pelo ${aparelho}).`,
     "",

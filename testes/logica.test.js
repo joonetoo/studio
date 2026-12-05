@@ -30,6 +30,10 @@ describe("recado ao Jota", () => {
   });
   it("sem fala avisa", () => {
     expect(textoPedido({ cards: [a], fala: "" })).toContain("não falou nada além da ordem");
+    const semCard = textoPedido({ cards: [], fala: " a Giovana mandou um vídeo no WhatsApp, edita ", quando: new Date(2026, 11, 5, 9, 5), aparelho: "celular" });
+    expect(semCard).toContain("pedido falado, sem escolher card");
+    expect(semCard).toContain("sem mudar uma palavra:\na Giovana mandou um vídeo no WhatsApp, edita");
+    expect(semCard).toContain("Avulso pedido direto a você");
   });
 });
 describe("estado do Jota e do Mac", () => {
