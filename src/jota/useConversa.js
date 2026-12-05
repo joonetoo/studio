@@ -29,7 +29,7 @@ export function useConversa(rapido) {
   useEffect(() => {
     atualizar();
     let passo = 0;
-    const t = setInterval(() => { passo++; if (document.visibilityState === "visible" && (rapido?.current || passo % 3 === 0)) atualizar(); }, 2000);
+    const t = setInterval(() => { passo++; if (document.visibilityState === "visible" && (rapido?.current || passo % 6 === 0)) atualizar(); }, 1000); // esperando resposta: a cada 1 s (Joel, 05/12); fora disso, a cada 6 s
     const vis = () => { if (document.visibilityState === "visible") atualizar(); };
     document.addEventListener("visibilitychange", vis);
     window.addEventListener("online", vis);

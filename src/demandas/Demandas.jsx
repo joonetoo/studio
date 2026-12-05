@@ -11,7 +11,7 @@ import Leitura from "./Leitura.jsx";
 // demandas-pedidos-v1, com gravação condicional (nuvem.js).
 //
 // O caminho de um pedido, sempre um passo de cada vez:
-//   escolhendo → contagem de 10 s (dá para desfazer) → mandando → no ar
+//   escolhendo → contagem de 5 s (dá para desfazer) → mandando → no ar
 //                                                     └→ não saiu: fica PARADO, guardado no aparelho
 // Enquanto há contagem, envio ou pedido parado, a escolha e o texto ficam travados: o que está na tela é
 // exatamente o que vai (ou foi) para o Jota. Pedido parado sai sozinho quando a internet volta (se for recente)
@@ -22,7 +22,7 @@ import Leitura from "./Leitura.jsx";
 const LOCAL = { selecao: "demandas-selecao", fala: "demandas-fala", pendentes: "demandas-pendentes", pendenteAntigo: "demandas-pendente", abertas: "demandas-abertas", secao: "demandas-secao" };
 const ler = (k, padrao) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : padrao; } catch { return padrao; } };
 const guardar = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* ok */ } };
-const DESFAZER_S = 10;
+const DESFAZER_S = 5; // Joel, 05/12/2026: 10 s era muito
 const TRES_MIN = 3 * 60 * 1000;
 const MAX_POR_SECAO = 60;
 
@@ -87,7 +87,7 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado, vag
   const [filtro, setFiltro] = useState("tudo");
   // (se o Android descartou a página com a folha aberta, ela volta aberta: o histórico e a tela ficam de acordo)
   const [folha, setFolha] = useState(() => { try { return celular && !!window.history.state?.folhaDoPedido; } catch { return false; } });
-  const [envio, setEnvio] = useState(null); // { pedido, restam } durante os 10 s de desfazer
+  const [envio, setEnvio] = useState(null); // { pedido, restam } durante os 5 s de desfazer
   const [mandando, setMandando] = useState(false); // a contagem acabou e a nuvem ainda não respondeu
   const [aviso, setAviso] = useState(null); // { texto, tom }
   // Pedidos que não saíram (sem sinal, app fechado no meio). É uma LISTA: um pedido nunca toma o lugar de outro
@@ -152,7 +152,7 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado, vag
   }, [folha, celular, fecharFolha]);
   useEffect(() => { if (!celular && folha) fecharFolha(); }, [celular, folha, fecharFolha]); // a janela alargou: a folha não existe no Mac
 
-  // ---- mandar, com 10 s para desfazer ----
+  // ---- mandar, com 5 s para desfazer ----
   const emEnvio = useRef(new Set()); // ids saindo agora: o mesmo pedido nunca sai duas vezes ao mesmo tempo (a nuvem ainda confere o id)
   const mandados = useRef(new Set()); // pedidos que saíram desta tela: para avisar quando o Jota receber
   const desfeitos = useRef(new Set()); // pedidos desfeitos na contagem: não saem nem que o "Desfazer" chegue no último instante
@@ -207,7 +207,7 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado, vag
     return () => clearTimeout(t);
   }, [envio, enviar]);
 
-  // fechou ou escondeu a página no meio dos 10 s: manda na hora, para não perder
+  // fechou ou escondeu a página no meio dos 5 s: manda na hora, para não perder
   useEffect(() => {
     const f = () => { if (document.visibilityState === "hidden" && envio) enviar(envio.pedido); };
     document.addEventListener("visibilitychange", f);
@@ -430,7 +430,7 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado, vag
       ) : (
         <button className="botao ouro grande" onClick={mandar}>{Icone.enviar}Mandar ao Jota</button>
       )}
-      <p className="fraco pequeno">Depois de mandar, você tem 10 s para desfazer. Se sair do app antes disso, o pedido vai na hora. Chega na conversa do Jota com os links dos cards, nesta ordem.{acordado === false ? " O Mac parece dormindo: o pedido espera e chega quando ele acordar." : ""}</p>
+      <p className="fraco pequeno">Depois de mandar, você tem 5 s para desfazer. Se sair do app antes disso, o pedido vai na hora. Chega na conversa do Jota com os links dos cards, nesta ordem.{acordado === false ? " O Mac parece dormindo: o pedido espera e chega quando ele acordar." : ""}</p>
       <p className="fraco pequeno rodape-pedido">
         {d.filaOk === false ? "Sem contato com a nuvem" : acordado === null ? "Conferindo o Mac…" : acordado ? "Mac acordado" : mac?.visto ? `Mac sem sinal desde ${horaCurta(mac.visto)}` : "Mac ainda não deu sinal"}
         {textoUltimo && <> · {textoUltimo}</>}
