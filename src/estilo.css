@@ -909,3 +909,11 @@ html.escuro { --fundo-conversa: var(--bg); }
 .jt > .jt-conversa:not(.curta) .jt-ele { background: var(--surface); }
 .jt > .jt-conversa:not(.curta) .jt-escrever { margin: 0 8px 8px; background: var(--surface); }
 .jt > .jt-conversa:not(.curta) .jt-fio { padding-left: 10px; padding-right: 10px; }
+/* Joel, 05/12/2026: "Ver o que está escrito" faz parte do card. Continua sendo um botão à parte (botão dentro de
+   botão não pode), mas fica desenhado dentro do cartão, embaixo à esquerda, na linha do prazo. */
+li:has(> .dm-card + .ler) { position: relative; }
+.dm .dm-card:has(+ .ler), .dm.cel .dm-card:has(+ .ler) { padding-bottom: 46px; }
+.dm.cel .dm-card:has(+ .ler) { padding-bottom: 50px; }
+.dm-card:has(+ .ler) .dm-pe { position: absolute; right: 14px; bottom: 12px; width: auto; margin: 0; justify-content: flex-end; max-width: calc(100% - 200px); }
+.dm-card + .ler { position: absolute; left: 6px; bottom: 7px; margin: 0; z-index: 1; }
+.dm.cel .dm-card + .ler { bottom: 3px; }
