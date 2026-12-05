@@ -900,3 +900,12 @@ html.escuro .barra button.ativa { background: var(--oliva); color: var(--oliva-t
 .jt-lista { min-height: 72px; }
 .jt-conversa:not(.curta) { min-height: 200px; }
 .jt > .jt-conversa .jt-escrever { position: sticky; bottom: 10px; z-index: 1; }
+/* Joel, 05/12/2026: o limite entre "o que ele está fazendo" e a conversa sumia. A conversa ganha um fundo um tiquinho
+   mais escuro (cantos arredondados, como um cartão dentro da coluna); os balões do Jota e a caixa de escrever ficam
+   claros por cima dele. No escuro, "mais escuro" é o fundo da página. */
+:root { --fundo-conversa: #E6DECB; }
+html.escuro { --fundo-conversa: var(--bg); }
+.jt > .jt-conversa:not(.curta) { margin: 6px 8px 8px; border-radius: 18px; background: var(--fundo-conversa); }
+.jt > .jt-conversa:not(.curta) .jt-ele { background: var(--surface); }
+.jt > .jt-conversa:not(.curta) .jt-escrever { margin: 0 8px 8px; background: var(--surface); }
+.jt > .jt-conversa:not(.curta) .jt-fio { padding-left: 10px; padding-right: 10px; }
