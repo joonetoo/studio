@@ -74,7 +74,7 @@ const Capa = ({ src, classe = "" }) => (src
 // o filtro por agência fica guardado neste aparelho até o Joel tirar (pedido dele, 04/12/2026)
 const CHAVE_FILTRO = "studio-revisao-agencia";
 const filtroGuardado = () => { try { const f = localStorage.getItem(CHAVE_FILTRO); return AGENCIAS[f] ? f : ""; } catch { return ""; } };
-const DE_QUEM = { wide: " da WIDE", wad: " da WAD", fabio: " do Fábio" };
+const DE_QUEM = { wide: " da WIDE", wad: " da WAD", fabio: " do Fábio", avulso: " dos avulsos" };
 
 const Bolinha = ({ ag }) => (ag ? <span className={`bolinha pequena ag-${ag}`} aria-hidden="true">{SIGLAS[ag] ?? ""}</span> : null);
 
@@ -368,7 +368,7 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
         <div className="rv-esq">{escolha}{vista === "agora" ? agora : todos}</div>
         <aside className="rv-dir">{aprovadosBloco}
           {vista === "agora" && porAgencia.length > 1 && (
-            <div className="rv-tijolos">{porAgencia.map((x) => <div key={x.ag} className={`rv-tijolo fundo-${x.ag}`}><b>{x.n}</b><span>{DE_QUEM[x.ag].trim()} para revisar</span></div>)}</div>
+            <div className="rv-tijolos">{porAgencia.map((x) => <div key={x.ag} className={`rv-tijolo fundo-${x.ag}`}><b>{x.n}</b><span>{(DE_QUEM[x.ag] ?? ` de ${AGENCIAS[x.ag]?.nome ?? x.ag}`).trim()} para revisar</span></div>)}</div>
           )}</aside>
       </div>
     </div>
