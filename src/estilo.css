@@ -1033,3 +1033,8 @@ html.escuro { --av: #BBADE3; }
 .chave:disabled { cursor: default; }
 .chave.ocupada { opacity: .6; }
 .chave:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Studio de revisão (Joel, 05/12/2026): o nome do vídeo aparece inteiro, quebrando linha, nunca cortado com "…". */
+.rv-nome b, .cel .rv-nome b { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.25; }
+.rv-titulo { align-items: flex-start; }
+.rv-titulo > :first-child:not(b) { margin-top: 1px; flex: 0 0 auto; }
