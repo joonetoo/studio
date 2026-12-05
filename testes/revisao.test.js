@@ -121,6 +121,17 @@ describe("Lançar no Ritmo ao aprovar: o texto segue o padrão do Joel", () => {
     expect(proposta(v({ aprovado: ap, titulo: "✅ WAD · Dr. Pedro (alteracao)" })).semAuto).toMatch(/alteração/);
     expect(proposta(v({ aprovado: ap, titulo: "", video: "10 · x" })).semAuto).toMatch(/agência/);
   });
+  it("05/12/2026: 'alterações' (plural) não lança sozinho; o vídeo depois do cliente vira o nome, não o parêntese", () => {
+    const joao = (n) => v({ aprovado: ap, criado: "2026-11-27T22:18:06.690Z", titulo: `✅ WAD · João Cunha · Vídeo ${n} (alterações do Blight)`, video: "João Cunha · 319 5 sinais de mastopexia com silicone" });
+    expect(proposta(joao("08"))).toMatchObject({ headline: "Vídeo 08", subcliente: "João Cunha", criado: "2026-11-27T22:18:06.690Z" });
+    expect(proposta(joao("16")).semAuto).toMatch(/alteração/);
+    for (const t of ["alterações", "alteracoes", "Alteração 2", "versão 2", "v2"]) expect(proposta(v({ aprovado: ap, titulo: `✅ WAD · X (${t})` })).semAuto, t).toMatch(/alteração/);
+    const rodrigo = proposta(v({ aprovado: ap, criado: "2026-12-03T14:21:35.177Z", titulo: "⏸️ WAD · Rodrigo Prata Rocha · Vídeo telão (aprovado, aguardando QR)", video: "338 · vídeo telão (WAD)" }));
+    expect(rodrigo).toMatchObject({ headline: "Vídeo telão", subcliente: "Rodrigo Prata Rocha", semAuto: null }); // quem barra este é o Ritmo (já lançado à mão)
+    // os de antes continuam iguais
+    expect(proposta(v({ aprovado: ap, titulo: "✅ WAD · Isabella Vaz (vídeo 9 · ajustes)", video: "365 · Dicas (WAD)" })).headline).toBe("Vídeo 09");
+    expect(proposta(v({ aprovado: ap, titulo: "✅ WIDE · OM Medical Spa (jan S04 · ajustes)", video: "358 · jan S04 (x)" })).semAuto).toBeNull();
+  });
   it("só lança sozinho o que foi aprovado depois de ligado, e nunca o que já está no livro do Ritmo", () => {
     const lista = { videos: [v({ slug: "antes", aprovado: "2026-12-04T10:00:00Z" }), v({ slug: "novo", aprovado: "2026-12-05T10:00:00Z" }), v({ slug: "ja", aprovado: "2026-12-05T11:00:00Z" }), v({ slug: "sem" }), v({ slug: "alt", aprovado: "2026-12-05T12:00:00Z", titulo: "✅ FÁBIO · X (alteração 2)" }), v({ slug: "aj", aprovado: "2026-12-05T13:00:00Z", titulo: "✅ WIDE · X (jan S03 · ajustes)" })] };
     expect(aLancar(lista, { ja: { quando: "x" } }, "2026-12-04T18:30:00Z").map((p) => p.chave)).toEqual(["novo", "aj"]);

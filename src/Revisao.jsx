@@ -123,7 +123,8 @@ function Aprovado({ v, lancamento }) {
     texto = "Esperando o Ritmo abrir para conferir o lançamento…";
   } else if (recusa) {
     texto = `Não lancei: ${recusa}.`;
-    botao = <button className="botao" disabled={ocupado} onClick={lancar}>Tentar de novo</button>;
+    // já lançado à mão (o Ritmo achou): o botão é para quem tem certeza de que é outro vídeo
+    botao = <button className="botao" disabled={ocupado} onClick={lancar}>{/à mão/.test(recusa) ? "Lançar mesmo assim" : "Tentar de novo"}</button>;
   } else if (prop.semAuto) {
     texto = `${prop.semAuto[0].toUpperCase()}${prop.semAuto.slice(1)}.`;
     botao = prop.cliente ? <button className="botao" disabled={ocupado} onClick={lancar}>Lançar mesmo assim</button> : null;
