@@ -201,6 +201,24 @@ function Casca() {
   const [vagaPedido, setVagaPedido] = useState(null);
   const [comPedido, setComPedido] = useState(false);
   const [ritmoCarregou, setRitmoCarregou] = useState(false);
+  // A coluna do Jota começa na mesma altura das janelas da aba (em Demandas, a linha "Toque nos cards…" fica acima delas
+  // e deixava o Jota mais alto que as janelas). Mede o topo da primeira janela e desce a coluna até lá.
+  const palcoRef = useRef(null);
+  useEffect(() => {
+    const palco = palcoRef.current;
+    if (!palco || celular) return;
+    const medir = () => {
+      const alvo = palco.querySelector(".aba:not([hidden]) .colunas, .aba:not([hidden]) .rv-mesa");
+      const desce = alvo ? Math.max(0, Math.round(alvo.getBoundingClientRect().top - palco.getBoundingClientRect().top - 4)) : 0;
+      palco.style.setProperty("--jt-desce", desce + "px");
+    };
+    medir();
+    const obs = new ResizeObserver(medir);
+    palco.querySelectorAll(":scope > .aba").forEach((a) => obs.observe(a));
+    const mut = new MutationObserver(medir);
+    mut.observe(palco, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+    return () => { obs.disconnect(); mut.disconnect(); };
+  }, [aba, celular]);
 
   // Fluidez: o Ritmo começa a carregar sozinho logo depois que a casca abre (com o aparelho já parado), para a
   // aba dele abrir na hora. É o mesmo que abrir o Ritmo: ele lê os dados dele e reenvia o que ficou guardado.
@@ -316,7 +334,7 @@ function Casca() {
           <button className="botao" onClick={() => location.reload()}>Atualizar</button></div>
       )}
       {faixaJota && <Rede><FaixaJota d={d} r={r} acordado={acordado} /></Rede>}
-      <main className={`palco${comJota ? " com-jota" : ""}`}>
+      <main ref={palcoRef} className={`palco${comJota ? " com-jota" : ""}`}>
         {comJota && <Rede><ColunaJota d={d} r={r} acordado={acordado} vagaPedido={setVagaPedido} comPedido={aba === "demandas" && comPedido} /></Rede>}
         <section className="aba" hidden={aba !== "demandas"}><Rede><Demandas d={d} celular={celular} acordado={acordado} aoAtencao={setPedidoParado} travado={travado} vaga={comJota ? vagaPedido : null} aoPedido={setComPedido} /></Rede></section>
         <section className="aba" hidden={aba !== "revisao"}><Rede><Revisao d={d} r={r} celular={celular} acordado={acordado} ativa={aba === "revisao"} aoEditor={setEditorAberto} vagaNaBarra={vagaDoEditor} lancamento={lancamento} /></Rede></section>
