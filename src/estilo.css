@@ -1,42 +1,46 @@
 /* Studio de produção: a identidade do Ritmo no app inteiro (paleta, letras, cartões e botões dele). */
+/* Studio 2.0 (04/12/2026), direção A "Cartolina": creme, tinta preta e três cores lisas, uma por agência.
+   Os nomes das variáveis são os de antes (o app inteiro lê por eles); só os valores e alguns novos mudaram. */
 :root {
-  --bg: #E8E1D0; --surface: #FBF8F1; --wash: #F3EEE2;
-  --ink: #211D18; --ink-soft: #554E40; --ink-faint: #6A6356;
-  --hair: rgba(34, 30, 25, .10); --hair-forte: rgba(34, 30, 25, .20);
-  --sage: #56663C; --sage-wash: #D3DBC2; --sage-deep: #38432A;
-  --gold: #7C5A12; --gold-wash: #EBD6A8; --gold-deep: #523C0C;
-  --lav-wash: #D8D7EA; --lav-deep: #2E3055;
-  --ouro: #C99A44; --ouro-tinta: #2B1E04; --ponto-marca: #B98A2B;
-  --oliva: #2E3925; --oliva-tinta: #F6F2E8; --oliva-suave: #C9D2B8;
-  --danger: #A6402E; --danger-texto: #8A3324; --danger-wash: rgba(166, 64, 46, .12);
-  --pilula: rgba(34, 30, 25, .07);
-  --sombra: 0 10px 24px -16px rgba(34, 30, 25, .20); --sombra-xs: 0 1px 2px rgba(34, 30, 25, .10);
+  --bg: #EDE4CF; --surface: #FAF5E8; --wash: #F2EAD7;
+  --ink: #18150F; --ink-soft: #575041; --ink-faint: #7A7260;
+  --hair: rgba(24, 21, 15, .10); --hair-forte: rgba(24, 21, 15, .22);
+  --sage: #2F7D5B; --sage-wash: #CDE6D2; --sage-deep: #1F5A40;
+  --gold: #7A5200; --gold-wash: #F9E6A6; --gold-deep: #4A3300;
+  --lav-wash: #CFDDF6; --lav-deep: #1D3A6E;
+  --ouro: #F6CC4A; --ouro-tinta: #18150F; --ponto-marca: #F08A5D;
+  --oliva: #18150F; --oliva-tinta: #FAF5E8; --oliva-suave: #B9B19C;
+  --danger: #C7361F; --danger-texto: #A32A17; --danger-wash: rgba(199, 54, 31, .13);
+  --pilula: rgba(24, 21, 15, .07);
+  --sombra: none; --sombra-xs: 0 1px 2px rgba(24, 21, 15, .10);
   --foco: #1F5FBF;
-  --r-card: 18px; --r-btn: 10px; --h-btn: 34px;
-  --ease: cubic-bezier(.22, .9, .32, 1);
+  --wi: #9CB9EC; --fa: #F6CC4A; --wa: #F08A5D; /* WIDE, Fábio, WAD: a mesma cor em todo lugar */
+  --r-card: 26px; --r-btn: 999px; --h-btn: 36px;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  --titulo: "Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif;
 }
-html.escuro {
-  --bg: #171B14; --surface: #22281D; --wash: #1D2219;
-  --ink: #ECE6D6; --ink-soft: #C2BBA8; --ink-faint: #A39C89;
-  --hair: rgba(236, 230, 214, .10); --hair-forte: rgba(236, 230, 214, .20);
-  --sage: #A4BD82; --sage-wash: #243022; --sage-deep: #C6D8AA;
-  --gold: #D9AE55; --gold-wash: #35301F; --gold-deep: #E9C97F;
-  --lav-wash: #262740; --lav-deep: #CBCCF2;
-  --ouro: #D9AE55; --ponto-marca: #D9AE55;
-  --danger: #E8907E; --danger-texto: #F0A898; --danger-wash: rgba(232, 144, 126, .14);
-  /* no escuro, o oliva dos destaques (aba ativa, chip ativo, bandeja, contagem) vira o verde claro do Ritmo, senão some no fundo */
-  --oliva: #A4BD82; --oliva-tinta: #171B14; --oliva-suave: #2B3620;
-  --pilula: rgba(236, 230, 214, .08);
-  --sombra: 0 10px 24px -16px rgba(0, 0, 0, .6); --sombra-xs: 0 1px 2px rgba(0, 0, 0, .35);
+/* a versão noite: o tema escuro do app, e também a barra do editor e a tela do vídeo no celular (sempre escuras) */
+html.escuro, .topo.compacto, .tv {
+  --bg: #16130E; --surface: #221E17; --wash: #2C271F;
+  --ink: #F6F0E1; --ink-soft: #C2BAA6; --ink-faint: #958D7A;
+  --hair: rgba(246, 240, 225, .10); --hair-forte: rgba(246, 240, 225, .22);
+  --sage: #7FCB9F; --sage-wash: #21382B; --sage-deep: #A9E0BF;
+  --gold: #F6CC4A; --gold-wash: #453914; --gold-deep: #F9DD85;
+  --lav-wash: #263652; --lav-deep: #BCD0F5;
+  --ouro: #F6CC4A; --ponto-marca: #F08A5D;
+  --danger: #F08A5D; --danger-texto: #F6A486; --danger-wash: rgba(240, 138, 93, .16);
+  --oliva: #F6CC4A; --oliva-tinta: #18150F; --oliva-suave: #5A4A10;
+  --pilula: rgba(246, 240, 225, .08);
+  --sombra-xs: 0 1px 2px rgba(0, 0, 0, .35);
   --foco: #8FB4F5;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); overscroll-behavior: none; } /* puxar a tela para baixo não recarrega o app */
-body { font-family: "Manrope", system-ui, sans-serif; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; overflow: hidden; }
-::selection { background: #F3E1B8; color: #22281D; }
-html.escuro ::selection { background: #E9C97F; color: #171B14; }
+body { font-family: "Instrument Sans", system-ui, sans-serif; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; overflow: hidden; }
+::selection { background: #F6CC4A; color: #18150F; }
+html.escuro ::selection { background: #F6CC4A; color: #18150F; }
 [hidden] { display: none !important; }
 button, textarea, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -560,5 +564,277 @@ html.escuro .cel { --sombra: 0 1px 2px rgba(0, 0, 0, .35); }
 .jt-conversa .jt-fio { flex: 0 0 auto; height: clamp(200px, 30vh, 280px); }
 .jt-conversa .jt-sec { padding-top: 10px; }
 
-/* O Jota começa na mesma altura das janelas da aba (a casca mede e põe em --jt-desce) */
-.palco.com-jota > .jt { margin-top: var(--jt-desce, 0px); height: calc(100% - 14px - var(--jt-desce, 0px)); }
+
+
+/* ================================================================ STUDIO 2.0 (04/12/2026) · direção A "Cartolina"
+   Cor lisa, sem degradê nem sombra; tudo em pílula; cartões grandes e arredondados; uma barra de andamento só.
+   Este bloco vem por último de propósito: ele ajusta os pedaços de cima sem mexer em como eles funcionam. */
+.wm { font-family: var(--titulo); font-weight: 800; letter-spacing: -.035em; }
+h1, h2, .titulo-aba { font-family: var(--titulo); letter-spacing: -.02em; }
+svg.ic { flex: 0 0 auto; display: block; }
+.cartao { border: 0; box-shadow: none; }
+textarea, .codigo, .tv-falta { border-radius: 16px !important; }
+
+/* botões: pílula. Preto = a ação principal da tela · amarelo = falar com o Jota · cinza = segunda opção */
+.botao { border: 0; background: var(--pilula); padding: 0 16px; font-size: 13.5px; font-weight: 600; transition: background .2s var(--ease), transform .15s var(--ease), filter .2s var(--ease); }
+.botao:hover:not(:disabled) { background: var(--pilula); filter: brightness(.94); }
+.botao:active:not(:disabled) { transform: scale(.96); }
+.botao.ouro { background: var(--ouro); color: var(--ouro-tinta); font-weight: 700; }
+.botao.ouro:hover:not(:disabled) { background: var(--ouro); filter: brightness(1.05); }
+.botao.tinta { background: var(--oliva); color: var(--oliva-tinta); font-weight: 700; }
+.botao.tinta:hover:not(:disabled) { background: var(--oliva); filter: brightness(1.12); }
+.botao.grande { height: 48px; padding: 0 22px; border-radius: 999px; font-size: 15px; }
+.botao.liso, .botao.leve { background: transparent; }
+.botao.so-icone { padding: 0; border-radius: 50%; }
+.botao.pequeno { min-height: 30px; padding: 0 12px; border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--hair-forte); }
+.faixa .botao, .contagem .botao { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+.cel { --r-card: 24px; --r-btn: 999px; --h-btn: 44px; --sombra: none; }
+html.escuro .cel { --sombra: none; }
+.tv-ctrl .botao, .tv .dupla .botao, .botao.redondo { border-radius: 999px; }
+.botao.redondo.ativa { background: var(--oliva); color: var(--oliva-tinta); }
+
+/* etiquetas, contagens, agências */
+.etiqueta { height: 24px; padding: 0 10px; font-weight: 600; }
+.tom-nota { color: var(--ink); } html.escuro .tom-nota, .tv .tom-nota, .topo.compacto .tom-nota { color: var(--gold-deep); }
+.tom-alt { color: var(--ink); } html.escuro .tom-alt, .tv .tom-alt, .topo.compacto .tom-alt { color: var(--lav-deep); }
+.conta { min-width: 21px; height: 21px; padding: 0 6px; border-radius: 999px; background: var(--ouro); color: var(--ouro-tinta); font-weight: 700; }
+.conta.apagada { background: var(--pilula); color: var(--ink-soft); }
+.ag-wide, .fundo-wide { background: var(--wi); color: #18150F; }
+.ag-fabio, .fundo-fabio { background: var(--fa); color: #18150F; }
+.ag-wad, .fundo-wad { background: var(--wa); color: #18150F; }
+.bolinha { font-weight: 700; letter-spacing: .02em; }
+.ordem { width: 24px; height: 24px; background: var(--oliva); color: var(--oliva-tinta); font-weight: 700; }
+.pilula { gap: 3px; padding: 4px; border-radius: 999px; }
+.pilula button { border-radius: 999px; }
+.pilula.so-icones button { gap: 5px; padding: 0 10px; }
+.aviso-erro, .faixa { border-radius: 18px; }
+.faixa.erro { border: 0; }
+.aviso-erro { border: 0; }
+
+/* A BARRA DE ANDAMENTO, uma só no app: listrada na diagonal, com a porcentagem ao lado do nome.
+   amarela = render normal e padrão · azul = pista rápida · "tinta" = contagem */
+.rv-barra { height: 12px; border-radius: 999px; }
+.rv-barra > span { --c: var(--ouro); border-radius: 999px; background: repeating-linear-gradient(-45deg, var(--c) 0 7px, color-mix(in srgb, var(--c) 62%, var(--surface)) 7px 14px); background-size: 19.8px 100%; }
+.rv-barra.rapida > span { --c: var(--wi); background: repeating-linear-gradient(-45deg, var(--c) 0 7px, color-mix(in srgb, var(--c) 62%, var(--surface)) 7px 14px); background-size: 19.8px 100%; }
+.rv-barra.tinta > span { --c: var(--oliva-tinta); transition: width 1s linear; }
+@keyframes listras { to { background-position: 19.8px 0; } }
+.rv-rd-pct { color: inherit; font-family: var(--titulo); }
+.jt-renders .rv-barra { height: 9px; }
+
+/* ---------- Mac: a lateral única (logo, abas e Jota) ---------- */
+.corpo { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.corpo > .palco { flex: 1 1 auto; min-width: 0; }
+.corpo.com-lateral { display: grid; grid-template-columns: clamp(296px, 23vw, 336px) minmax(0, 1fr); gap: 20px; padding: 18px 0 0 20px; }
+.corpo.com-lateral.fina { grid-template-columns: 56px minmax(0, 1fr); gap: 14px; padding: 14px 0 0 14px; }
+.lat { display: flex; flex-direction: column; gap: 12px; min-height: 0; padding-bottom: 18px; }
+.lat-marca { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 0 4px; }
+.lat-titulo { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.lat-data { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav { flex: 0 0 auto; display: flex; flex-direction: column; gap: 3px; }
+.nav button { position: relative; display: flex; align-items: center; gap: 11px; height: 40px; padding: 0 10px 0 14px; border: 0; border-radius: 999px; background: none; font-size: 14px; font-weight: 600; color: var(--ink-soft); text-align: left; transition: background .25s var(--ease), color .25s var(--ease); }
+.nav button:hover { background: var(--pilula); color: var(--ink); }
+.nav button.ativa { background: var(--oliva); color: var(--oliva-tinta); }
+.nav-ic { display: inline-flex; }
+.nav-nome { flex: 1 1 auto; }
+.nav .alerta { margin-right: 5px; box-shadow: none; }
+.fina .lat { align-items: center; padding-bottom: 14px; }
+.fina .lat-marca { padding: 0; }
+.fina .nav { gap: 6px; }
+.fina .nav button { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+.fina .nav .conta, .fina .nav .alerta { position: absolute; top: -3px; right: -5px; min-width: 18px; height: 18px; font-size: 10px; }
+.fina .nav .alerta { width: 11px; min-width: 0; height: 11px; top: 0; right: 0; }
+.com-lateral .rv, .com-lateral .dm { max-width: none; padding: 0 20px 28px 0; }
+.com-lateral.fina .quadro-ritmo { border-radius: var(--r-card) 0 0 0; }
+.titulo-aba { font-size: 32px; font-weight: 700; letter-spacing: -.035em; line-height: 1; }
+
+/* ---------- o Jota ---------- */
+/* a coluna dele é um cartão de tinta preta no tema claro: as cores de dentro são as da versão noite */
+.jt, .jt-faixa, .jt-folha {
+  --surface: #18150F; --wash: #2A2620; --ink: #FAF5E8; --ink-soft: #C2BAA6; --ink-faint: #958D7A;
+  --hair: rgba(250, 245, 232, .12); --hair-forte: rgba(250, 245, 232, .24); --pilula: rgba(250, 245, 232, .09);
+  --sage: #7FCB9F; --sage-wash: #21382B; --sage-deep: #A9E0BF; --gold: #F6CC4A; --gold-wash: #453914; --gold-deep: #F9DD85;
+  --lav-wash: #263652; --lav-deep: #BCD0F5; --danger: #F08A5D; --danger-texto: #F6A486; --danger-wash: rgba(240, 138, 93, .16);
+  --oliva: #F6CC4A; --oliva-tinta: #18150F; --oliva-suave: #5A4A10; --foco: #8FB4F5;
+  color: var(--ink);
+}
+html.escuro .jt, html.escuro .jt-faixa, html.escuro .jt-folha { --surface: #221E17; --wash: #2C271F; }
+.jt { flex: 1 1 auto; height: auto; border-radius: var(--r-card); background: var(--surface); }
+.jt > .jt-cab, .jt-cab { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 10px 6px; }
+.jt-palco { position: relative; flex: 0 0 auto; aspect-ratio: 3.2; max-height: 130px; border-radius: 18px; background: #F6CC4A; overflow: hidden; transition: filter .4s var(--ease); }
+.jt-palco.fora { filter: saturate(.25) brightness(.72); }
+.jt-palco.nao-sei { filter: saturate(.6); }
+.jt-cena { position: absolute; inset: 0; width: 100%; height: 100%; }
+.jt-quem { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; padding: 0 6px; }
+.jt-quem h2, .jt > .jt-cab h2 { font-size: 21px; font-weight: 700; }
+.jt-estado { font-weight: 600; text-align: right; }
+.jt-estado .ponto { flex: 0 0 auto; }
+.jt > .jt-nums, .jt-nums { padding: 0 10px 8px; }
+.jt-nums span, .jt > .jt-nums span { border-radius: 16px; background: var(--wash); padding: 7px 10px; }
+.jt-nums b { font-family: var(--titulo); }
+.jt > .jt-renders, .jt-renders { margin: 0 10px 8px; border-radius: 16px; }
+.jt-sec { padding: 8px 16px 4px; }
+.jt-sec h3 { font-weight: 600; letter-spacing: .04em; }
+.jt-lista, .jt-conversa, .jt-vaga { border-top: 0; }
+.jt-conversa, .jt-janela .jt-fio { background: none; }
+.jt-grupo h4 { font-weight: 600; letter-spacing: .04em; }
+.jt-em { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--wash); font-size: 13px; }
+.jt-em.agora { background: #F6CC4A; color: #18150F; }
+.jt-etq { border-radius: 999px; font-weight: 600; }
+.jt-ele { border: 0; border-radius: 16px; background: var(--wash); }
+.jt-eu { border-radius: 16px; background: #F6CC4A; color: #18150F; }
+.jt-eu small { color: rgba(24, 21, 15, .65); }
+.jt-eu .jt-txt code, .jt-eu .jt-txt pre { background: rgba(24, 21, 15, .12); }
+.jt-ev { border-radius: 999px; }
+.jt-escrever { align-items: center; gap: 4px; margin: 0 10px 10px; padding: 5px 5px 5px 6px; border-top: 0; border-radius: 26px; background: var(--wash); }
+.jt-escrever:focus-within { outline: 2px solid var(--foco); outline-offset: 1px; }
+.jt-escrever textarea { min-height: 36px; padding: 8px 10px; border: 0; background: transparent; }
+.jt-escrever textarea:focus { outline: 0; }
+.jt-escrever.grande { margin: 0; padding: 12px 16px 16px; gap: 10px; border-radius: 0; background: none; }
+.jt-escrever.grande:focus-within { outline: 0; }
+.jt-escrever.grande textarea { padding: 10px 12px; background: var(--wash); }
+.jt-escrever.grande textarea:focus { outline: 2px solid var(--foco); outline-offset: 1px; }
+.jt-janela { left: 20px; top: 20px; bottom: 20px; border: 0; border-radius: 28px; box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .7); }
+.jt-janela-cab { border-bottom: 0; }
+.jt-janela-cab .jt-quem { flex-direction: column; align-items: flex-start; gap: 2px; padding: 0; }
+.jt-janela-cab .jt-estado { text-align: left; }
+/* o pedido que nasce em Demandas, dentro da coluna: o cartão amarelo (amarelo = falar com o Jota) */
+.jt-vaga { padding: 0 10px 6px; }
+.jt-vaga .pedido-no-jota { padding: 14px; border-radius: 20px; background: #F6CC4A; color: #18150F;
+  --ink: #18150F; --ink-soft: #4A3D12; --ink-faint: #6B5A1F; --hair: rgba(24, 21, 15, .14); --hair-forte: rgba(24, 21, 15, .28); --pilula: rgba(24, 21, 15, .10);
+  --wash: rgba(255, 255, 255, .5); --ouro: #18150F; --ouro-tinta: #F6CC4A; --oliva: #18150F; --oliva-tinta: #F6CC4A; --danger-texto: #8A1F0F; --danger: #8A1F0F; --foco: #1F5FBF; }
+.pedido textarea { border: 0; }
+.jt-vaga .pedido textarea::placeholder { color: var(--ink-faint); }
+.rodape-pedido { border-top-color: var(--hair); }
+.contagem { flex-wrap: wrap; border-radius: 20px; padding: 10px 10px 12px 14px; }
+.contagem .rv-barra { flex: 1 0 100%; height: 9px; background: color-mix(in srgb, var(--oliva-tinta) 22%, transparent); }
+/* só o rostinho (trilho fino do Ritmo, barra do editor) */
+.jt.jt-mini { flex: 0 0 auto; margin-top: auto; background: none; border-radius: 0; overflow: visible; }
+.topo.compacto .jt.jt-mini { margin: 0; }
+.jt-mini-botao { position: relative; display: block; padding: 0; border: 0; border-radius: 50%; background: none; }
+.topo.compacto .jt-mini-botao svg { width: 34px; height: 34px; }
+.jt-mini-ponto { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink-faint); box-shadow: 0 0 0 3px var(--bg); }
+.jt-mini-ponto.trabalhando { background: var(--sage); } .jt-mini-ponto.esperando { background: #F6CC4A; } .jt-mini-ponto.fora { background: var(--danger); }
+.jt-av.fora { filter: saturate(.25) brightness(.8); }
+/* o Jota se mexe conforme o que está fazendo de verdade */
+@media (prefers-reduced-motion: no-preference) {
+  .jt-cabeca { animation: jt-bob 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center bottom; }
+  .jt-olho { animation: jt-pisca 4.2s infinite; transform-box: fill-box; transform-origin: center; }
+  .jt-cena.editando .jt-mao { animation: jt-tecla .42s ease-in-out infinite alternate; }
+  .jt-cena.editando .jt-clipes { animation: jt-corre 3.2s linear infinite; }
+  .jt-aceno { animation: jt-aceno 1s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: left bottom; }
+  .jt-render { animation: jt-rend 2.8s ease-in-out infinite alternate; }
+  .jt-cena.fora .jt-cabeca { animation-duration: 5s; }
+}
+@keyframes jt-bob { 50% { transform: translateY(2.5px) rotate(1.2deg); } }
+@keyframes jt-pisca { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+@keyframes jt-tecla { to { transform: translateY(2.5px); } }
+@keyframes jt-corre { from { transform: translateX(6px); } to { transform: translateX(-10px); } }
+@keyframes jt-aceno { to { transform: rotate(14deg); } }
+@keyframes jt-rend { from { width: 20px; } to { width: 92px; } }
+
+/* ---------- Demandas: cada quadro com a cor da agência e as listas em pílulas ---------- */
+.dm.com-jota .topo-dm { align-items: center; gap: 14px; margin-top: 0; padding-top: 0; border-top: 0; }
+.coluna { gap: 0; padding: 0; border: 0; box-shadow: none; overflow: hidden; }
+.dm.cel .coluna { padding: 0; }
+.coluna-topo { display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 12px; color: #18150F; }
+.quadro-wide .coluna-topo { background: var(--wi); } .quadro-fabio .coluna-topo { background: var(--fa); } .quadro-wad .coluna-topo { background: var(--wa); }
+.coluna-cabeca { gap: 10px; margin: 0; padding: 0; border: 0; font-size: 21px; font-weight: 700; }
+.coluna-cabeca .bolinha { width: 34px; height: 34px; background: #18150F; color: #FAF5E8; font-size: 11.5px; }
+.coluna-cabeca .fonte { color: inherit; opacity: .75; font-family: "Instrument Sans", sans-serif; letter-spacing: 0; }
+.coluna-cabeca .abrir, .dm.cel .coluna-cabeca .abrir { min-height: 30px; padding: 0 11px; border-radius: 999px; background: rgba(24, 21, 15, .10); color: inherit; text-decoration: none; font-family: "Instrument Sans", sans-serif; letter-spacing: 0; }
+.secoes { align-self: flex-start; max-width: 100%; display: flex; gap: 3px; padding: 4px; border-radius: 999px; background: rgba(24, 21, 15, .09); overflow-x: auto; scrollbar-width: none; }
+.secoes::-webkit-scrollbar { display: none; }
+.secoes button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border: 0; border-radius: 999px; background: none; font-size: 12px; font-weight: 600; color: #18150F; opacity: .62; white-space: nowrap; transition: background .25s var(--ease), color .25s var(--ease), opacity .25s var(--ease); }
+.secoes button.tem { opacity: 1; }
+.secoes button.ativa { background: #18150F; color: #FAF5E8; opacity: 1; }
+.secoes .quanto { font-weight: 700; }
+.dm.cel .secoes button { height: 36px; padding: 0 14px; font-size: 13px; }
+.coluna .lista { gap: 8px; padding: 10px; }
+.coluna > .vazio { padding: 16px 18px; }
+.coluna .dm-card, .dm.cel .dm-card { border: 0; border-radius: 18px; }
+.dm-card:hover { filter: brightness(.975); }
+.dm-card.escolhido { outline: 2px solid var(--oliva); outline-offset: -2px; background: var(--surface); }
+.dm-cli { font-size: 14.5px; }
+.prazo { display: inline-flex; align-items: center; gap: 4px; }
+.ler { margin: 2px 0 2px 6px; border-radius: 999px; }
+.lado { border-radius: var(--r-card); }
+.bandeja { border-radius: 999px; padding: 7px 7px 7px 20px; }
+.bandeja .botao.ouro { background: var(--oliva-tinta); color: var(--oliva); }
+.leitura { border: 0; border-radius: 28px; }
+.lt-anexos li, .ev-fala { border: 0; border-radius: 16px; }
+
+/* ---------- Studio de revisão: cartões com capa em duas colunas ---------- */
+.rv-mesa, .palco .rv-mesa { grid-template-columns: minmax(0, 1fr) clamp(288px, 24vw, 340px); gap: 16px; }
+@media (max-width: 1040px) { .rv-mesa, .palco .rv-mesa { grid-template-columns: minmax(0, 1fr); } }
+.rv-secao h2 { gap: 10px; padding: 0 2px 12px; font-size: 30px; font-weight: 700; letter-spacing: -.035em; line-height: 1.1; }
+.rv-secao h2 .conta { min-width: 26px; height: 26px; font-size: 13px; font-family: "Instrument Sans", sans-serif; letter-spacing: 0; }
+.rv-ordem { font-family: "Instrument Sans", sans-serif; letter-spacing: 0; }
+.rv-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.rv-cartao { display: flex; gap: 14px; padding: 12px; border-radius: var(--r-card); transition: transform .3s var(--ease); }
+.rv-cartao:hover { transform: translateY(-2px); }
+.rv-capa { border-radius: 12px; background-color: var(--wash); }
+.rv-capa.vazia { background: var(--wash); color: var(--ink-faint); }
+.rv-capa.alta { width: 74px; height: 124px; border-radius: 16px; }
+.rv-capa.grande { width: 62px; height: 104px; border-radius: 16px; }
+.rv-cartao .rv-nome { align-self: stretch; gap: 5px; padding: 2px 2px 0 0; }
+.rv-cartao .rv-titulo b { font-size: 15px; }
+.rv-sub.duas { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; font-size: 13px; line-height: 1.3; }
+.rv-cartao .rv-etqs { margin-top: 2px; }
+.rv-pe { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 6px; font-size: 12px; white-space: nowrap; }
+.rv-pe .botao { height: 32px; padding: 0 13px; font-size: 13px; }
+.rv-bloco { border-radius: var(--r-card); }
+.rv-bloco h2 { padding: 16px 18px 10px; font-size: 20px; font-weight: 700; }
+.rv-bloco h2 .conta { font-family: "Instrument Sans", sans-serif; letter-spacing: 0; }
+.rv-total { margin-left: auto; font-size: 15px; }
+.rv-linha, .rv-video { padding: 10px 18px; }
+.rv-acoes .botao { margin-top: 0; }
+.rv-tijolos { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+.rv-tijolo { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: var(--r-card); font-size: 12.5px; font-weight: 600; }
+.rv-tijolo b { font-family: var(--titulo); font-size: 34px; font-weight: 700; line-height: 1; }
+.rv-render { border-radius: 18px; }
+.rv-video-cel { border-radius: 24px; }
+/* o editor aberto: uma barra só, sempre na versão noite (o editor é escuro) */
+.topo.compacto { min-height: 56px; gap: 10px; border-bottom: 0; background: var(--bg); color: var(--ink); }
+.rv-editor { background: #16130E; }
+.be-nome b { font-weight: 700; }
+
+/* ---------- celular ---------- */
+.topo-cel { padding-bottom: 6px; }
+.barra { justify-content: center; padding: 6px 0 calc(10px + env(safe-area-inset-bottom)); border: 0; background: none; }
+.barra-pilula { display: flex; gap: 4px; padding: 6px; border-radius: 999px; background: #18150F; color: #FAF5E8; }
+html.escuro .barra-pilula { background: var(--surface); color: var(--ink); }
+.barra button { position: relative; flex: 0 0 auto; flex-direction: row; gap: 7px; height: 46px; min-width: 46px; padding: 0 13px; border-radius: 999px; font-size: 13px; font-weight: 600; color: inherit; white-space: nowrap; transition: background .3s var(--ease), color .3s var(--ease); }
+.barra button .barra-ic { width: auto; height: auto; border-radius: 0; background: none; color: inherit; opacity: .8; }
+.barra button.ativa { background: #F6CC4A; color: #18150F; font-weight: 700; }
+.barra button.ativa .barra-ic { background: none; color: inherit; opacity: 1; }
+.barra .conta, .barra .alerta { position: absolute; top: 3px; right: 3px; }
+.barra .conta { min-width: 17px; height: 17px; padding: 0 4px; font-size: 10px; background: var(--wa); color: #18150F; }
+.barra .alerta { width: 11px; height: 11px; box-shadow: none; }
+.jt-faixa { padding: 6px 14px 6px 6px; border: 0; border-radius: 999px; background: var(--surface); }
+.jt-folha { background: var(--surface); }
+.jt-folha-cab { gap: 8px; padding: 0 12px 8px; }
+.jt-folha-nome { display: flex; flex-direction: column; gap: 1px; }
+.jt-folha-nome b { font-family: var(--titulo); font-size: 19px; }
+.jt-folha-nome .jt-estado { text-align: left; }
+.jt-folha .jt-palco { flex: 0 0 auto; margin: 0 14px 10px; border-radius: 22px; }
+.jt-folha .jt-nums { padding: 0 14px 10px; }
+.jt-det { border-radius: 16px; }
+.jt-folha .jt-fio { margin: 0 14px; padding: 12px 0; border-radius: 0; background: none; }
+.jt-folha .jt-escrever { margin: 0 14px; border-radius: 26px; }
+/* a tela do vídeo no celular: sempre noite */
+.tv { background: var(--bg); color: var(--ink); }
+.tv-palco { background: #000; }
+.tv-item { border-radius: 0; }
+.tv-itens li, .tv-notas li { border-radius: 20px; }
+.entrada-cartao { border-radius: 28px; }
+/* a coluna do Jota tem menos altura que antes (o logo e as abas subiram para cima dela): a lista encolhe primeiro,
+   a conversa fica curta (o "Abrir" mostra tudo) e, em janela baixa, a coluna rola em vez de esconder a caixa de escrever */
+.jt { overflow-y: auto; scrollbar-width: none; }
+.jt::-webkit-scrollbar { display: none; }
+.jt.jt-mini { overflow: visible; }
+.jt-lista { min-height: 92px; }
+.jt-conversa .jt-fio { height: clamp(96px, 14vh, 200px); }
+/* com pedido montando em Demandas: o pedido aparece inteiro (botão de mandar sempre à vista) e o render fica só com a barra */
+.jt-vaga { flex: 0 0 auto; max-height: none; overflow: visible; }
+.jt:has(.jt-vaga:not([hidden])) .jt-renders .rv-rd-linha { display: none; }
+.jt:has(.jt-vaga:not([hidden])) .jt-lista { min-height: 0; }

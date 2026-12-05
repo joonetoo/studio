@@ -19,7 +19,7 @@ import Leitura from "./Leitura.jsx";
 //
 // Guardado só neste aparelho: a seleção e a fala sobrevivem a fechar a página antes de mandar.
 // "demandas-pendente" (um pedido só) é a chave da Demandas antiga, que mora no mesmo endereço: o que estiver lá entra na lista daqui.
-const LOCAL = { selecao: "demandas-selecao", fala: "demandas-fala", pendentes: "demandas-pendentes", pendenteAntigo: "demandas-pendente", abertas: "demandas-abertas" };
+const LOCAL = { selecao: "demandas-selecao", fala: "demandas-fala", pendentes: "demandas-pendentes", pendenteAntigo: "demandas-pendente", abertas: "demandas-abertas", secao: "demandas-secao" };
 const ler = (k, padrao) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : padrao; } catch { return padrao; } };
 const guardar = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* ok */ } };
 const DESFAZER_S = 10;
@@ -81,7 +81,8 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado, vag
   const { quadros, lendo, erroQuadros, mac, pedidos, atualizarQuadros, atualizarFila, rapidoAte } = d;
   const [selecao, setSelecao] = useState(() => ler(LOCAL.selecao, []));
   const [fala, setFala] = useState(() => ler(LOCAL.fala, ""));
-  const [abertas, setAbertas] = useState(() => ler(LOCAL.abertas, {})); // seta de cada seção (lembrada no aparelho)
+  // Studio 2.0: as seções de cada quadro viraram pílulas no topo dele, uma à vista por vez (a escolha fica no aparelho)
+  const [secaoDe, setSecaoDe] = useState(() => ler(LOCAL.secao, {}));
   const [lendoCard, setLendoCard] = useState(null); // { card, secao } do card aberto na janela de leitura
   const [filtro, setFiltro] = useState("tudo");
   // (se o Android descartou a página com a folha aberta, ela volta aberta: o histórico e a tela ficam de acordo)
@@ -114,7 +115,7 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado, vag
   }, []);
 
   useEffect(() => guardar(LOCAL.selecao, selecao), [selecao]);
-  useEffect(() => guardar(LOCAL.abertas, abertas), [abertas]);
+  useEffect(() => guardar(LOCAL.secao, secaoDe), [secaoDe]);
   useEffect(() => guardar(LOCAL.fala, fala), [fala]);
 
   const ditado = useDitado(setFala);
@@ -298,48 +299,54 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado, vag
             <span className="dm-pe">
               {c.alt && <span className="etiqueta tom-alt">alteração</span>}
               {j && <span className={`etiqueta tom-${ESTADOS_JOTA[j].tom}`}>{ESTADOS_JOTA[j].texto}</span>}
-              <span className={`prazo${pz.urgente && !c.feito ? " urgente" : ""}`}>{c.feito ? "concluído" : pz.texto}</span>
+              <span className={`prazo${pz.urgente && !c.feito ? " urgente" : ""}`}>{pz.urgente && !c.feito ? Icone.raio : Icone.prazo}{c.feito ? "concluído" : pz.texto}</span>
             </span>
           </button>
           <button className="ler" aria-haspopup="dialog" onClick={() => abrirCard(c, secao)}>{Icone.ler}Ver o que está escrito</button>
         </li>
       );
     };
-    const coluna = (col, mostrarCabeca) => (
-      <section className="coluna" key={col.ag} aria-label={col.nome}>
-        {mostrarCabeca && (
-          <h2 className="coluna-cabeca">
-            <span className={`bolinha ag-${col.ag}`} aria-hidden="true">{SIGLAS[col.ag] ?? ""}</span>
-            {col.nome}
-            <span className="fonte">{col.fonte}</span>
-            <a className="abrir" href={col.url} target="_blank" rel="noreferrer">Abrir {Icone.abrir}</a>
-          </h2>
-        )}
-        {[...(col.secoes ?? []).map((s) => ({ s, padrao: true })), ...(col.recolhidas ?? []).map((s) => ({ s, padrao: false }))].map(({ s, padrao }, i) => {
-          const k = `${col.ag}:${s.nome}`; // a seta lembrada no aparelho é pelo nome da lista
-          const aberta = abertas[k] ?? padrao;
-          const cards = s.cards ?? [];
-          return (
-            <div className="secao" key={`${k}:${i}`}>
-              <button className="secao-botao" aria-expanded={aberta} onClick={() => setAbertas((a) => ({ ...a, [k]: !aberta }))}>
-                <span className={`gira${aberta ? " aberta" : ""}`}>{Icone.seta}</span>{s.nome} <span className="quanto">{cards.length}</span>
-              </button>
-              {aberta && (cards.length ? (
-                <>
-                  <ul className="lista">{cards.slice(0, MAX_POR_SECAO).map((c) => cartao(c, s.nome))}</ul>
-                  {cards.length > MAX_POR_SECAO && <p className="vazio">E mais {cards.length - MAX_POR_SECAO} que não couberam aqui. Abra o quadro para ver todos.</p>}
-                </>
-              ) : <p className="vazio">{/altera/i.test(s.nome) ? "Nenhuma alteração pedida." : col.ag === "fabio" && /demanda/i.test(s.nome) ? "Nada novo do Fábio. Quando ele criar um card, aparece aqui." : "Nada aqui agora."}</p>)}
+    const coluna = (col, mostrarCabeca) => {
+      const todas = [...(col.secoes ?? []), ...(col.recolhidas ?? [])];
+      // sem escolha guardada: a primeira seção de sempre que tem card; as outras mostram a contagem na pílula
+      const sel = todas.find((x) => x.nome === secaoDe[col.ag]) ?? (col.secoes ?? []).find((x) => (x.cards ?? []).length) ?? todas[0];
+      const cards = sel?.cards ?? [];
+      return (
+        <section className={`coluna quadro-${col.ag}`} key={col.ag} aria-label={col.nome}>
+          <div className="coluna-topo">
+            {mostrarCabeca && (
+              <h2 className="coluna-cabeca">
+                <span className={`bolinha ag-${col.ag}`} aria-hidden="true">{SIGLAS[col.ag] ?? ""}</span>
+                {col.nome}
+                <span className="fonte">{col.fonte}</span>
+                <a className="abrir" href={col.url} target="_blank" rel="noreferrer" aria-label={`Abrir o quadro ${col.nome}`}>Abrir {Icone.abrir}</a>
+              </h2>
+            )}
+            <div className="secoes" role="tablist" aria-label={`Listas de ${col.nome}`}>
+              {todas.map((x, i) => {
+                const n = (x.cards ?? []).length;
+                return (
+                  <button key={`${x.nome}:${i}`} role="tab" aria-selected={x === sel} className={`${x === sel ? "ativa" : ""}${n ? " tem" : ""}`} onClick={() => setSecaoDe((a) => ({ ...a, [col.ag]: x.nome }))}>
+                    {x.nome}<span className="quanto">{n}</span>
+                  </button>
+                );
+              })}
             </div>
-          );
-        })}
-      </section>
-    );
+          </div>
+          {sel && (cards.length ? (
+            <>
+              <ul className="lista">{cards.slice(0, MAX_POR_SECAO).map((c) => cartao(c, sel.nome))}</ul>
+              {cards.length > MAX_POR_SECAO && <p className="vazio">E mais {cards.length - MAX_POR_SECAO} que não couberam aqui. Abra o quadro para ver todos.</p>}
+            </>
+          ) : <p className="vazio">{/altera/i.test(sel.nome) ? "Nenhuma alteração pedida." : col.ag === "fabio" && /demanda/i.test(sel.nome) ? "Nada novo do Fábio. Quando ele criar um card, aparece aqui." : "Nada aqui agora."}</p>)}
+        </section>
+      );
+    };
     const visiveis = !celular || filtro === "tudo" ? colunas : colunas.filter((c) => c.ag === filtro);
     return visiveis.map((c) => coluna(c, !celular || filtro === "tudo"));
     // `tocar` muda junto com a trava (contagem e envio), que está na lista abaixo; o pedido parado ele lê na hora
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [colunas, ordemDe, jota, abertas, celular, filtro, emContagem, mandando, abrirCard]);
+  }, [colunas, ordemDe, jota, secaoDe, celular, filtro, emContagem, mandando, abrirCard]);
 
   const ultimo = pedidos.filter((p) => !p?.conversa).at(-1); // as mensagens da conversa com o Jota não são pedido de vídeo
   const estUltimo = ultimo ? estadoDoPedido(ultimo, mac) : null;
@@ -411,6 +418,7 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado, vag
           <span>Mandando em {envio.restam} s</span>
           <button className="botao" onClick={desfazer}>Desfazer</button>
           <button className="botao" onClick={() => enviar(envio.pedido)}>Já</button>
+          <div className="rv-barra tinta" aria-hidden="true"><span style={{ width: `${(envio.restam / DESFAZER_S) * 100}%` }} /></div>
         </div>
       ) : mandando ? (
         <button className="botao ouro grande" disabled>Mandando…</button>
@@ -450,7 +458,7 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado, vag
       <div className="dm com-jota">
         {avisosDosQuadros}
         {avisos}
-        <div className="dm-linha topo-dm"><span className="suave">Toque nos cards na ordem em que quer editar: o pedido aparece na coluna do Jota.</span><span className="fraco">{lidosAs}</span>{botaoAtualizar("botao")}</div>
+        <div className="dm-linha topo-dm"><h1 className="titulo-aba">Demandas</h1><span className="suave">Toque nos cards na ordem em que quer editar: o pedido aparece na coluna do Jota.</span><span className="fraco">{lidosAs}</span>{botaoAtualizar("botao")}</div>
         <div className="colunas">{colunasProntas}</div>
         {createPortal(<div className="pedido-no-jota">{painelPedido}</div>, vaga)}
         {leitura}

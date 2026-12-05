@@ -109,6 +109,7 @@ function Entrar() {
         {aviso && etapa === "email" && <p className="aviso-erro" role="alert">{aviso}</p>}
       </div>
       <p className="fraco pequeno">Só entra uma vez em cada aparelho. Os mesmos dados do Ritmo de hoje.</p>
+      <p className="fraco pequeno">Ícones: Solar, de 480 Design (licença CC BY 4.0).</p>
     </div>
   );
 }

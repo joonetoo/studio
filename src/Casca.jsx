@@ -4,8 +4,7 @@ import Revisao from "./Revisao.jsx";
 import { IconeStudio, Marca, Icone } from "./marca.jsx";
 import { LINHA_MAC, LINHA_PEDIDOS, lerLinha, lerQuadros } from "./demandas/nuvem.js";
 import { macAcordado, pedidoTravado } from "./demandas/logica.js";
-import { saudacao, dataLonga, cartoesAbertos, juntarQuadros, prontosParaRevisar } from "./casca-logica.js";
-import { APELIDO_DO_DONO } from "./supa.js";
+import { dataLonga, cartoesAbertos, juntarQuadros, prontosParaRevisar } from "./casca-logica.js";
 import { useEspelho } from "./revisao/useEspelho.js";
 import { paraRevisar } from "./revisao/logica.js";
 import { useRitmo } from "./revisao/useRitmo.js";
@@ -170,7 +169,7 @@ function useTemaDoRitmo() {
       const escuro = t === "escuro" || (t === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
       document.documentElement.classList.toggle("escuro", escuro);
       const m = document.querySelector("meta[name=theme-color]");
-      if (m) m.content = escuro ? "#171B14" : "#E8E1D0";
+      if (m) m.content = escuro ? "#16130E" : "#EDE4CF";
     };
     const aoGuardar = (e) => { if (!e.key || e.key === "ritmo-tema") aplicar(); };
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
@@ -201,25 +200,6 @@ function Casca() {
   const [vagaPedido, setVagaPedido] = useState(null);
   const [comPedido, setComPedido] = useState(false);
   const [ritmoCarregou, setRitmoCarregou] = useState(false);
-  // A coluna do Jota começa na mesma altura das janelas da aba (em Demandas, a linha "Toque nos cards…" fica acima delas
-  // e deixava o Jota mais alto que as janelas). Mede o topo da primeira janela e desce a coluna até lá.
-  const palcoRef = useRef(null);
-  useEffect(() => {
-    const palco = palcoRef.current;
-    if (!palco || celular) return;
-    const medir = () => {
-      const alvo = palco.querySelector(".aba:not([hidden]) .colunas, .aba:not([hidden]) .rv-mesa");
-      const desce = alvo ? Math.max(0, Math.round(alvo.getBoundingClientRect().top - palco.getBoundingClientRect().top - 4)) : 0;
-      palco.style.setProperty("--jt-desce", desce + "px");
-    };
-    medir();
-    const obs = new ResizeObserver(medir);
-    palco.querySelectorAll(":scope > .aba").forEach((a) => obs.observe(a));
-    const mut = new MutationObserver(medir);
-    mut.observe(palco, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
-    return () => { obs.disconnect(); mut.disconnect(); };
-  }, [aba, celular]);
-
   // Fluidez: o Ritmo começa a carregar sozinho logo depois que a casca abre (com o aparelho já parado), para a
   // aba dele abrir na hora. É o mesmo que abrir o Ritmo: ele lê os dados dele e reenvia o que ficou guardado.
   useEffect(() => {
@@ -305,49 +285,58 @@ function Casca() {
   const faixaJota = celular && aba !== "ritmo" && !videoNoCelular;
   const sinal = <span className="sinal"><span className={`ponto ${acordado ? "verde" : "cinza"}`} aria-hidden="true" />{d.filaOk === false ? "sem contato com a nuvem" : acordado === null ? "conferindo o Mac…" : acordado ? "Jota no ar" : "Mac desligado"}</span>;
 
+  // Studio 2.0 (04/12/2026): no Mac a barra de cima saiu. Logo, as três abas e o Jota ficam numa lateral só; no Ritmo
+  // ela vira um trilho fino (o Ritmo ganha a largura) e, com um vídeo aberto, some: volta a barra única do editor.
+  const lateral = !celular && !compacta;
+  const fina = lateral && aba === "ritmo";
+  const botoesDasAbas = (comNome) => ABAS.map((a) => (
+    <button key={a.id} className={aba === a.id ? "ativa" : ""} aria-current={aba === a.id ? "page" : undefined} onClick={() => irPara(a.id)} aria-label={a.nome} title={comNome ? undefined : a.nome}>
+      <span className="nav-ic">{a.icone}</span>{comNome && <span className="nav-nome">{a.nome}</span>}{marca(a.id)}
+    </button>
+  ));
+
   return (
     <div className={`casca${celular ? " cel" : ""}`}>
-      {!celular && (
-        <header className={`topo${compacta ? " compacto" : ""}`}>
-          <div className="topo-marca"><IconeStudio />{!compacta && <Marca />}</div>
-          <nav className="pilula" aria-label="Abas do Studio">
-            {ABAS.map((a) => (
-              <button key={a.id} className={aba === a.id ? "ativa" : ""} aria-current={aba === a.id ? "page" : undefined} onClick={() => irPara(a.id)}>
-                {a.nome}{marca(a.id)}
-              </button>
-            ))}
-          </nav>
-          <div className="barra-editor" ref={setVagaDoEditor} hidden={!compacta} />
-          {!compacta && (
-            <div className="topo-oi">
-              <div className="wm oi">{saudacao()}, <em>{APELIDO_DO_DONO}</em></div>
-              <div className="suave">{dataLonga()} · {sinal}</div>
-            </div>
-          )}
+      {!celular && compacta && (
+        <header className="topo compacto">
+          <div className="topo-marca"><IconeStudio /></div>
+          <nav className="pilula so-icones" aria-label="Abas do Studio">{botoesDasAbas(false)}</nav>
+          <div className="barra-editor" ref={setVagaDoEditor} />
+          <Rede><ColunaJota modo="mini" d={d} r={r} acordado={acordado} /></Rede>
         </header>
       )}
       {celular && aba !== "ritmo" && !videoNoCelular && (
-        <header className="topo-cel"><IconeStudio /><Marca tam={23} />{sinal}</header>
+        <header className="topo-cel"><IconeStudio /><Marca tam={24} />{sinal}</header>
       )}
       {versaoNova && (
         <div className="faixa ok faixa-versao" role="status"><span>Saiu uma versão nova do Studio.</span>
           <button className="botao" onClick={() => location.reload()}>Atualizar</button></div>
       )}
       {faixaJota && <Rede><FaixaJota d={d} r={r} acordado={acordado} /></Rede>}
-      <main ref={palcoRef} className={`palco${comJota ? " com-jota" : ""}`}>
-        {comJota && <Rede><ColunaJota d={d} r={r} acordado={acordado} vagaPedido={setVagaPedido} comPedido={aba === "demandas" && comPedido} /></Rede>}
-        <section className="aba" hidden={aba !== "demandas"}><Rede><Demandas d={d} celular={celular} acordado={acordado} aoAtencao={setPedidoParado} travado={travado} vaga={comJota ? vagaPedido : null} aoPedido={setComPedido} /></Rede></section>
-        <section className="aba" hidden={aba !== "revisao"}><Rede><Revisao d={d} r={r} celular={celular} acordado={acordado} ativa={aba === "revisao"} aoEditor={setEditorAberto} vagaNaBarra={vagaDoEditor} lancamento={lancamento} /></Rede></section>
-        {aba === "ritmo" && !ritmoCarregou && <p className="suave abrindo-ritmo" role="status">Abrindo o Ritmo…</p>}
-        {ritmoAberto && <iframe ref={quadro} className="quadro-ritmo" title="Ritmo" src={RITMO_URL} hidden={aba !== "ritmo"} onLoad={() => setRitmoCarregou(true)} />}
-      </main>
+      <div className={`corpo${lateral ? " com-lateral" : ""}${fina ? " fina" : ""}`}>
+        {lateral && (
+          <aside className="lat" aria-label="Studio">
+            <div className="lat-marca"><IconeStudio tam={fina ? 44 : 38} />{!fina && <span className="lat-titulo"><Marca tam={24} /><span className="fraco lat-data">{dataLonga()} · {sinal}</span></span>}</div>
+            <nav className="nav" aria-label="Abas do Studio">{botoesDasAbas(!fina)}</nav>
+            <Rede><ColunaJota modo={fina ? "mini" : "coluna"} d={d} r={r} acordado={acordado} vagaPedido={setVagaPedido} comPedido={aba === "demandas" && comPedido} /></Rede>
+          </aside>
+        )}
+        <main className="palco">
+          <section className="aba" hidden={aba !== "demandas"}><Rede><Demandas d={d} celular={celular} acordado={acordado} aoAtencao={setPedidoParado} travado={travado} vaga={comJota ? vagaPedido : null} aoPedido={setComPedido} /></Rede></section>
+          <section className="aba" hidden={aba !== "revisao"}><Rede><Revisao d={d} r={r} celular={celular} acordado={acordado} ativa={aba === "revisao"} aoEditor={setEditorAberto} vagaNaBarra={vagaDoEditor} lancamento={lancamento} /></Rede></section>
+          {aba === "ritmo" && !ritmoCarregou && <p className="suave abrindo-ritmo" role="status">Abrindo o Ritmo…</p>}
+          {ritmoAberto && <iframe ref={quadro} className="quadro-ritmo" title="Ritmo" src={RITMO_URL} hidden={aba !== "ritmo"} onLoad={() => setRitmoCarregou(true)} />}
+        </main>
+      </div>
       {celular && !videoNoCelular && (
         <nav className="barra" aria-label="Abas do Studio">
-          {ABAS.map((a) => (
-            <button key={a.id} className={aba === a.id ? "ativa" : ""} aria-current={aba === a.id ? "page" : undefined} onClick={() => irPara(a.id)}>
-              <span className="barra-ic">{a.icone}{marca(a.id)}</span>{a.nome}
-            </button>
-          ))}
+          <div className="barra-pilula">
+            {ABAS.map((a) => (
+              <button key={a.id} className={aba === a.id ? "ativa" : ""} aria-current={aba === a.id ? "page" : undefined} onClick={() => irPara(a.id)} aria-label={a.nome}>
+                <span className="barra-ic">{a.icone}</span>{aba === a.id ? <span className="barra-nome">{a.nome}</span> : marca(a.id)}
+              </button>
+            ))}
+          </div>
         </nav>
       )}
     </div>

@@ -115,7 +115,7 @@ function Aprovado({ v, lancamento }) {
   let texto, botao = null;
   if (reg && !reg.desfeito) {
     texto = `Lançado no Ritmo: ${textoDoLivro(reg)}${prop.semDuracao ? ". Não consegui medir a duração: se tiver mais de 2 minutos, acerte o valor no Ritmo" : ""}`;
-    botao = <button className="botao" disabled={ocupado} onClick={() => fazer(() => lancamento.desfazer(v.slug))}>Desfazer</button>;
+    botao = <button className="botao pequeno" disabled={ocupado} onClick={() => fazer(() => lancamento.desfazer(v.slug))}>Desfazer</button>;
   } else if (reg?.desfeito) {
     texto = "Lançamento desfeito: não está no Ritmo.";
     botao = <button className="botao" disabled={ocupado} onClick={lancar}>Lançar no Ritmo</button>;
@@ -269,13 +269,13 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
       );
     }
     return (
-      <li className="rv-video" key={v.slug}>
-        <Capa src={capas[v.slug]} />
-        <span className="rv-nome"><span className="rv-titulo"><Bolinha ag={ag} /><b>{nomeUnico(v)}</b></span>
-          {det && <span className="suave rv-sub">{det}</span>}
-          <span className="rv-etqs">{etqs}</span></span>
-        {qd && <span className="fraco rv-quando">entregue {qd}</span>}
-        <a className="botao ouro" href={endereco(v.slug)} target="_blank" rel="noreferrer" onClick={(ev) => abrir(ev, v.slug)}>Revisar</a>
+      <li className="cartao rv-cartao" key={v.slug}>
+        <Capa src={capas[v.slug]} classe="alta" />
+        <span className="rv-nome"><span className="rv-titulo"><Bolinha ag={ag} /><b title={nomeUnico(v)}>{nomeUnico(v)}</b></span>
+          {det && <span className="suave rv-sub duas">{det}</span>}
+          <span className="rv-etqs">{etqs}</span>
+          <span className="rv-pe"><span className="fraco">{qd ? `entregue ${qd}` : ""}</span>
+            <a className="botao tinta" href={endereco(v.slug)} target="_blank" rel="noreferrer" onClick={(ev) => abrir(ev, v.slug)}>{Icone.tocar}Revisar</a></span></span>
       </li>
     );
   };
@@ -317,9 +317,9 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
 
   const agora = (
     <>
-      <section className={celular ? "rv-secao" : "cartao rv-bloco"}>
+      <section className="rv-secao">
         <h2>Para revisar<span className="conta">{revisar.length}</span>{!celular && revisar.length > 1 && <span className="fraco rv-ordem">do mais novo para o mais antigo</span>}</h2>
-        {revisar.length ? <ul className={celular ? "rv-cartoes" : ""}>{revisar.map(linhaRevisar)}</ul> : <p className="vazio">Nada{de} esperando revisão agora.</p>}
+        {revisar.length ? <ul className={celular ? "rv-cartoes" : "rv-grade"}>{revisar.map(linhaRevisar)}</ul> : <p className="vazio">Nada{de} esperando revisão agora.</p>}
       </section>
       {/* "Em edição" saiu daqui (04/12/2026): o que o Jota está fazendo fica na coluna dele, à esquerda */}
     </>
@@ -330,9 +330,12 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
       <ul>{g.videos.map(linhaTodos)}</ul>
     </section>
   ));
+  // quanto entrou no Ritmo hoje por aqui (só soma o que o livro do Ritmo confirma; lançamento desfeito não conta)
+  const lancadoHoje = aprovados.reduce((t, v) => { const reg = lancamento?.livro?.[v.slug]; return reg && !reg.desfeito && Number.isFinite(Number(reg.valor)) ? t + Number(reg.valor) : t; }, 0);
+  const porAgencia = filtro ? [] : Object.keys(AGENCIAS).map((ag) => ({ ag, n: soDaAgencia(paraRevisar(lista), ag).length })).filter((x) => x.n > 0);
   const aprovadosBloco = (
     <section className="cartao rv-bloco">
-      <h2>Aprovados hoje{aprovados.length > 0 && <span className="conta apagada">{aprovados.length}</span>}</h2>
+      <h2>Aprovados hoje{aprovados.length > 0 && <span className="conta apagada">{aprovados.length}</span>}{lancadoHoje > 0 && <span className="rv-total">{lancadoHoje.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>}</h2>
       {aprovados.length ? (
         <ul>{aprovados.map((v) => <Aprovado key={v.slug} v={v} lancamento={lancamento} />)}</ul>
       ) : <p className="vazio">Nenhum vídeo{de} aprovado hoje ainda.</p>}
@@ -353,7 +356,10 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
       {avisos}
       <div className="rv-mesa">
         <div className="rv-esq">{escolha}{vista === "agora" ? agora : todos}</div>
-        <aside className="rv-dir">{aprovadosBloco}</aside>
+        <aside className="rv-dir">{aprovadosBloco}
+          {vista === "agora" && porAgencia.length > 1 && (
+            <div className="rv-tijolos">{porAgencia.map((x) => <div key={x.ag} className={`rv-tijolo fundo-${x.ag}`}><b>{x.n}</b><span>{DE_QUEM[x.ag].trim()} para revisar</span></div>)}</div>
+          )}</aside>
       </div>
     </div>
   );

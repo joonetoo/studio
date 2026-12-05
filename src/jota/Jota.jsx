@@ -7,15 +7,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { acrescentarPedido } from "../demandas/nuvem.js";
 import { Icone } from "../marca.jsx";
 import { rendersAgora } from "../revisao/logica.js";
-import { AvatarIlha, AvatarRosto } from "./Avatar.jsx";
+import { AvatarRosto, CenaJota } from "./Avatar.jsx";
 import { conversaNaTela, enviadasQueFicam, estadoDoJota, horaDaFala, listaDoJota, SITUACAO } from "./logica.js";
 import Texto from "./Texto.jsx";
 import { useConversa } from "./useConversa.js";
 
 const GUARDADAS = "studio-jota-enviadas";
 const lerEnviadas = () => { try { const l = JSON.parse(localStorage.getItem(GUARDADAS)); return Array.isArray(l) ? l : []; } catch { return []; } };
-const EXPANDIR = <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" /></svg>;
-const DIMINUIR = <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7" /></svg>;
+const EXPANDIR = Icone.expandir;
+const DIMINUIR = Icone.diminuir;
+// o emoji do título da conversa (o mesmo do Claude) vira o ícone da família do app; emoji desconhecido aparece como veio
+const ICONE_DO_EMOJI = { "✂": Icone.editando, "🔁": Icone.ajuste, "📤": Icone.exportando, "👀": Icone.olho, "⏳": Icone.esperando, "⏸": Icone.fila };
+// o que a cena do Jota mostra, pelo que está acontecendo de verdade
+const cenaDe = (j) => (j.estado.tom === "fora" ? "fora" : j.estado.tom === "nao-sei" ? "nao-sei" : j.renders.length ? "renderizando" : j.lista.contas.fazendo > 0 ? "editando" : j.lista.contas.voce > 0 ? "voce" : "livre");
 
 // ---------------------------------------------------------------- o que manda e recebe (uma vez, para Mac e celular)
 function useJota({ d, r, acordado }) {
@@ -53,15 +57,14 @@ function useJota({ d, r, acordado }) {
 }
 
 // ---------------------------------------------------------------- pedaços
-function Cabeca({ j, tam = 64 }) {
-  const vivo = j.estado.tom === "trabalhando";
+function Cabeca({ j }) {
+  const cena = cenaDe(j);
   return (
     <div className="jt-cab">
-      <AvatarIlha tam={tam} vivo={vivo} />
+      <div className={`jt-palco ${cena}`}><CenaJota estado={cena} pct={j.renders[0]?.pct ?? null} /></div>
       <div className="jt-quem">
         <h2>Jota</h2>
         <span className={`jt-estado ${j.estado.tom}`}><span className="ponto" aria-hidden="true" />{j.estado.texto}</span>
-        <span className="fraco pequeno">seu editor, rodando no Claude do Mac</span>
       </div>
     </div>
   );
@@ -99,7 +102,7 @@ function Grupos({ lista, comVoce, desde }) {
       <ul>
         {g.itens.map((x) => (
           <li key={x.id}>
-            <span className="jt-em" aria-hidden="true">{x.emoji}</span>
+            <span className={`jt-em${g.id === "fazendo" ? " agora" : ""}`} aria-hidden="true">{ICONE_DO_EMOJI[x.emoji] ?? x.emoji}</span>
             <span className="jt-nome"><b>{x.nome}</b>{(g.id === "fazendo" || desde) && <span className={`jt-etq ${g.id}`}>{x.etiqueta}{x.desde ? ` · desde ${horaDaFala(x.desde)}` : ""}</span>}</span>
             <span className={`ponto${x.viva ? " vivo" : ""}`} aria-hidden="true" />
           </li>
@@ -144,7 +147,7 @@ function Escrever({ j, grande, foco }) {
       <textarea ref={ref} rows={grande ? 3 : 1} value={t} placeholder="Falar com o Jota…" aria-label="Mensagem para o Jota"
         onChange={(e) => setT(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); mandar(); } }} />
-      <button className="botao sage" onClick={mandar} disabled={!t.trim()}>{Icone.enviar}Enviar</button>
+      <button className={`botao ouro${grande ? "" : " so-icone"}`} onClick={mandar} disabled={!t.trim()} aria-label="Enviar ao Jota">{Icone.enviar}{grande ? "Enviar" : null}</button>
       {grande && <p className="fraco pequeno jt-dica">Enter envia · Shift + Enter pula linha · chega na conversa do Jota no Claude em alguns segundos</p>}
     </div>
   );
@@ -156,7 +159,7 @@ function Janela({ titulo, sub, onFechar, rotulo = "Fechar", classe = "", childre
   return (
     <div className="jt-veu" onMouseDown={(e) => { if (e.target === e.currentTarget) onFechar(); }}>
       <div className={`jt-janela ${classe}`} role="dialog" aria-modal="true" aria-label={titulo}>
-        <div className="jt-janela-cab"><AvatarRosto tam={40} /><div className="jt-quem"><h2>{titulo}</h2>{sub}</div>
+        <div className="jt-janela-cab"><AvatarRosto tam={44} /><div className="jt-quem"><h2>{titulo}</h2>{sub}</div>
           <button className="botao pequeno" onClick={onFechar}>{DIMINUIR}{rotulo}</button></div>
         {children}
       </div>
@@ -165,15 +168,42 @@ function Janela({ titulo, sub, onFechar, rotulo = "Fechar", classe = "", childre
 }
 
 // ---------------------------------------------------------------- Mac: a coluna
-export function ColunaJota({ d, r, acordado, vagaPedido, comPedido }) {
+// modo "mini": só o rostinho (trilho fino do Ritmo e barra do editor); tocar nele abre a conversa
+export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "coluna" }) {
   // (cabeça menor que no celular: a coluna precisa da altura para a conversa)
   const j = useJota({ d, r, acordado });
   const [janela, setJanela] = useState(null); // null | "lista" | "conversa"
   const fechar = useCallback(() => setJanela(null), []);
   const total = j.lista.contas.fazendo + j.lista.contas.esperando + j.lista.contas.fila;
+  const janelas = (
+    <>
+      {janela === "lista" && (
+        <Janela titulo="O que o Jota está fazendo" sub={<span className="jt-estado-sub">{j.lista.contas.fazendo} fazendo · {j.lista.contas.esperando + j.lista.contas.fila} esperando · {j.lista.contas.voce} para você</span>} onFechar={fechar} classe="lista">
+          <Renders rs={j.renders} />
+          <div className="jt-rola grande"><Grupos lista={j.lista} comVoce desde /></div>
+        </Janela>
+      )}
+      {janela === "conversa" && (
+        <Janela titulo="Jota" sub={<span className={`jt-estado ${j.estado.tom}`}><span className="ponto" aria-hidden="true" />{j.estado.texto}</span>} onFechar={fechar} rotulo="Diminuir" classe="conversa">
+          <Fio falas={j.falas} tentar={j.tentarDeNovo} />
+          <Escrever j={j} grande foco />
+        </Janela>
+      )}
+    </>
+  );
+  if (modo === "mini") {
+    return (
+      <div className="jt jt-mini">
+        <button className="jt-mini-botao" onClick={() => setJanela("conversa")} aria-label={`Jota: ${j.estado.texto}. Abrir a conversa`} title={`Jota · ${j.estado.texto}`}>
+          <AvatarRosto tam={44} fora={j.estado.tom === "fora"} /><span className={`jt-mini-ponto ${j.estado.tom}`} aria-hidden="true" />
+        </button>
+        {janelas}
+      </div>
+    );
+  }
   return (
     <aside className="cartao jt" aria-label="Jota">
-      <Cabeca j={j} tam={54} />
+      <Cabeca j={j} />
       <Numeros c={j.lista.contas} />
       <Renders rs={j.renders} />
       <div className={`jt-lista${comPedido ? " curta" : ""}`}>
@@ -188,18 +218,7 @@ export function ColunaJota({ d, r, acordado, vagaPedido, comPedido }) {
         <Fio falas={j.falas} tentar={j.tentarDeNovo} ultimas={comPedido ? 2 : 6} />
         <Escrever j={j} />
       </div>
-      {janela === "lista" && (
-        <Janela titulo="O que o Jota está fazendo" sub={<span className="jt-estado-sub">{j.lista.contas.fazendo} fazendo · {j.lista.contas.esperando + j.lista.contas.fila} esperando · {j.lista.contas.voce} para você</span>} onFechar={fechar} classe="lista">
-          <Renders rs={j.renders} />
-          <div className="jt-rola grande"><Grupos lista={j.lista} comVoce desde /></div>
-        </Janela>
-      )}
-      {janela === "conversa" && (
-        <Janela titulo="Jota" sub={<span className={`jt-estado ${j.estado.tom}`}><span className="ponto" aria-hidden="true" />{j.estado.texto}</span>} onFechar={fechar} rotulo="Diminuir" classe="conversa">
-          <Fio falas={j.falas} tentar={j.tentarDeNovo} />
-          <Escrever j={j} grande foco />
-        </Janela>
-      )}
+      {janelas}
     </aside>
   );
 }
@@ -216,7 +235,7 @@ export function FaixaJota({ d, r, acordado }) {
   return (
     <>
       <button className="jt-faixa" onClick={abrir} aria-label="Abrir o Jota">
-        <AvatarRosto tam={38} />
+        <AvatarRosto tam={40} fora={j.estado.tom === "fora"} />
         <span className="jt-faixa-txt">
           <b>Jota <span className={`jt-estado ${j.estado.tom}`}><span className="ponto" aria-hidden="true" />{j.estado.texto}</span></b>
           <span className="suave">{j.renders.length ? `renderizando ${j.renders[0].nome}${j.renders[0].pct != null ? ` · ${Math.floor(j.renders[0].pct)}%` : ""}` : ultima ? ultima.texto.replace(/\s+/g, " ").slice(0, 80) : `${c.fazendo} fazendo · ${c.esperando + c.fila} esperando`}</span>
@@ -226,7 +245,8 @@ export function FaixaJota({ d, r, acordado }) {
       {aberta && (
         <div className="folha-fundo" onClick={(e) => { if (e.target === e.currentTarget) fechar(); }}>
           <div className="folha jt-folha" role="dialog" aria-modal="true" aria-label="Jota">
-            <div className="jt-folha-cab"><button className="botao so-icone" onClick={fechar} aria-label="Fechar o Jota">{Icone.voltar}</button><Cabeca j={j} tam={52} /></div>
+            <div className="jt-folha-cab"><button className="botao so-icone" onClick={fechar} aria-label="Fechar o Jota">{Icone.voltar}</button><span className="jt-folha-nome"><b>Jota</b><span className={`jt-estado ${j.estado.tom}`}><span className="ponto" aria-hidden="true" />{j.estado.texto}</span></span></div>
+            <div className={`jt-palco ${cenaDe(j)}`}><CenaJota estado={cenaDe(j)} pct={j.renders[0]?.pct ?? null} /></div>
             <Numeros c={c} />
             <Renders rs={j.renders} />
             <details className="jt-det"><summary>O que ele está fazendo · {c.fazendo + c.esperando + c.fila}</summary><Grupos lista={j.lista} comVoce desde /></details>
