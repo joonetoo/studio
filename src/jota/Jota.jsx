@@ -16,8 +16,9 @@ const GUARDADAS = "studio-jota-enviadas";
 const lerEnviadas = () => { try { const l = JSON.parse(localStorage.getItem(GUARDADAS)); return Array.isArray(l) ? l : []; } catch { return []; } };
 const EXPANDIR = Icone.expandir;
 const DIMINUIR = Icone.diminuir;
-// o emoji do título da conversa (o mesmo do Claude) vira o ícone da família do app; emoji desconhecido aparece como veio
-const ICONE_DO_EMOJI = { "✂": Icone.editando, "🔁": Icone.ajuste, "📤": Icone.exportando, "👀": Icone.olho, "⏳": Icone.esperando, "⏸": Icone.fila };
+// o emoji do título da conversa aparece como emoji de verdade, igual na barra do Claude (Joel, 05/12/2026). O "\uFE0F"
+// pede a versão colorida para os que também existem como símbolo de texto (✂ ⏸ ⏳).
+const emojiColorido = (e) => (e && !e.endsWith("\uFE0F") ? `${e}\uFE0F` : e);
 // o que a cena do Jota mostra, pelo que está acontecendo de verdade
 const cenaDe = (j) => (j.estado.tom === "fora" ? "fora" : j.estado.tom === "nao-sei" ? "nao-sei" : j.renders.length ? "renderizando" : j.lista.contas.fazendo > 0 ? "editando" : j.lista.contas.voce > 0 ? "voce" : "livre");
 
@@ -112,7 +113,7 @@ function Grupos({ lista, comVoce, desde }) {
       <ul>
         {g.itens.map((x) => (
           <li key={x.id}>
-            <span className={`jt-em${g.id === "fazendo" ? " agora" : ""}`} aria-hidden="true">{ICONE_DO_EMOJI[x.emoji] ?? x.emoji}</span>
+            <span className={`jt-em${g.id === "fazendo" ? " agora" : ""}`} aria-hidden="true">{emojiColorido(x.emoji)}</span>
             <span className="jt-nome"><b>{x.nome}</b>{(g.id === "fazendo" || desde) && <span className={`jt-etq ${g.id}`}>{x.etiqueta}{x.desde ? ` · desde ${horaDaFala(x.desde)}` : ""}</span>}</span>
             <span className={`ponto${x.viva ? " vivo" : ""}`} aria-hidden="true" />
           </li>

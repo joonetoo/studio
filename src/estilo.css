@@ -1001,3 +1001,6 @@ html.escuro { --av: #BBADE3; }
 .cel .av-dois { flex-direction: column; }
 .cel .av-campo.curto { flex: 1 1 auto; }
 .cel .av-form, .cel .av-ver { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+/* Joel, 05/12/2026: na lista do Jota, o emoji de verdade (o do Mac, igual na barra do Claude), sem o círculo em volta */
+.jt-em { width: 24px; height: auto; background: none; border-radius: 0; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 17px; line-height: 1; }
+.jt-em.agora { background: none; color: inherit; }
