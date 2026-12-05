@@ -10,6 +10,7 @@ import { paraRevisar } from "./revisao/logica.js";
 import { useRitmo } from "./revisao/useRitmo.js";
 import { aLancar, proposta } from "./revisao/lancamento.js";
 import { ColunaJota, FaixaJota } from "./jota/Jota.jsx";
+import { LimitesCelular, LimitesMac } from "./limites/Limites.jsx";
 
 // A casca do Studio de produção: as três abas e o que elas dividem (os quadros e o sinal do Mac).
 // O Ritmo roda inteiro dentro de um quadro, com o código, os dados e as proteções dele: a casca
@@ -363,7 +364,7 @@ function Casca() {
         </header>
       )}
       {celular && aba !== "ritmo" && !videoNoCelular && (
-        <header className="topo-cel"><IconeStudio /><Marca tam={24} />{sinal}<Config quadroDoRitmo={quadro} /></header>
+        <header className="topo-cel"><IconeStudio /><Marca tam={24} />{sinal}<Rede><LimitesCelular /></Rede><Config quadroDoRitmo={quadro} /></header>
       )}
       {versaoNova && (
         <div className="faixa ok faixa-versao" role="status"><span>Saiu uma versão nova do Studio.</span>
@@ -375,6 +376,7 @@ function Casca() {
           <aside className="lat" aria-label="Studio">
             <div className="lat-topo">
               <div className="lat-marca"><IconeStudio tam={fina ? 44 : 38} />{!fina && <span className="lat-titulo"><Marca tam={24} /><span className="fraco lat-data">{dataLonga()} · {sinal}</span></span>}<Config quadroDoRitmo={quadro} /></div>
+              <Rede><LimitesMac fina={fina} /></Rede>
               <nav className="nav" aria-label="Abas do Studio">{botoesDasAbas(!fina)}</nav>
             </div>
             <Rede><ColunaJota modo={fina ? "mini" : "coluna"} d={d} r={r} acordado={acordado} vagaPedido={setVagaPedido} comPedido={aba === "demandas" && comPedido} /></Rede>

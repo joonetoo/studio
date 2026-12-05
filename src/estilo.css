@@ -917,3 +917,61 @@ li:has(> .dm-card + .ler) { position: relative; }
 .dm-card:has(+ .ler) .dm-pe { position: absolute; right: 14px; bottom: 12px; width: auto; margin: 0; justify-content: flex-end; max-width: calc(100% - 200px); }
 .dm-card + .ler { position: absolute; left: 6px; bottom: 7px; margin: 0; z-index: 1; }
 .dm.cel .dm-card + .ler { bottom: 3px; }
+
+/* ---------- Limites do Claude (05/12/2026): indicador + menuzinho (Mac) e bolinha + folha (celular) ----------
+   A barra é a listrada única do app (.rv-barra); só a cor muda: verde até 64%, amarelo até 84%, vermelho daí pra cima. */
+:root { --lim-verde: #7FC79A; --lim-amarelo: var(--ouro); --lim-vermelho: var(--danger); --lim-cinza: var(--oliva-suave); }
+html.escuro { --lim-verde: #8ACBA4; }
+.lim-barra > span, .lim-mini-b > span { --c: var(--lim-verde); }
+.lim-barra.amarelo > span, .lim-mini-b.amarelo > span { --c: var(--lim-amarelo); }
+.lim-barra.vermelho > span, .lim-mini-b.vermelho > span { --c: var(--lim-vermelho); }
+.lim-mini-b.cinza > span, .lim-med.velho .lim-barra > span { --c: var(--lim-cinza); }
+.lim-barra { height: 10px; }
+.lim-barra > span { animation: none !important; }
+.lim-barras { display: flex; flex-direction: column; gap: 14px; }
+.lim-med { display: flex; flex-direction: column; gap: 6px; }
+.lim-med-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.lim-med-topo b { font-weight: 700; font-size: 13.5px; }
+.lim-med-topo em { font-style: normal; font-family: var(--titulo); font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
+.lim-med.amarelo .lim-med-topo em { color: var(--gold); }
+.lim-med.vermelho .lim-med-topo em, .lim-info.forte { color: var(--danger-texto); }
+.lim-med.velho { opacity: .55; }
+.lim-med.velho .lim-med-topo em { color: inherit; }
+.lim-info { font-size: 12px; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+.lim-info.forte { font-weight: 700; }
+.lim-aviso { font-size: 12.5px; line-height: 1.4; border-radius: 12px; padding: 9px 11px; }
+.lim-aviso.vermelho { background: var(--danger-wash); color: var(--danger-texto); }
+.lim-aviso.cinza { background: var(--pilula); color: var(--ink-soft); }
+.lim-vazio { font-size: 13px; color: var(--ink-soft); line-height: 1.4; }
+.lim-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.lim-cab b { font-family: var(--titulo); font-size: 18px; font-weight: 800; }
+.lim-cab small { font-size: 12px; color: var(--ink-faint); }
+.lim-mini { display: flex; flex-direction: column; gap: 3px; width: 52px; flex: 0 0 auto; }
+.lim-mini-b { display: block; height: 5px; border-radius: 999px; background: var(--pilula); overflow: hidden; }
+.lim-mini-b > span { display: block; height: 100%; border-radius: 999px; background: var(--c); }
+.lim-pct { font-family: var(--titulo); font-weight: 800; font-variant-numeric: tabular-nums; }
+/* Mac */
+.lim-mac { position: relative; }
+.lim-indic { width: 100%; display: flex; align-items: center; gap: 10px; min-height: var(--h-btn); padding: 6px 14px; border-radius: var(--r-btn); border: 1.5px solid var(--hair); background: var(--wash); font-weight: 700; font-size: 13px; text-align: left; }
+.lim-indic:hover { border-color: var(--hair-forte); }
+.lim-indic.aberto { border-color: var(--ink); }
+.lim-indic .lim-rot { flex: 1; }
+.lim-indic.amarelo .lim-pct { color: var(--gold); }
+.lim-indic.vermelho .lim-pct { color: var(--danger-texto); }
+.lim-indic.velho .lim-pct { color: var(--ink-faint); }
+.lim-mac.fina .lim-indic { width: 44px; height: 44px; padding: 0; justify-content: center; flex-direction: column; gap: 3px; font-size: 11px; }
+.lim-mac.fina .lim-mini { width: 26px; gap: 2px; }
+.lim-mac.fina .lim-mini-b { height: 3px; }
+.lim-menu { position: absolute; left: calc(100% + 14px); top: 0; z-index: 70; width: 330px; display: flex; flex-direction: column; gap: 16px; padding: 18px; border-radius: 22px; background: var(--surface); color: var(--ink);
+  box-shadow: 0 2px 4px rgba(31, 28, 23, .06), 0 24px 48px -20px rgba(31, 28, 23, .45); animation: lim-abre .18s var(--ease); }
+.lim-rod { display: flex; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid var(--hair); font-size: 12px; color: var(--ink-faint); }
+@keyframes lim-abre { from { opacity: 0; transform: translateX(-6px); } }
+@media (prefers-reduced-motion: reduce) { .lim-menu { animation: none; } }
+/* celular */
+.lim-chip { flex: 0 0 auto; display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px 0 9px; border-radius: 999px; border: 1.5px solid var(--hair); background: var(--surface); font-size: 12.5px; }
+.lim-chip .lim-mini { width: 28px; gap: 2px; }
+.lim-chip .lim-mini-b { height: 3.5px; }
+.lim-chip.amarelo .lim-pct { color: var(--gold); }
+.lim-chip.vermelho .lim-pct { color: var(--danger-texto); }
+.lim-chip.velho .lim-pct { color: var(--ink-faint); }
+.lim-folha { display: flex; flex-direction: column; gap: 16px; padding-left: 20px; padding-right: 20px; }

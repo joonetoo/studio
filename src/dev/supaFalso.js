@@ -86,6 +86,13 @@ function garantirMac() {
   if (!b["studio-revisao-capas-v1"]) b["studio-revisao-capas-v1"] = { data: capasFalsas(), updated_at: new Date().toISOString() };
   if (!b["studio-jota-conversa-v1"]) b["studio-jota-conversa-v1"] = { data: conversaFalsa(), updated_at: new Date().toISOString() };
   if (!b["studio-revisao-detalhe-v1"]) b["studio-revisao-detalhe-v1"] = { data: detalheFalso(), updated_at: new Date().toISOString() };
+  { // limites do Claude de mentira: sempre "lidos agora" (para testar os estados: localStorage.setItem("limites-falsos", '{"sessao":100}'))
+    const agora = new Date(); const em = (h) => new Date(agora.getTime() + h * 3600000).toISOString();
+    let extra = {}; try { extra = JSON.parse(localStorage.getItem("limites-falsos") || "{}"); } catch { /* ok */ }
+    const v = { versao: 1, sessao: 42, sessaoRenova: em(2.3), semana: 14, semanaRenova: em(77), limitesLidoEm: agora.toISOString(), contexto: 31, tokens: 124024, janela: 400000, contextoLidoEm: agora.toISOString(), ...extra };
+    const antes = b["studio-limites-v1"];
+    if (!antes || Date.now() - Date.parse(antes.updated_at) > 25000 || JSON.stringify({ ...antes.data, limitesLidoEm: 0, contextoLidoEm: 0, sessaoRenova: 0, semanaRenova: 0 }) !== JSON.stringify({ ...v, limitesLidoEm: 0, contextoLidoEm: 0, sessaoRenova: 0, semanaRenova: 0 })) b["studio-limites-v1"] = { data: v, updated_at: agora.toISOString() };
+  }
   const m = b["demandas-mac-v1"];
   m.data.visto = new Date().toISOString();
   m.data.revisao = true;
