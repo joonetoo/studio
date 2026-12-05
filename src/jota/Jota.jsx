@@ -191,10 +191,11 @@ function Janela({ titulo, sub, onFechar, rotulo = "Fechar", classe = "", childre
 
 // ---------------------------------------------------------------- Mac: a coluna
 // modo "mini": só o rostinho (trilho fino do Ritmo e barra do editor); tocar nele abre a conversa
-export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "coluna" }) {
+export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "coluna", abrirConversa = 0 }) {
   // (cabeça menor que no celular: a coluna precisa da altura para a conversa)
   const j = useJota({ d, r, acordado });
   const [janela, setJanela] = useState(null); // null | "lista" | "conversa"
+  useEffect(() => { if (abrirConversa) setJanela("conversa"); }, [abrirConversa]); // tocou no aviso "O Jota respondeu"
   const fechar = useCallback(() => setJanela(null), []);
   const total = j.lista.contas.fazendo + j.lista.contas.esperando + j.lista.contas.fila;
   const janelas = (
@@ -246,12 +247,14 @@ export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "colu
 }
 
 // ---------------------------------------------------------------- celular: a faixa e a folha
-export function FaixaJota({ d, r, acordado }) {
+export function FaixaJota({ d, r, acordado, abrirConversa = 0 }) {
   const j = useJota({ d, r, acordado });
   const [aberta, setAberta] = useState(() => { try { return !!window.history.state?.folhaDoJota; } catch { return false; } });
   const abrir = () => { try { window.history.pushState({ folhaDoJota: 1 }, ""); } catch { /* ok */ } setAberta(true); };
   const fechar = useCallback(() => { setAberta(false); try { if (window.history.state?.folhaDoJota) window.history.back(); } catch { /* ok */ } }, []);
   useEffect(() => { const v = () => setAberta(!!window.history.state?.folhaDoJota); window.addEventListener("popstate", v); return () => window.removeEventListener("popstate", v); }, []);
+  // tocou no aviso "O Jota respondeu": abre a folha com a conversa
+  useEffect(() => { if (abrirConversa && !window.history.state?.folhaDoJota) abrir(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [abrirConversa]);
   const ultima = [...j.falas].reverse().find((m) => m.q === "j");
   const c = j.lista.contas;
   return (

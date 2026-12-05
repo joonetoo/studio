@@ -86,6 +86,21 @@ function garantirMac() {
   if (!b["studio-revisao-capas-v1"]) b["studio-revisao-capas-v1"] = { data: capasFalsas(), updated_at: new Date().toISOString() };
   if (!b["studio-jota-conversa-v1"]) b["studio-jota-conversa-v1"] = { data: conversaFalsa(), updated_at: new Date().toISOString() };
   if (!b["studio-revisao-detalhe-v1"]) b["studio-revisao-detalhe-v1"] = { data: detalheFalso(), updated_at: new Date().toISOString() };
+  // avisos (05/12/2026): a "ponte de mentira" já preparou a chave pública (de um par descartável, só de teste) e conhece
+  // os aparelhos ligados; o botão de teste "chega" 3 s depois (o aviso de verdade só sai da ponte do Mac)
+  {
+    const m = b["studio-avisos-mac-v1"]?.data ?? { versao: 1, chave: "BLdT-QAMrv0GllMyVYg3xmKXNvAAdGGygSkkuhnmQmZOrJA_rUQJSgSF42ie4ssnQlOfmDUXzoDXlmCdV95zAfk", aparelhos: {} };
+    const aps = b["studio-avisos-v1"]?.data?.aparelhos;
+    if (Array.isArray(aps) && !window.__avisosSemMac) {
+      let mudou = false;
+      for (const a of aps) {
+        if (!a?.id) continue;
+        const st = m.aparelhos[a.id] ?? (mudou = true, (m.aparelhos[a.id] = {}));
+        if (a.teste && st.teste !== a.teste && Date.now() - Date.parse(a.teste) > 3000) { st.teste = a.teste; st.ultimo = new Date().toISOString(); st.tipo = "teste"; mudou = true; }
+      }
+      if (mudou || !b["studio-avisos-mac-v1"]) b["studio-avisos-mac-v1"] = { data: m, updated_at: new Date().toISOString() };
+    } else if (!b["studio-avisos-mac-v1"]) b["studio-avisos-mac-v1"] = { data: m, updated_at: new Date().toISOString() };
+  }
   { // limites do Claude de mentira: sempre "lidos agora" (para testar os estados: localStorage.setItem("limites-falsos", '{"sessao":100}'))
     const agora = new Date(); const em = (h) => new Date(agora.getTime() + h * 3600000).toISOString();
     let extra = {}; try { extra = JSON.parse(localStorage.getItem("limites-falsos") || "{}"); } catch { /* ok */ }

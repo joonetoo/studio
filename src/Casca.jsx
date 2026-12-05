@@ -12,6 +12,8 @@ import { aLancar, proposta } from "./revisao/lancamento.js";
 import { ColunaJota, FaixaJota } from "./jota/Jota.jsx";
 import { LimitesCelular, LimitesMac } from "./limites/Limites.jsx";
 import { useAvulsos } from "./demandas/useAvulsos.js";
+import { destinoDoToque } from "./avisos/logica.js";
+import { AvisosAqui } from "./avisos/Avisos.jsx";
 
 // A casca do Studio de produção: as três abas e o que elas dividem (os quadros e o sinal do Mac).
 // O Ritmo roda inteiro dentro de um quadro, com o código, os dados e as proteções dele: a casca
@@ -217,13 +219,14 @@ function Config({ quadroDoRitmo }) {
     <span ref={caixa} className="cfg-ancora">
       <button className="botao so-icone leve" onClick={() => setAberta((a) => !a)} aria-label="Configurações" aria-expanded={aberta} title="Configurações">{Icone.config}</button>
       {aberta && (
-        <div className="cfg" role="dialog" aria-label="Configurações">
+        <div className="cfg cfg-av" role="dialog" aria-label="Configurações">
           <h3>Configurações</h3>
           <p className="rotulo">Tema do app</p>
           <div className="pilula" role="group" aria-label="Tema">
             {TEMAS.map(([t, nome]) => <button key={t} className={tema === t ? "ativa" : ""} aria-pressed={tema === t} onClick={() => escolher(t)}>{nome}</button>)}
           </div>
           <p className="fraco pequeno">Vale para o Studio inteiro neste aparelho: Demandas, Studio de revisão, editor e Ritmo.</p>
+          <AvisosAqui aberto={aberta} />
           <button className="botao" onClick={() => location.reload()}>{Icone.atualizar}Recarregar o app</button>
         </div>
       )}
@@ -314,6 +317,26 @@ function Casca() {
 
   useEffect(() => { const t = setInterval(() => setMinuto((n) => n + 1), 60000); return () => clearInterval(t); }, []);
 
+  // Toque numa notificação (avisos, 05/12/2026): o sw.js abre o Studio com ?abrir=… ou, se ele já está aberto, manda
+  // um recado. A casca vai para a aba certa e abre a conversa do Jota ou o vídeo. Só navega: não lê nem grava nada.
+  const [toque, setToque] = useState({ jota: 0, video: null });
+  const irParaRef = useRef(null);
+  useEffect(() => {
+    const seguir = (busca) => {
+      const d = destinoDoToque(busca);
+      if (!d) return;
+      irParaRef.current?.(d.aba);
+      setToque((t) => ({ jota: d.jota ? t.jota + 1 : t.jota, video: d.video ? { slug: d.video, n: (t.video?.n ?? 0) + 1 } : t.video }));
+    };
+    if (window.location.search.includes("abrir=")) {
+      seguir(window.location.search);
+      try { window.history.replaceState(window.history.state, "", window.location.pathname); } catch { /* ok */ }
+    }
+    const recado = (ev) => { if (ev.data?.tipo === "studio-abrir" && typeof ev.data.busca === "string") seguir(ev.data.busca); };
+    navigator.serviceWorker?.addEventListener("message", recado);
+    return () => navigator.serviceWorker?.removeEventListener("message", recado);
+  }, []);
+
   // "erro ao salvar" do Ritmo tem que aparecer mesmo com outra aba na frente: a casca só olha o aviso que o
   // próprio Ritmo desenha (não lê dado nenhum) e acende um ponto vermelho na aba dele.
   useEffect(() => {
@@ -328,6 +351,7 @@ function Casca() {
   }, [ritmoAberto]);
 
   const irPara = (id) => {
+    if (!ABAS.some((x) => x.id === id)) return;
     setAba(id); guardarLocal("studio-aba", id);
     if (id !== "ritmo") return;
     setRitmoAberto(true);
@@ -335,6 +359,7 @@ function Casca() {
     try { quadro.current?.contentWindow?.dispatchEvent(new Event("focus")); } catch { /* quadro de outro endereço (teste) */ }
   };
 
+  irParaRef.current = irPara;
   const colunas = d.quadros?.colunas ?? null;
   // Só afirma "Jota no ar" / "Mac desligado" com a fila lida há pouco (2 min). Ao voltar de um tempo em segundo
   // plano, a leitura antiga não vale: fica "conferindo…" até a nova chegar. null = não sei.
@@ -370,7 +395,7 @@ function Casca() {
           <div className="topo-marca"><IconeStudio /></div>
           <nav className="pilula so-icones" aria-label="Abas do Studio">{botoesDasAbas(false)}</nav>
           <div className="barra-editor" ref={setVagaDoEditor} />
-          <Rede><ColunaJota modo="mini" d={d} r={r} acordado={acordado} /></Rede>
+          <Rede><ColunaJota modo="mini" d={d} r={r} acordado={acordado} abrirConversa={toque.jota} /></Rede>
         </header>
       )}
       {celular && aba !== "ritmo" && !videoNoCelular && (
@@ -380,7 +405,7 @@ function Casca() {
         <div className="faixa ok faixa-versao" role="status"><span>Saiu uma versão nova do Studio.</span>
           <button className="botao" onClick={() => location.reload()}>Atualizar</button></div>
       )}
-      {faixaJota && <Rede><FaixaJota d={d} r={r} acordado={acordado} /></Rede>}
+      {faixaJota && <Rede><FaixaJota d={d} r={r} acordado={acordado} abrirConversa={toque.jota} /></Rede>}
       <div className={`corpo${lateral ? " com-lateral" : ""}${fina ? " fina" : ""}`}>
         {lateral && (
           <aside className="lat" aria-label="Studio">
@@ -389,12 +414,12 @@ function Casca() {
               <Rede><LimitesMac fina={fina} /></Rede>
               <nav className="nav" aria-label="Abas do Studio">{botoesDasAbas(!fina)}</nav>
             </div>
-            <Rede><ColunaJota modo={fina ? "mini" : "coluna"} d={d} r={r} acordado={acordado} vagaPedido={setVagaPedido} comPedido={aba === "demandas" && comPedido} /></Rede>
+            <Rede><ColunaJota modo={fina ? "mini" : "coluna"} d={d} r={r} acordado={acordado} vagaPedido={setVagaPedido} comPedido={aba === "demandas" && comPedido} abrirConversa={toque.jota} /></Rede>
           </aside>
         )}
         <main className="palco">
           <section className="aba" hidden={aba !== "demandas"}><Rede><Demandas d={d} av={av} celular={celular} acordado={acordado} aoAtencao={setPedidoParado} travado={travado} vaga={comJota ? vagaPedido : null} aoPedido={setComPedido} /></Rede></section>
-          <section className="aba" hidden={aba !== "revisao"}><Rede><Revisao d={d} r={r} celular={celular} acordado={acordado} ativa={aba === "revisao"} aoEditor={setEditorAberto} vagaNaBarra={vagaDoEditor} lancamento={lancamento} /></Rede></section>
+          <section className="aba" hidden={aba !== "revisao"}><Rede><Revisao d={d} r={r} celular={celular} acordado={acordado} ativa={aba === "revisao"} aoEditor={setEditorAberto} vagaNaBarra={vagaDoEditor} lancamento={lancamento} abrirVideo={toque.video} /></Rede></section>
           {aba === "ritmo" && !ritmoCarregou && <p className="suave abrindo-ritmo" role="status">Abrindo o Ritmo…</p>}
           {ritmoAberto && <iframe ref={quadro} className="quadro-ritmo" title="Ritmo" src={RITMO_URL} hidden={aba !== "ritmo"} onLoad={() => setRitmoCarregou(true)} />}
         </main>

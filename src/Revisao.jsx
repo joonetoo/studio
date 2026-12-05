@@ -142,7 +142,7 @@ function Aprovado({ v, lancamento }) {
   );
 }
 
-export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vagaNaBarra, lancamento }) {
+export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vagaNaBarra, lancamento, abrirVideo = null }) {
   const { lista, capas } = r;
   const [vista, setVista] = useState("agora"); // agora | todos
   const [video, setVideo] = useState(null); // slug do vídeo aberto no editor (só no Mac)
@@ -152,6 +152,8 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
   const fecharNoCelular = useCallback(() => { setNoCelular(null); try { if (window.history.state?.videoDaRevisao) window.history.back(); } catch { /* ok */ } }, []);
   useEffect(() => { const voltou = () => setNoCelular(null); window.addEventListener("popstate", voltou); return () => window.removeEventListener("popstate", voltou); }, []);
   useEffect(() => { if (!celular && noCelular) fecharNoCelular(); }, [celular, noCelular, fecharNoCelular]); // a janela alargou: essa tela é só do celular
+  // tocou num aviso de um vídeo (pronto para revisar, o Mac recebeu): no celular, abre a tela daquele vídeo
+  useEffect(() => { if (abrirVideo?.slug && celular && noCelular !== abrirVideo.slug) abrirNoCelular(abrirVideo.slug); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [abrirVideo]);
   const [jaAbriu, setJaAbriu] = useState(false); // a aba já foi aberta alguma vez (só então o editor do Mac é procurado)
   useEffect(() => { if (ativa) setJaAbriu(true); }, [ativa]);
   const mac = useEditorDoMac(!celular && jaAbriu && ativa);
