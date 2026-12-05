@@ -888,6 +888,8 @@ html.escuro .barra button.ativa { background: var(--oliva); color: var(--oliva-t
   .com-lateral .rv { height: 100%; padding-bottom: 0; }
   .com-lateral .rv-mesa { flex: 1 1 auto; min-height: 0; align-items: stretch; }
   .com-lateral .rv-esq, .com-lateral .rv-dir { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 6px 24px 2px; }
+  /* sem isto o cartão (que corta o que sobra) encolhia até caber e a coluna não tinha o que rolar */
+  .com-lateral .rv-esq > *, .com-lateral .rv-dir > * { flex: 0 0 auto; }
 }
 .cfg-ancora { display: inline-flex; }
 .lat-marca .cfg-ancora { margin-left: auto; }
