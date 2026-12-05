@@ -139,9 +139,19 @@ function Fio({ falas, tentar, ultimas, pensando }) {
   const ref = useRef(null);
   const mostrar = ultimas ? falas.slice(-ultimas) : falas;
   const fim = mostrar[mostrar.length - 1]?.id;
-  useEffect(() => { const el = ref.current; if (el) el.scrollTop = el.scrollHeight; }, [fim, mostrar.length, pensando]);
+  // Igual no Claude (Joel, 05/12/2026): só desce sozinho se ele já estava lá embaixo. Se subiu para ler, fica parado
+  // onde está. A mensagem que ele mesmo manda sempre desce, para ver que saiu.
+  const colado = useRef(true);
+  const minha = mostrar.filter((m) => m.q === "e").at(-1)?.id; // a última mensagem dele: mudou = ele acabou de mandar
+  const minhaAntes = useRef(minha);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const mandou = minha !== minhaAntes.current; minhaAntes.current = minha;
+    if (colado.current || mandou) { el.scrollTop = el.scrollHeight; colado.current = true; }
+  }, [fim, mostrar.length, pensando, minha]);
+  const rolou = () => { const el = ref.current; if (el) colado.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; };
   return (
-    <div className="jt-fio" ref={ref} aria-live="polite">
+    <div className="jt-fio" ref={ref} onScroll={rolou} aria-live="polite">
       {!mostrar.length && <p className="suave jt-vazio">A conversa com o Jota aparece aqui assim que o Mac mandar.</p>}
       {mostrar.map((m) => <Fala key={m.id} m={m} tentar={tentar} />)}
       {pensando && <div className="jt-ele jt-pensando" role="status"><i aria-hidden="true"><b /><b /><b /></i>{pensando}</div>}
