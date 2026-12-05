@@ -739,7 +739,8 @@ html.escuro .cel { --sombra: none; }
 .coluna-cabeca .bolinha { width: 34px; height: 34px; background: var(--tf); color: var(--pf); font-size: 11.5px; }
 .coluna-cabeca .fonte { color: inherit; opacity: .75; font-family: "Instrument Sans", sans-serif; letter-spacing: 0; }
 .coluna-cabeca .abrir, .dm.cel .coluna-cabeca .abrir { min-height: 30px; padding: 0 11px; border-radius: 999px; background: rgba(20, 24, 26, .10); color: inherit; text-decoration: none; font-family: "Instrument Sans", sans-serif; letter-spacing: 0; }
-.secoes { align-self: flex-start; max-width: 100%; display: flex; gap: 3px; padding: 4px; border-radius: 999px; background: rgba(20, 24, 26, .09); overflow-x: auto; scrollbar-width: none; }
+/* quando não cabem numa linha, as pílulas descem para a de baixo (antes a última ficava cortada; Joel, 05/12/2026) */
+.secoes { align-self: flex-start; max-width: 100%; display: flex; flex-wrap: wrap; gap: 3px; padding: 4px; border-radius: 22px; background: rgba(20, 24, 26, .09); }
 .secoes::-webkit-scrollbar { display: none; }
 .secoes button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border: 0; border-radius: 999px; background: none; font-size: 12px; font-weight: 600; color: var(--tf); opacity: .62; white-space: nowrap; transition: background .25s var(--ease), color .25s var(--ease), opacity .25s var(--ease); }
 .secoes button.tem { opacity: 1; }
