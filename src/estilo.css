@@ -262,6 +262,12 @@ a { color: inherit; text-underline-offset: 3px; }
 .rv-nome b { min-width: 0; font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rv-titulo { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .rv-titulo b { font-size: 14.5px; }
+/* cópia leve do vídeo na nuvem (Joel, 05/12/2026): celular verde = dá para assistir no celular; cinza = ainda subindo */
+.rv-copia { flex: 0 0 auto; display: inline-flex; margin-left: auto; padding-left: 4px; color: var(--ink-faint); }
+.rv-copia.pronta { color: var(--sage); }
+.rv-copia.pronta path:first-child { opacity: 1; }
+.rv-copia.pronta path:last-child { fill: var(--surface); }
+.cel .rv-copia { margin-top: 1px; }
 .rv-sub { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rv-etqs { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 12px; }
 .rv-quando { flex: 0 0 auto; min-width: 124px; text-align: right; font-size: 12.5px; white-space: nowrap; }

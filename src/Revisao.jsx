@@ -266,13 +266,16 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
   // ---------- as linhas ----------
   const linhaRevisar = (v) => {
     const e = etiqueta(v), ag = agenciaDe(v), det = detalhe(v), qd = quando(v.desde);
+    // a cópia leve do vídeo já está na nuvem? (espelho `studio-revisao-detalhe-v1`, só leitura): celular verde ou cinza
+    const pronta = !!r.detalhe?.[v.slug]?.copia?.arq, dica = pronta ? "Cópia no celular pronta" : "Cópia ainda subindo";
+    const copia = <span className={`rv-copia${pronta ? " pronta" : ""}`} role="img" aria-label={dica} title={dica}>{Icone.celular}</span>;
     const etqs = <><span className={`etiqueta tom-${e.tom}`}>{e.texto}</span>{v.notas > 0 && <span className="etiqueta tom-neutro">{v.notas === 1 ? "1 nota sua" : `${v.notas} notas suas`}</span>}</>;
     if (celular) {
       return (
         <li key={v.slug}>
           <a className="cartao rv-video-cel" href={endereco(v.slug)} onClick={(ev) => { ev.preventDefault(); abrirNoCelular(v.slug); }}>
             <Capa src={capas[v.slug]} classe="grande" />
-            <span className="rv-nome"><span className="rv-titulo"><Bolinha ag={ag} /><b>{nomeUnico(v)}</b></span>
+            <span className="rv-nome"><span className="rv-titulo"><Bolinha ag={ag} /><b>{nomeUnico(v)}</b>{copia}</span>
               {det && <span className="suave rv-sub">{det}</span>}
               <span className="rv-etqs">{etqs}<span className="fraco">{qd}</span></span></span>
           </a>
@@ -282,7 +285,7 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
     return (
       <li className="cartao rv-cartao" key={v.slug}>
         <Capa src={capas[v.slug]} classe="alta" />
-        <span className="rv-nome"><span className="rv-titulo"><Bolinha ag={ag} /><b title={nomeUnico(v)}>{nomeUnico(v)}</b></span>
+        <span className="rv-nome"><span className="rv-titulo"><Bolinha ag={ag} /><b title={nomeUnico(v)}>{nomeUnico(v)}</b>{copia}</span>
           {det && <span className="suave rv-sub duas">{det}</span>}
           <span className="rv-etqs">{etqs}</span>
           <span className="rv-pe"><span className="fraco">{qd ? `entregue ${qd}` : ""}</span>

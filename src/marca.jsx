@@ -20,6 +20,7 @@ export const Marca = ({ tam = 26 }) => <span className="wm" style={{ fontSize: t
 const svg = (tam, corpo) => <svg className="ic" width={tam} height={tam} viewBox="0 0 24 24" aria-hidden="true">{corpo}</svg>;
 export const Icone = {
   mic: svg(19, SOLAR.mic),
+  celular: svg(18, SOLAR.celular),
   enviar: svg(17, SOLAR.enviar),
   atualizar: svg(17, SOLAR.atualizar),
   x: svg(17, SOLAR.x),
