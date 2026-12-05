@@ -28,7 +28,9 @@ export function proposta(v, avulsos = []) {
   const final = resto.replace(/\s*\([^)]*\)\s*$/, "").trim();
   const dia = v.aprovado ? new Date(v.aprovado) : new Date();
   // `criado`: quando o vídeo nasceu no Studio. O Ritmo usa para ver se ele já foi lançado à mão (studio.js, jaLancadoAMao)
-  const base = { chave: v.slug, cliente, data: diaLocal(dia), longo: false, semAuto: null, ...(Date.parse(v.criado) ? { criado: v.criado } : {}) };
+  // `titulo`: o nome do vídeo no Studio, para o Histórico de lançamentos do Ritmo mostrar de onde veio ("do Studio: …")
+  const base = { chave: v.slug, cliente, data: diaLocal(dia), longo: false, semAuto: null, ...(Date.parse(v.criado) ? { criado: v.criado } : {}),
+    ...(nome ? { titulo: nome.slice(0, 160) } : {}) };
   if (!cliente) return { ...base, headline: "", subcliente: final, semAuto: "não reconheci a agência pelo nome do vídeo" };
   if (cliente === "avulso") {
     // Avulso (05/12/2026): vai para a aba esporádica "Avulsos" do Ritmo com o valor que o Joel digitou no avulso.

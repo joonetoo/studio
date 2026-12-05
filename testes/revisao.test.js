@@ -94,6 +94,8 @@ describe("Lançar no Ritmo ao aprovar: o texto segue o padrão do Joel", () => {
     expect(proposta(v({ aprovado: ap, video: "357 · jan S03 (o avesso de um dia)", titulo: "✅ WIDE · OM Medical Spa (jan S03 · ajustes)" })).headline).toBe("jan S03");
     expect(proposta(v({ aprovado: ap, video: "360 · Janeiro Roxo", titulo: "✅ WIDE · Clínica Aurora (jan S04)" })).headline).toBe("jan S04");
     expect(proposta(v({ aprovado: ap, video: "361 · institucional", titulo: "✅ WIDE · Clínica Aurora (S05)" })).headline).toBe("semana 05");
+    // o nome do vídeo no Studio vai junto, sem o emoji, para o Histórico de lançamentos do Ritmo
+    expect(proposta(v({ aprovado: ap, video: "361 · institucional", titulo: "✅ WIDE · Clínica Aurora (S05)" })).titulo).toBe("WIDE · Clínica Aurora (S05)");
     expect(proposta(v({ slug: "w", aprovado: ap, dur: 68 }))).toMatchObject({ chave: "w", cliente: "wide", headline: "jan S02", subcliente: "Lívia Prates", data: "2026-12-04", longo: false, semAuto: null });
   });
   it("Wide com mais de 2 minutos: avisa no texto e marca como longo; sem duração conhecida, lança normal e avisa", () => {
