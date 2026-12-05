@@ -1,9 +1,12 @@
 // Contas puras da tela Demandas (sem tela e sem nuvem): fáceis de testar.
 
+import { linhaDoPedido } from "./avulsos.js";
+
 export const AGENCIAS = {
   wide: { nome: "WIDE", cor: "var(--wide)" },
   fabio: { nome: "Fábio", cor: "var(--fabio)" },
   wad: { nome: "WAD", cor: "var(--wad)" },
+  avulso: { nome: "Avulso", cor: "var(--av)" }, // demandas avulsas (05/12/2026): criadas no app, sem quadro
 };
 
 // Dia de hoje no relógio do aparelho (nunca toISOString, que é UTC: depois das 21h já seria amanhã).
@@ -44,8 +47,8 @@ export function jotaDoCard(card, jota) {
 export function alternar(selecao, card) {
   const i = selecao.findIndex((c) => c.id === card.id);
   if (i > -1) return selecao.filter((c) => c.id !== card.id);
-  const { id, ag, cli, tit, url, prazo, pai } = card;
-  return [...selecao, { id, ag, cli, tit, url, prazo: prazo ?? null, ...(pai ? { pai } : {}) }];
+  const { id, ag, cli, tit, url, prazo, pai, av } = card;
+  return [...selecao, { id, ag, cli, tit, url, prazo: prazo ?? null, ...(pai ? { pai } : {}), ...(av ? { av } : {}) }];
 }
 
 const quandoTexto = (d) => {
@@ -60,6 +63,7 @@ export function textoPedido({ cards, fala, quando = new Date(), aparelho = "Mac"
     `[Demandas] O Joel escolheu ${n} ${n === 1 ? "vídeo" : "vídeos"} para editar, nesta ordem (pedido de ${quandoTexto(quando)}, pelo ${aparelho}).`,
     "",
     ...cards.map((c, i) => {
+      if (c.ag === "avulso") return linhaDoPedido(c, i, ddmm); // avulso não tem card: vai tudo escrito
       const ag = AGENCIAS[c.ag]?.nome ?? c.ag;
       const tit = c.tit ? `: "${c.tit}"` : "";
       const pz = c.prazo ? ` (prazo ${ddmm(c.prazo)})` : "";

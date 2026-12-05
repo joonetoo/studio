@@ -14,6 +14,7 @@ export function agenciaDe(v) {
   if (t.startsWith("WIDE")) return "wide";
   if (/^F[ÁA]BIO/.test(t)) return "fabio";
   if (t.startsWith("WAD")) return "wad";
+  if (t.startsWith("AVULSO")) return "avulso"; // demanda avulsa (05/12/2026): "AVULSO · cliente (título) · av-xxxx"
   if (/\(wide\)\s*$/i.test(v?.video ?? "")) return "wide";
   return null;
 }

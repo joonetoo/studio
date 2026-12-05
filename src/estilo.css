@@ -975,3 +975,29 @@ html.escuro { --lim-verde: #8ACBA4; }
 .lim-chip.vermelho .lim-pct { color: var(--danger-texto); }
 .lim-chip.velho .lim-pct { color: var(--ink-faint); }
 .lim-folha { display: flex; flex-direction: column; gap: 16px; padding-left: 20px; padding-right: 20px; }
+
+/* ---------- Demandas avulsas (05/12/2026): o quarto quadro (lilás) e a janela de criar/ver ---------- */
+:root { --av: #CFC3EA; }
+html.escuro { --av: #BBADE3; }
+.ag-avulso, .fundo-avulso { background: var(--av); color: var(--tf); }
+.quadro-avulso .coluna-topo { background: var(--av); }
+.quadro-avulso .coluna-topo.sem-cabeca { flex-direction: row; align-items: center; justify-content: space-between; }
+.quadro-avulso .av-nova { flex: none; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--tf); color: var(--pf); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
+.quadro-avulso .coluna-cabeca .abrir { background: var(--tf); color: var(--pf); cursor: pointer; border: 0; }
+.dm .vazio .link { padding: 0; border: 0; background: none; color: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.av-janela { width: min(620px, 100%); }
+.av-form, .av-ver { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 16px; padding: 18px 20px 22px; }
+.av-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 0; margin: 0; padding: 0; border: 0; }
+.av-campo > span, .av-campo legend, .av-ver h3 { padding: 0; font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-soft); }
+.av-campo.curto { flex: 0 0 150px; }
+.av-campo input, .av-campo textarea { width: 100%; min-height: 42px; padding: 10px 13px; border: 1.5px solid transparent; border-radius: 14px; background: var(--wash); font-size: 15px; line-height: 1.4; resize: vertical; }
+.av-campo input:focus, .av-campo textarea:focus { outline: none; border-color: var(--ink); }
+.av-dois { display: flex; gap: 12px; }
+.av-pilulas { display: flex; flex-wrap: wrap; gap: 6px; }
+.av-pilulas .botao.ativa { background: var(--ink); color: var(--surface); }
+.av-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.av-ver section { display: flex; flex-direction: column; gap: 8px; }
+.av-ver .lt-link { color: var(--gold); font-weight: 700; overflow-wrap: anywhere; }
+.cel .av-dois { flex-direction: column; }
+.cel .av-campo.curto { flex: 1 1 auto; }
+.cel .av-form, .cel .av-ver { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }

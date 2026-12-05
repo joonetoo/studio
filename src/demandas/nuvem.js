@@ -4,6 +4,7 @@
 // Regras da skill zero-data-loss: leitura em três estados (dado / vazio de verdade / falhou), três tentativas,
 // e gravação condicional (só grava se a linha não mudou desde a leitura; senão lê de novo e refaz).
 import { supabase } from "../supa.js";
+import { LINHA_AVULSOS } from "./avulsos.js";
 
 export const LINHA_PEDIDOS = "demandas-pedidos-v1";
 export const LINHA_MAC = "demandas-mac-v1";
@@ -111,4 +112,34 @@ export async function mandarRevisao(envio) {
     await espera(300 + Math.random() * 500);
   }
   throw new Error("a fila mudou várias vezes seguidas");
+}
+
+// Demandas avulsas (05/12/2026): a linha `studio-avulsos-v1`, gravada só pela tela. Toda mudança é feita em cima da
+// leitura de AGORA (nunca da cópia da tela) e gravada só se a linha não mudou no meio: dois aparelhos nunca se apagam.
+// `mudar(itens)` recebe a lista crua da nuvem e devolve a nova; item que a tela não entende passa intacto.
+// Linha num formato estranho: recusa gravar por cima. Sem conexão: dá erro e não grava nada.
+export async function mudarAvulsos(mudar) {
+  for (let t = 0; t < 5; t++) {
+    const l = await lerLinha(LINHA_AVULSOS);
+    if (!l.ok) throw new Error("sem conexão com a nuvem");
+    if (l.valor && !Array.isArray(l.valor.itens)) throw new Error("a lista de avulsos na nuvem está num formato estranho");
+    const antes = l.valor ? l.valor.itens : [];
+    const itens = mudar(antes.slice());
+    if (!Array.isArray(itens)) throw new Error("mudança inválida");
+    if (JSON.stringify(itens) === JSON.stringify(antes)) return { valor: l.valor, carimbo: l.carimbo }; // nada a fazer (já estava assim)
+    const valor = { versao: 1, itens };
+    const agora = new Date().toISOString();
+    if (l.valor === null) {
+      const { error } = await supabase.from("app_data").insert({ id: LINHA_AVULSOS, data: valor, updated_at: agora });
+      if (!error) return { valor, carimbo: agora };
+      if (!/duplicate|conflict|23505/i.test(`${error.code} ${error.message}`)) throw error;
+    } else {
+      const { data, error } = await supabase.from("app_data").update({ data: valor, updated_at: agora })
+        .eq("id", LINHA_AVULSOS).eq("updated_at", l.carimbo).select("updated_at");
+      if (error) throw error;
+      if (data && data.length) return { valor, carimbo: agora };
+    }
+    await espera(300 + Math.random() * 500);
+  }
+  throw new Error("a lista de avulsos mudou várias vezes seguidas");
 }

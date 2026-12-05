@@ -62,4 +62,4 @@ export function nomeDoVideo(card) {
   return card.ag !== "wide" && card.prazo ? `${ag} · ${cli} (${ddmm(card.prazo)})` : `${ag} · ${cli}`;
 }
 
-export const SIGLAS = { wide: "WI", fabio: "FA", wad: "WA" };
+export const SIGLAS = { wide: "WI", fabio: "FA", wad: "WA", avulso: "AV" };

@@ -108,7 +108,7 @@ function Aprovado({ v, lancamento }) {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const reg = lancamento?.livro?.[v.slug] ?? null;
-  const prop = useMemo(() => proposta(v), [v]);
+  const prop = useMemo(() => proposta(v, lancamento?.avulsos), [v, lancamento?.avulsos]);
   const fazer = async (f) => { setOcupado(true); setErro(""); try { const res = await f(); if (res && res.ok === false) setErro(res.motivo ?? "Não deu agora."); } finally { setOcupado(false); } };
   const lancar = () => fazer(() => lancamento.lancar(v));
   const recusa = lancamento?.recusa(v.slug);

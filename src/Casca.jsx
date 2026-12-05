@@ -11,6 +11,7 @@ import { useRitmo } from "./revisao/useRitmo.js";
 import { aLancar, proposta } from "./revisao/lancamento.js";
 import { ColunaJota, FaixaJota } from "./jota/Jota.jsx";
 import { LimitesCelular, LimitesMac } from "./limites/Limites.jsx";
+import { useAvulsos } from "./demandas/useAvulsos.js";
 
 // A casca do Studio de produção: as três abas e o que elas dividem (os quadros e o sinal do Mac).
 // O Ritmo roda inteiro dentro de um quadro, com o código, os dados e as proteções dele: a casca
@@ -240,6 +241,7 @@ function Casca() {
   const [aba, setAba] = useState(() => { const a = lerLocal("studio-aba", "demandas"); return ABAS.some((x) => x.id === a) ? a : "demandas"; });
   // o Ritmo carrega na primeira vez que a aba abre, ou já na abertura se ficou edição guardada no aparelho
   const r = useEspelho(aba === "revisao"); // a lista e as capas do Studio de revisão (espelho que o Mac publica)
+  const av = useAvulsos(); // demandas avulsas (05/12/2026): o quarto quadro da Demandas e o lançamento delas no Ritmo
   const [ritmoAberto, setRitmoAberto] = useState(() => aba === "ritmo" || temCaixaDoRitmo());
   const [pedidoParado, setPedidoParado] = useState(false);
   // com um vídeo aberto no editor, a barra de cima encolhe e vira uma só: abas + volta para a lista + nome do vídeo
@@ -273,7 +275,7 @@ function Casca() {
   const [, setVolta] = useState(0);
   const [tentativa, setTentativa] = useState(0); // o Ritmo respondeu "depois" (não conferiu a nuvem): tenta de novo
   useEffect(() => {
-    const ps = aLancar(r.lista, ritmo.livro ?? {}).filter((p) => !recusados.current.has(p.chave));
+    const ps = aLancar(r.lista, ritmo.livro ?? {}, undefined, av.itens).filter((p) => !recusados.current.has(p.chave));
     if (!ps.length) return;
     // só com este app na versão publicada (um app antigo guardado no aparelho lançaria com as regras velhas)
     if (!versaoConferida || versaoNova) return;
@@ -287,20 +289,28 @@ function Casca() {
       if (res.ok === false) depois = setTimeout(() => setTentativa((n) => n + 1), 20000);
     }).finally(() => { lancando.current = false; setVolta((n) => n + 1); });
     return () => { if (depois) clearTimeout(depois); };
-  }, [r.lista, ritmo.livro, ritmo.pronto, ritmo.pedir, ritmoAberto, versaoConferida, versaoNova, tentativa]);
+  }, [r.lista, ritmo.livro, ritmo.pronto, ritmo.pedir, ritmoAberto, versaoConferida, versaoNova, tentativa, av.itens]);
+  // avulso lançado no Ritmo = avulso concluído (sai de "Abertos" sozinho; o Joel pode reabrir)
+  useEffect(() => {
+    if (av.ok !== true || !ritmo.livro) return;
+    const lancados = new Set(Object.values(ritmo.livro).filter((l) => l && !l.desfeito && l.avulso).map((l) => l.avulso));
+    const fechar = av.itens.filter((a) => !a.concluido && lancados.has(a.id));
+    for (const a of fechar) av.concluir(a.id).catch(() => { /* tenta de novo na próxima leitura */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [av.ok, av.itens, ritmo.livro]);
   const lancamento = useMemo(() => ({
-    livro: ritmo.livro, pronto: ritmo.pronto,
+    livro: ritmo.livro, pronto: ritmo.pronto, avulsos: av.itens,
     recusa: (chave) => recusados.current.get(chave) ?? null,
     lancar: async (v) => {
       if (!ritmoAberto) setRitmoAberto(true);
-      const res = await ritmo.pedir("lancar", { pedidos: [proposta(v)], forcar: true });
+      const res = await ritmo.pedir("lancar", { pedidos: [proposta(v, av.itens)], forcar: true });
       const falha = (res.falhas ?? [])[0];
       if (res.ok && !falha) recusados.current.delete(v.slug);
       return res.ok && !falha ? { ok: true } : { ok: false, motivo: falha?.motivo ?? res.motivo ?? "não deu para lançar agora" };
     },
     desfazer: (chave) => ritmo.pedir("desfazer", { chave }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [ritmo.livro, ritmo.pronto, ritmo.pedir, ritmoAberto]);
+  }), [ritmo.livro, ritmo.pronto, ritmo.pedir, ritmoAberto, av.itens]);
 
   useEffect(() => { const t = setInterval(() => setMinuto((n) => n + 1), 60000); return () => clearInterval(t); }, []);
 
@@ -383,7 +393,7 @@ function Casca() {
           </aside>
         )}
         <main className="palco">
-          <section className="aba" hidden={aba !== "demandas"}><Rede><Demandas d={d} celular={celular} acordado={acordado} aoAtencao={setPedidoParado} travado={travado} vaga={comJota ? vagaPedido : null} aoPedido={setComPedido} /></Rede></section>
+          <section className="aba" hidden={aba !== "demandas"}><Rede><Demandas d={d} av={av} celular={celular} acordado={acordado} aoAtencao={setPedidoParado} travado={travado} vaga={comJota ? vagaPedido : null} aoPedido={setComPedido} /></Rede></section>
           <section className="aba" hidden={aba !== "revisao"}><Rede><Revisao d={d} r={r} celular={celular} acordado={acordado} ativa={aba === "revisao"} aoEditor={setEditorAberto} vagaNaBarra={vagaDoEditor} lancamento={lancamento} /></Rede></section>
           {aba === "ritmo" && !ritmoCarregou && <p className="suave abrindo-ritmo" role="status">Abrindo o Ritmo…</p>}
           {ritmoAberto && <iframe ref={quadro} className="quadro-ritmo" title="Ritmo" src={RITMO_URL} hidden={aba !== "ritmo"} onLoad={() => setRitmoCarregou(true)} />}

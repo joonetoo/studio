@@ -5,6 +5,8 @@ import { acrescentarPedido } from "./nuvem.js";
 import { SIGLAS } from "../casca-logica.js";
 import { Icone } from "../marca.jsx";
 import Leitura from "./Leitura.jsx";
+import Avulso from "./Avulso.jsx";
+import { colunaAvulsos } from "./avulsos.js";
 
 // Aba Demandas: a mesma tela que nasceu em 04/12/2026 (os três quadros, a ordem dos toques, a fala e
 // "Mandar ao Jota"), agora dentro do Studio. Só lê os quadros; o que ela grava é o pedido, na linha
@@ -77,13 +79,15 @@ function useDitado(onTexto) {
   return { ouvindo, erro, comecar, parar };
 }
 
-export default function Demandas({ d, celular, acordado, aoAtencao, travado, vaga, aoPedido }) {
+export default function Demandas({ d, av, celular, acordado, aoAtencao, travado, vaga, aoPedido }) {
   const { quadros, lendo, erroQuadros, mac, pedidos, atualizarQuadros, atualizarFila, rapidoAte } = d;
   const [selecao, setSelecao] = useState(() => ler(LOCAL.selecao, []));
   const [fala, setFala] = useState(() => ler(LOCAL.fala, ""));
   // Studio 2.0: as seções de cada quadro viraram pílulas no topo dele, uma à vista por vez (a escolha fica no aparelho)
   const [secaoDe, setSecaoDe] = useState(() => ler(LOCAL.secao, {}));
   const [lendoCard, setLendoCard] = useState(null); // { card, secao } do card aberto na janela de leitura
+  const [janelaAv, setJanelaAv] = useState(null); // { avulso } (null dentro = novo) da janela de um avulso
+  const [apagadoAv, setApagadoAv] = useState(null); // { item, restam } durante os 10 s de desfazer de um avulso apagado
   const [filtro, setFiltro] = useState("tudo");
   // (se o Android descartou a página com a folha aberta, ela volta aberta: o histórico e a tela ficam de acordo)
   const [folha, setFolha] = useState(() => { try { return celular && !!window.history.state?.folhaDoPedido; } catch { return false; } });
@@ -138,8 +142,17 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado, vag
     setLendoCard(null);
     try { if (window.history.state?.cardAberto) window.history.back(); } catch { /* ok */ }
   }, []);
+  // ---- a janela de um avulso (nova ou existente): mesmo jeito da leitura (Esc e o voltar do Android fecham) ----
+  const abrirAvulso = useCallback((avulso) => {
+    try { window.history.pushState({ cardAberto: 1 }, ""); } catch { /* ok */ }
+    setJanelaAv({ avulso });
+  }, []);
+  const fecharAvulso = useCallback(() => {
+    setJanelaAv(null);
+    try { if (window.history.state?.cardAberto) window.history.back(); } catch { /* ok */ }
+  }, []);
   useEffect(() => {
-    const voltou = () => { setFolha(false); setLendoCard(null); };
+    const voltou = () => { setFolha(false); setLendoCard(null); setJanelaAv(null); };
     window.addEventListener("popstate", voltou);
     return () => window.removeEventListener("popstate", voltou);
   }, []);
@@ -279,7 +292,9 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado, vag
   const ordemDe = useMemo(() => new Map(selecao.map((c, i) => [c.id, i + 1])), [selecao]);
   const jota = mac?.jota ?? null;
 
-  const colunas = quadros?.colunas ?? [];
+  const itensAv = av?.itens;
+  const temAv = !!av;
+  const colunas = useMemo(() => [...(quadros?.colunas ?? []), ...(temAv ? [colunaAvulsos(itensAv ?? [])] : [])], [quadros, temAv, itensAv]);
   const contagem = (col) => (col.secoes ?? []).reduce((n, s) => n + (s.cards ?? []).filter((c) => !c.feito).length, 0);
 
   // As colunas só são refeitas quando muda o que elas mostram. Digitar ou ditar o pedido (que muda a cada
@@ -302,7 +317,7 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado, vag
               <span className={`prazo${pz.urgente && !c.feito ? " urgente" : ""}`}>{pz.urgente && !c.feito ? Icone.raio : Icone.prazo}{c.feito ? "concluído" : pz.texto}</span>
             </span>
           </button>
-          <button className="ler" aria-haspopup="dialog" onClick={() => abrirCard(c, secao)}>{Icone.ler}Ver o que está escrito</button>
+          <button className="ler" aria-haspopup="dialog" onClick={() => (c.ag === "avulso" ? abrirAvulso((itensAv ?? []).find((a) => `avulso:${a.id}` === c.id) ?? null) : abrirCard(c, secao))}>{Icone.ler}{c.ag === "avulso" ? "Ver e editar" : "Ver o que está escrito"}</button>
         </li>
       );
     };
@@ -313,13 +328,15 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado, vag
       const cards = sel?.cards ?? [];
       return (
         <section className={`coluna quadro-${col.ag}`} key={col.ag} aria-label={col.nome}>
-          <div className="coluna-topo">
+          <div className={`coluna-topo${mostrarCabeca ? "" : " sem-cabeca"}`}>
             {mostrarCabeca && (
               <h2 className="coluna-cabeca">
                 <span className={`bolinha ag-${col.ag}`} aria-hidden="true">{SIGLAS[col.ag] ?? ""}</span>
                 {col.nome}
                 <span className="fonte">{col.fonte}</span>
-                <a className="abrir" href={col.url} target="_blank" rel="noreferrer" aria-label={`Abrir o quadro ${col.nome}`}>Abrir {Icone.abrir}</a>
+                {col.avulsos
+                  ? <button className="abrir" onClick={() => abrirAvulso(null)} aria-label="Nova demanda avulsa">+ Nova</button>
+                  : <a className="abrir" href={col.url} target="_blank" rel="noreferrer" aria-label={`Abrir o quadro ${col.nome}`}>Abrir {Icone.abrir}</a>}
               </h2>
             )}
             <div className="secoes" role="tablist" aria-label={`Listas de ${col.nome}`}>
@@ -332,13 +349,14 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado, vag
                 );
               })}
             </div>
+            {col.avulsos && !mostrarCabeca && <button className="av-nova" onClick={() => abrirAvulso(null)} aria-label="Nova demanda avulsa">+ Nova</button>}
           </div>
           {sel && (cards.length ? (
             <>
               <ul className="lista">{cards.slice(0, MAX_POR_SECAO).map((c) => cartao(c, sel.nome))}</ul>
               {cards.length > MAX_POR_SECAO && <p className="vazio">E mais {cards.length - MAX_POR_SECAO} que não couberam aqui. Abra o quadro para ver todos.</p>}
             </>
-          ) : <p className="vazio">{/altera/i.test(sel.nome) ? "Nenhuma alteração pedida." : col.ag === "fabio" && /demanda/i.test(sel.nome) ? "Nada novo do Fábio. Quando ele criar um card, aparece aqui." : "Nada aqui agora."}</p>)}
+          ) : <p className="vazio">{col.avulsos ? (/conclu/i.test(sel.nome) ? "Nenhum avulso concluído ainda." : <>Nada avulso agora. Chegou pelo WhatsApp ou é do seu TikTok? <button className="link" onClick={() => abrirAvulso(null)}>Criar um</button></>) : /altera/i.test(sel.nome) ? "Nenhuma alteração pedida." : col.ag === "fabio" && /demanda/i.test(sel.nome) ? "Nada novo do Fábio. Quando ele criar um card, aparece aqui." : "Nada aqui agora."}</p>)}
         </section>
       );
     };
@@ -346,7 +364,7 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado, vag
     return visiveis.map((c) => coluna(c, !celular || filtro === "tudo"));
     // `tocar` muda junto com a trava (contagem e envio), que está na lista abaixo; o pedido parado ele lê na hora
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [colunas, ordemDe, jota, secaoDe, celular, filtro, emContagem, mandando, abrirCard]);
+  }, [colunas, ordemDe, jota, secaoDe, celular, filtro, emContagem, mandando, abrirCard, abrirAvulso, itensAv]);
 
   const ultimo = pedidos.filter((p) => !p?.conversa).at(-1); // as mensagens da conversa com o Jota não são pedido de vídeo
   const estUltimo = ultimo ? estadoDoPedido(ultimo, mac) : null;
@@ -438,6 +456,47 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado, vag
     </div>
   );
 
+  // avulso concluído ou apagado sai do pedido que ainda está sendo escolhido
+  useEffect(() => {
+    if (!itensAv || av?.ok !== true || envio || mandando) return; // só com a lista lida da nuvem nesta abertura
+    const abertos = new Set(itensAv.filter((a) => !a.concluido).map((a) => `avulso:${a.id}`));
+    setSelecao((sel) => (sel.some((c) => c.ag === "avulso" && !abertos.has(c.id)) ? sel.filter((c) => c.ag !== "avulso" || abertos.has(c.id)) : sel));
+  }, [itensAv, av?.ok, envio, mandando]);
+  // apagar um avulso: 10 s para desfazer (o item volta como estava)
+  useEffect(() => {
+    if (!apagadoAv) return;
+    if (apagadoAv.restam <= 0) { setApagadoAv(null); return; }
+    const t = setTimeout(() => setApagadoAv((x) => (x ? { ...x, restam: x.restam - 1 } : x)), 1000);
+    return () => clearTimeout(t);
+  }, [apagadoAv]);
+  const apagarAvulso = async (a) => {
+    const item = await av.apagar(a.id);
+    fecharAvulso();
+    if (item) setApagadoAv({ item, restam: 10 });
+  };
+  const desfazerApagar = async () => {
+    const x = apagadoAv; if (!x) return;
+    setApagadoAv(null);
+    try { await av.devolver(x.item); setAviso({ texto: `${x.item.cliente} voltou para os avulsos.`, tom: "ok" }); }
+    catch { setApagadoAv(x); setAviso({ texto: "Não consegui desfazer agora. Tente de novo.", tom: "erro" }); }
+  };
+  // A janela mostra sempre a versão mais nova do avulso (depois de Concluir/Salvar, ou se outro aparelho mudou).
+  const avAberto = janelaAv?.avulso ? ((itensAv ?? []).find((a) => a.id === janelaAv.avulso.id) ?? janelaAv.avulso) : null;
+  const janelaAvulso = janelaAv && (
+    <Avulso key={janelaAv.avulso?.id ?? "novo"} avulso={avAberto} usarDitado={useDitado}
+      aoFechar={(r) => { fecharAvulso(); if (r?.criado) setAviso({ texto: "Avulso criado. Toque nele para pôr no Pedido ao Jota.", tom: "ok" }); }}
+      salvar={av.salvar} concluir={av.concluir} apagar={apagarAvulso}
+      noPedido={!!janelaAv.avulso && selecao.some((c) => c.id === `avulso:${janelaAv.avulso.id}`)}
+      aoPedido={() => { const c = colunas.find((x) => x.avulsos)?.secoes[0].cards.find((x) => x.id === `avulso:${janelaAv.avulso.id}`); if (c) tocar(c); fecharAvulso(); }} />
+  );
+  const faixaApagado = apagadoAv && (
+    <div className="faixa neutro" role="status"><span>{apagadoAv.item.cliente} foi apagado dos avulsos.</span>
+      <button className="botao" onClick={desfazerApagar}>Desfazer ({apagadoAv.restam} s)</button></div>
+  );
+  const faixaAvulsos = av?.estranho
+    ? <div className="faixa neutro"><span>A lista de avulsos na nuvem está num formato que não reconheço. Não mexi nela.</span></div>
+    : null;
+
   const leitura = lendoCard && <Leitura key={lendoCard.card.id} card={lendoCard.card} secao={lendoCard.secao} estadoJota={jotaDoCard(lendoCard.card, jota)} aoFechar={fecharCard} />;
 
   const lidosAs = quadros?.atualizado ? `Quadros lidos às ${horaCurta(quadros.atualizado)}` : "";
@@ -457,11 +516,13 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado, vag
     return (
       <div className="dm com-jota">
         {avisosDosQuadros}
+        {faixaAvulsos}{faixaApagado}
         {avisos}
         <div className="dm-linha topo-dm"><h1 className="titulo-aba">Demandas</h1><span className="suave">Toque nos cards na ordem em que quer editar: o pedido aparece na coluna do Jota.</span><span className="fraco">{lidosAs}</span>{botaoAtualizar("botao")}</div>
         <div className="colunas">{colunasProntas}</div>
         {createPortal(<div className="pedido-no-jota">{painelPedido}</div>, vaga)}
         {leitura}
+        {janelaAvulso}
       </div>
     );
   }
@@ -469,6 +530,7 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado, vag
     return (
       <div className="dm">
         {avisosDosQuadros}
+        {faixaAvulsos}{faixaApagado}
         {avisos}
         <div className="mesa">
           <div className="colunas">{colunasProntas}</div>
@@ -478,6 +540,7 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado, vag
           </aside>
         </div>
         {leitura}
+        {janelaAvulso}
       </div>
     );
   }
@@ -493,6 +556,7 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado, vag
         {botaoAtualizar("botao redondo so-icone")}
       </div>
       {avisosDosQuadros}
+      {faixaAvulsos}{faixaApagado}
       {!folha && avisos}
       <div className="dm-rola">
         {lidosAs && <p className="fraco pequeno lidos-as">{lidosAs}</p>}
@@ -514,6 +578,7 @@ export default function Demandas({ d, celular, acordado, aoAtencao, travado, vag
         </div>
       )}
       {leitura}
+      {janelaAvulso}
     </div>
   );
 }

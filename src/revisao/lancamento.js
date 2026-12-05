@@ -9,6 +9,7 @@
 // livro do que já foi lançado, para nenhum vídeo entrar duas vezes.
 import { diaLocal } from "../demandas/logica.js";
 import { agenciaDe, nomeUnico, numeroETitulo } from "./logica.js";
+import { acharAvulso, tituloDe } from "../demandas/avulsos.js";
 
 // Só aprovações DEPOIS deste instante lançam sozinhas (os aprovados antes disso o Joel já lançou à mão).
 export const LIGADO_EM = "2026-12-04T17:35:00.000Z"; // 14h35 de 04/12/2026 (Brasília): a hora em que entrou no ar
@@ -16,7 +17,7 @@ const DOIS_MINUTOS = 120;
 const p2 = (n) => String(n).padStart(2, "0");
 const MES_CURTO = "jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez";
 
-export function proposta(v) {
+export function proposta(v, avulsos = []) {
   const cliente = agenciaDe(v);
   const nome = nomeUnico(v);
   const resto = nome.replace(/^[^·]+·\s*/, ""); // tira "WIDE · "
@@ -25,6 +26,15 @@ export function proposta(v) {
   const dia = v.aprovado ? new Date(v.aprovado) : new Date();
   const base = { chave: v.slug, cliente, data: diaLocal(dia), longo: false, semAuto: null };
   if (!cliente) return { ...base, headline: "", subcliente: final, semAuto: "não reconheci a agência pelo nome do vídeo" };
+  if (cliente === "avulso") {
+    // Avulso (05/12/2026): vai para a aba esporádica "Avulsos" do Ritmo com o valor que o Joel digitou no avulso.
+    const a = acharAvulso(v, avulsos ?? []);
+    if (!a) return { ...base, headline: final, subcliente: "", semAuto: "não achei qual avulso é este vídeo (falta o código av-… no nome)" };
+    const alteracao = /altera[çc][ãa]o|\bv\s?0?[2-9]\b/i.test(nome);
+    return { ...base, headline: `${a.cliente} · ${tituloDe(a)}`.slice(0, 120), subcliente: "", valor: a.valor, avulso: a.id,
+      semAuto: alteracao ? "é alteração de um vídeo já entregue e cobrado: não entra de novo no Ritmo"
+        : !(Number(a.valor) > 0) ? "avulso sem valor (TikTok ou sem preço): não entra no Ritmo" : null };
+  }
 
   let headline = "", subcliente = final;
   if (cliente === "wide") {
@@ -58,10 +68,10 @@ export function proposta(v) {
 }
 
 // Quais vídeos da lista devem lançar sozinhos agora: aprovados depois de LIGADO_EM, fora do livro do Ritmo e sem impedimento.
-export function aLancar(lista, livro, ligadoEm = LIGADO_EM) {
+export function aLancar(lista, livro, ligadoEm = LIGADO_EM, avulsos = []) {
   return (lista?.videos ?? [])
     .filter((v) => v.aprovado && Date.parse(v.aprovado) >= Date.parse(ligadoEm) && !(livro && livro[v.slug]))
-    .map(proposta).filter((p) => !p.semAuto);
+    .map((v) => proposta(v, avulsos)).filter((p) => !p.semAuto);
 }
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -69,7 +79,7 @@ const reais = (n) => `R$ ${Number(n).toLocaleString("pt-BR", { minimumFractionDi
 // "Lançado no Ritmo: Wide, aba dezembro · “semana 03” · R$ 50,00"
 export function textoDoLivro(l) {
   if (!l) return "";
-  const nomes = { wide: "Wide", fabio: "Fábio", wad: "WAD" };
+  const nomes = { wide: "Wide", fabio: "Fábio", wad: "WAD", avulsos: "Avulsos" };
   const mes = MESES[Number(String(l.ym ?? "").slice(5, 7)) - 1] ?? l.ym;
   return `${nomes[l.cliente] ?? l.cliente}, aba ${mes} · “${l.headline}” · ${reais(l.valor)}`;
 }
