@@ -195,7 +195,10 @@ export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "colu
   // (cabeça menor que no celular: a coluna precisa da altura para a conversa)
   const j = useJota({ d, r, acordado });
   const [janela, setJanela] = useState(null); // null | "lista" | "conversa"
-  useEffect(() => { if (abrirConversa) setJanela("conversa"); }, [abrirConversa]); // tocou no aviso "O Jota respondeu"
+  // tocou no aviso "O Jota respondeu". Só um toque NOVO abre: a coluna nasce de novo ao abrir um vídeo (vira a "mini" da
+  // barra) e não pode reabrir a conversa por causa de um toque antigo (Joel, 05/12/2026).
+  const toqueVisto = useRef(abrirConversa);
+  useEffect(() => { if (abrirConversa !== toqueVisto.current) { toqueVisto.current = abrirConversa; setJanela("conversa"); } }, [abrirConversa]);
   const fechar = useCallback(() => setJanela(null), []);
   const total = j.lista.contas.fazendo + j.lista.contas.esperando + j.lista.contas.fila;
   const janelas = (
@@ -254,7 +257,8 @@ export function FaixaJota({ d, r, acordado, abrirConversa = 0 }) {
   const fechar = useCallback(() => { setAberta(false); try { if (window.history.state?.folhaDoJota) window.history.back(); } catch { /* ok */ } }, []);
   useEffect(() => { const v = () => setAberta(!!window.history.state?.folhaDoJota); window.addEventListener("popstate", v); return () => window.removeEventListener("popstate", v); }, []);
   // tocou no aviso "O Jota respondeu": abre a folha com a conversa
-  useEffect(() => { if (abrirConversa && !window.history.state?.folhaDoJota) abrir(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [abrirConversa]);
+  const toqueVisto = useRef(abrirConversa); // só um toque novo abre (a faixa nasce de novo ao fechar um vídeo)
+  useEffect(() => { if (abrirConversa === toqueVisto.current) return; toqueVisto.current = abrirConversa; if (!window.history.state?.folhaDoJota) abrir(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [abrirConversa]);
   const ultima = [...j.falas].reverse().find((m) => m.q === "j");
   const c = j.lista.contas;
   return (
