@@ -7,12 +7,14 @@
    A pasta ritmo/ fica de fora: o Ritmo que roda aqui dentro tem o
    guarda-esqueleto dele (ritmo/sw.js), com as regras dele.
    ============================================================ */
-const VERSAO = 2;
+const VERSAO = 3;
 const ESCOPO = new URL(self.registration.scope).pathname;
 const PREFIXO = 'studio-esqueleto:' + ESCOPO + ':';
 const DO_RITMO = ESCOPO + 'ritmo/';
 const CACHE = PREFIXO + VERSAO;
 const PAGINA = new URL('./', self.registration.scope).href;
+// nos servidores de teste (registrado com ?dev=1, só para os avisos) não guarda nada: o código de teste muda a toda hora
+const DEV = new URL(self.location.href).searchParams.has('dev');
 
 // pega os arquivos que a pagina usa (script/css/icones) pra guardar junto
 function arquivosDaPagina(html){
@@ -66,11 +68,55 @@ self.addEventListener('activate', ev => {
   })());
 });
 
+/* ============================================================
+   Avisos (Web Push, Joel 05/12/2026). Quem manda é a ponte do Mac (ou a
+   nuvem, para "Mac sem dar sinal"); o conteúdo chega cifrado e o Chrome
+   abre. Aqui só mostra a notificação e, no toque, abre o Studio na tela
+   certa. Nenhum dado é guardado.
+   ============================================================ */
+self.addEventListener('push', ev => {
+  let d = {};
+  try{ d = ev.data ? ev.data.json() : {}; }catch(e){ d = {}; }
+  ev.waitUntil((async () => {
+    // com o Studio na frente, nesta tela, o aviso não precisa pular (a tela já mostra); "algo travou" e o teste sempre pulam
+    if(d.tipo !== 'travou' && d.tipo !== 'teste'){
+      const janelas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      if(janelas.some(c => c.focused && c.visibilityState === 'visible' && c.url.startsWith(self.registration.scope))) return;
+    }
+    await self.registration.showNotification(String(d.titulo || 'Studio de produção').slice(0, 80), {
+      body: String(d.texto || '').slice(0, 300),
+      tag: String(d.tag || 'studio').slice(0, 60),
+      renotify: true,
+      icon: new URL('icon-192-v2.png', self.registration.scope).href,
+      badge: new URL('icon-192-v2.png', self.registration.scope).href,
+      timestamp: Date.parse(d.quando) || Date.now(),
+      data: { abrir: typeof d.abrir === 'string' && d.abrir.startsWith('./') ? d.abrir : './' },
+    });
+  })());
+});
+
+self.addEventListener('notificationclick', ev => {
+  ev.notification.close();
+  const alvo = new URL(ev.notification.data?.abrir || './', self.registration.scope);
+  ev.waitUntil((async () => {
+    const janelas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const minha = janelas.find(c => c.url.startsWith(self.registration.scope) && !new URL(c.url).pathname.startsWith(DO_RITMO));
+    if(minha){
+      // o Studio já está aberto: traz para a frente e diz para onde ir (sem recarregar nada)
+      try{ await minha.focus(); }catch(e){}
+      minha.postMessage({ tipo: 'studio-abrir', busca: alvo.search });
+      return;
+    }
+    await self.clients.openWindow(alvo.href);
+  })());
+});
+
 function ehDeFora(u){
   return u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
 }
 
 self.addEventListener('fetch', ev => {
+  if(DEV) return;
   const req = ev.request;
   if(req.method !== 'GET') return;
   const u = new URL(req.url);
