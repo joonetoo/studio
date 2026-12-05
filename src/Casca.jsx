@@ -23,7 +23,7 @@ import { AvisosAqui } from "./avisos/Avisos.jsx";
 const RITMO_URL = import.meta.env.DEV ? (import.meta.env.VITE_RITMO_URL || "http://localhost:5197/") : `./ritmo/?v=${__CARIMBO__}`;
 const ABAS = [
   { id: "demandas", nome: "Demandas", icone: Icone.lista },
-  { id: "revisao", nome: "Studio de revisão", icone: Icone.filme },
+  { id: "revisao", nome: "Studio de revisão", curto: "Revisão", icone: Icone.filme },
   { id: "ritmo", nome: "Ritmo", icone: Icone.nota },
 ];
 const CACHE_QUADROS = "demandas-quadros-cache";
@@ -429,7 +429,7 @@ function Casca() {
           <div className="barra-pilula">
             {ABAS.map((a) => (
               <button key={a.id} className={aba === a.id ? "ativa" : ""} aria-current={aba === a.id ? "page" : undefined} onClick={() => irPara(a.id)} aria-label={a.nome}>
-                <span className="barra-ic">{a.icone}</span>{aba === a.id ? <span className="barra-nome">{a.nome}</span> : marca(a.id)}
+                <span className="barra-ic">{a.icone}{aba !== a.id && marca(a.id)}</span><span className="barra-nome">{a.curto || a.nome}</span>
               </button>
             ))}
           </div>

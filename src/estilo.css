@@ -798,17 +798,21 @@ html.escuro .cel { --sombra: none; }
 
 /* ---------- celular ---------- */
 .topo-cel { padding-bottom: 6px; }
-.barra { justify-content: center; padding: 6px 0 calc(10px + env(safe-area-inset-bottom)); border: 0; background: none; }
-.barra-pilula { display: flex; gap: 4px; padding: 6px; border-radius: 999px; background: var(--tf); color: var(--pf); }
+/* barra de baixo (Joel, 05/12/2026): os três botões sempre à vista, com ícone e nome, do mesmo tamanho; a escolhida só
+   ganha o fundo claro */
+.barra { justify-content: center; padding: 6px 8px calc(10px + env(safe-area-inset-bottom)); border: 0; background: none; }
+.barra-pilula { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; width: 100%; max-width: 420px; padding: 6px; border-radius: 999px; background: var(--tf); color: var(--pf); }
 html.escuro .barra-pilula { background: var(--wash); color: var(--ink); }
-.barra button { position: relative; flex: 0 0 auto; flex-direction: row; gap: 7px; height: 46px; min-width: 46px; padding: 0 13px; border-radius: 999px; font-size: 13px; font-weight: 600; color: inherit; white-space: nowrap; transition: background .3s var(--ease), color .3s var(--ease); }
-.barra button .barra-ic { width: auto; height: auto; border-radius: 0; background: none; color: inherit; opacity: .8; }
+.barra button { position: relative; min-width: 0; flex-direction: row; justify-content: center; gap: 5px; height: 46px; padding: 0 4px; border-radius: 999px; font-size: 13px; font-weight: 600; color: inherit; white-space: nowrap; transition: background .3s var(--ease), color .3s var(--ease); }
+.barra button .barra-ic { position: relative; flex: 0 0 auto; width: auto; height: auto; border-radius: 0; background: none; color: inherit; opacity: .8; }
+.barra-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .barra button.ativa { background: var(--pf); color: var(--tf); font-weight: 700; }
 html.escuro .barra button.ativa { background: var(--oliva); color: var(--oliva-tinta); }
 .barra button.ativa .barra-ic { background: none; color: inherit; opacity: 1; }
-.barra .conta, .barra .alerta { position: absolute; top: 3px; right: 3px; }
+.barra .conta, .barra .alerta { position: absolute; top: -7px; right: -9px; }
 .barra .conta { min-width: 17px; height: 17px; padding: 0 4px; font-size: 10px; background: var(--wa); color: var(--tf); }
-.barra .alerta { width: 11px; height: 11px; box-shadow: none; }
+.barra .alerta { top: -3px; right: -4px; width: 11px; height: 11px; box-shadow: none; }
+@media (max-width: 370px) { .barra button { font-size: 12.5px; } }
 .jt-faixa { padding: 6px 14px 6px 6px; border: 0; border-radius: 999px; background: var(--surface); }
 .jt-folha { background: var(--surface); }
 .jt-folha-cab { gap: 8px; padding: 0 12px 8px; }
