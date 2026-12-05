@@ -7,7 +7,7 @@
    A pasta ritmo/ fica de fora: o Ritmo que roda aqui dentro tem o
    guarda-esqueleto dele (ritmo/sw.js), com as regras dele.
    ============================================================ */
-const VERSAO = 3;
+const VERSAO = 4;
 const ESCOPO = new URL(self.registration.scope).pathname;
 const PREFIXO = 'studio-esqueleto:' + ESCOPO + ':';
 const DO_RITMO = ESCOPO + 'ritmo/';
@@ -88,7 +88,7 @@ self.addEventListener('push', ev => {
       tag: String(d.tag || 'studio').slice(0, 60),
       renotify: true,
       icon: new URL('icon-192-v2.png', self.registration.scope).href,
-      badge: new URL('icon-192-v2.png', self.registration.scope).href,
+      badge: new URL('badge-96.png', self.registration.scope).href,
       timestamp: Date.parse(d.quando) || Date.now(),
       data: { abrir: typeof d.abrir === 'string' && d.abrir.startsWith('./') ? d.abrir : './' },
     });
