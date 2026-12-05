@@ -74,7 +74,7 @@ export function AvatarRosto({ tam = 36, fora = false }) {
   return (
     <svg className={`jt-av${fora ? " fora" : ""}`} viewBox="0 0 200 200" width={tam} height={tam} aria-hidden="true" style={{ flex: "0 0 auto" }}>
       <defs><clipPath id={`r${id}`}><circle cx="100" cy="100" r="100" /></clipPath></defs>
-      <circle cx="100" cy="100" r="100" fill="#F6CC4A" />
+      <circle cx="100" cy="100" r="100" fill="var(--cena, #EBCB73)" />
       <g clipPath={`url(#r${id})`} transform="translate(0 8)"><Busto dorme={fora} /></g>
     </svg>
   );

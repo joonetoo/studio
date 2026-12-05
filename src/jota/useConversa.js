@@ -7,7 +7,8 @@ export const LINHA_CONVERSA = "studio-jota-conversa-v1";
 const CACHE = "studio-jota-conversa";
 const lerLocal = () => { try { return JSON.parse(localStorage.getItem(CACHE)) ?? null; } catch { return null; } };
 
-export function useConversa() {
+// `rapido` (ref): enquanto o Joel espera a resposta do Jota, pergunta a cada 2 s em vez de 6 s
+export function useConversa(rapido) {
   const [dado, setDado] = useState(lerLocal); // { valor, carimbo }
   const atual = useRef(dado);
   atual.current = dado;
@@ -27,11 +28,12 @@ export function useConversa() {
   }, []);
   useEffect(() => {
     atualizar();
-    const t = setInterval(() => { if (document.visibilityState === "visible") atualizar(); }, 5000);
+    let passo = 0;
+    const t = setInterval(() => { passo++; if (document.visibilityState === "visible" && (rapido?.current || passo % 3 === 0)) atualizar(); }, 2000);
     const vis = () => { if (document.visibilityState === "visible") atualizar(); };
     document.addEventListener("visibilitychange", vis);
     window.addEventListener("online", vis);
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", vis); window.removeEventListener("online", vis); };
-  }, [atualizar]);
+  }, [atualizar, rapido]);
   return { espelho: dado?.valor ?? null, atualizar };
 }

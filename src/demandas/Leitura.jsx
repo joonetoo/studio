@@ -86,7 +86,7 @@ export default function Leitura({ card, secao, estadoJota, aoFechar }) {
             </div>
           </div>
           <a className="botao" href={card.url} target="_blank" rel="noreferrer">Abrir no {fonte} {Icone.abrir}</a>
-          <button ref={fechar} className="botao so-icone" onClick={aoFechar} aria-label="Fechar">{Icone.x}</button>
+          <button ref={fechar} className="botao so-icone fechar" onClick={aoFechar} aria-label="Fechar" title="Fechar (Esc)">{Icone.x}</button>
         </header>
 
         <div className="lt-corpo">

@@ -1,38 +1,44 @@
 /* Studio de produção: a identidade do Ritmo no app inteiro (paleta, letras, cartões e botões dele). */
-/* Studio 2.0 (04/12/2026), direção A "Cartolina": creme, tinta preta e três cores lisas, uma por agência.
-   Os nomes das variáveis são os de antes (o app inteiro lê por eles); só os valores e alguns novos mudaram. */
+/* Studio 2.0 (04/12/2026). Cores "Cartolina suave": a direção que o Joel escolheu, ajustada depois de ele ver ao vivo
+   (creme menos claro, amarelo mais calmo, escuro em grafite quente em vez de preto). Ele testou a Sálvia (verde) e não
+   gostou. Botões chapados; só os cartões grandes têm uma sombra bem leve.
+   Os nomes das variáveis são os de antes (o app inteiro lê por eles). */
 :root {
-  --bg: #EDE4CF; --surface: #FAF5E8; --wash: #F2EAD7;
-  --ink: #18150F; --ink-soft: #575041; --ink-faint: #7A7260;
-  --hair: rgba(24, 21, 15, .10); --hair-forte: rgba(24, 21, 15, .22);
-  --sage: #2F7D5B; --sage-wash: #CDE6D2; --sage-deep: #1F5A40;
-  --gold: #7A5200; --gold-wash: #F9E6A6; --gold-deep: #4A3300;
-  --lav-wash: #CFDDF6; --lav-deep: #1D3A6E;
-  --ouro: #F6CC4A; --ouro-tinta: #18150F; --ponto-marca: #F08A5D;
-  --oliva: #18150F; --oliva-tinta: #FAF5E8; --oliva-suave: #B9B19C;
-  --danger: #C7361F; --danger-texto: #A32A17; --danger-wash: rgba(199, 54, 31, .13);
-  --pilula: rgba(24, 21, 15, .07);
-  --sombra: none; --sombra-xs: 0 1px 2px rgba(24, 21, 15, .10);
+  --bg: #E2D9C5; --surface: #F7F2E7; --wash: #ECE5D5;
+  --ink: #1F1C17; --ink-soft: #5A5346; --ink-faint: #7C7464;
+  --hair: rgba(31, 28, 23, .10); --hair-forte: rgba(31, 28, 23, .22);
+  --sage: #2F7D5B; --sage-wash: #D3E6D4; --sage-deep: #1F5A40;
+  --gold: #6E5208; --gold-wash: #F3E3AE; --gold-deep: #4A3706;
+  --lav-wash: #D3DFF3; --lav-deep: #1D3A6E;
+  --ouro: #E9C766; --ouro-tinta: #1F1C17; --ponto-marca: #E08A66;
+  --oliva: #1F1C17; --oliva-tinta: #F7F2E7; --oliva-suave: #B9B19C;
+  --danger: #C7361F; --danger-texto: #A32A17; --danger-wash: rgba(199, 54, 31, .12);
+  --pilula: rgba(31, 28, 23, .07);
+  --sombra: 0 1px 2px rgba(31, 28, 23, .04), 0 10px 24px -18px rgba(31, 28, 23, .22); --sombra-xs: none;
   --foco: #1F5FBF;
-  --wi: #9CB9EC; --fa: #F6CC4A; --wa: #F08A5D; /* WIDE, Fábio, WAD: a mesma cor em todo lugar */
+  --wi: #A9C0E8; --fa: #EBCB73; --wa: #EC9A78; /* WIDE, Fábio, WAD: a mesma cor em todo lugar */
+  --tf: #1F1C17; --pf: #F7F2E7; /* tinta e papel fixos: letra escura em cima de cor, nos dois temas */
+  --cena: #EBCB73; /* o fundo do desenho do Jota */
   --r-card: 26px; --r-btn: 999px; --h-btn: 36px;
   --ease: cubic-bezier(.16, 1, .3, 1);
   --titulo: "Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif;
 }
-/* a versão noite: o tema escuro do app, e também a barra do editor e a tela do vídeo no celular (sempre escuras) */
-html.escuro, .topo.compacto, .tv {
-  --bg: #16130E; --surface: #221E17; --wash: #2C271F;
-  --ink: #F6F0E1; --ink-soft: #C2BAA6; --ink-faint: #958D7A;
-  --hair: rgba(246, 240, 225, .10); --hair-forte: rgba(246, 240, 225, .22);
-  --sage: #7FCB9F; --sage-wash: #21382B; --sage-deep: #A9E0BF;
-  --gold: #F6CC4A; --gold-wash: #453914; --gold-deep: #F9DD85;
-  --lav-wash: #263652; --lav-deep: #BCD0F5;
-  --ouro: #F6CC4A; --ponto-marca: #F08A5D;
-  --danger: #F08A5D; --danger-texto: #F6A486; --danger-wash: rgba(240, 138, 93, .16);
-  --oliva: #F6CC4A; --oliva-tinta: #18150F; --oliva-suave: #5A4A10;
-  --pilula: rgba(246, 240, 225, .08);
-  --sombra-xs: 0 1px 2px rgba(0, 0, 0, .35);
+/* tema escuro: grafite quente, não preto (pedido do Joel: "pretão demais não é agradável"); o destaque é creme, não amarelo */
+html.escuro {
+  --bg: #272420; --surface: #322E28; --wash: #3D3831;
+  --ink: #F1EBDD; --ink-soft: #C4BCA9; --ink-faint: #968E7C;
+  --hair: rgba(241, 235, 221, .09); --hair-forte: rgba(241, 235, 221, .20);
+  --sage: #8ACBA4; --sage-wash: #2B4234; --sage-deep: #B2DFC3;
+  --gold: #E0C06A; --gold-wash: #4A4124; --gold-deep: #EFD78F;
+  --lav-wash: #2D3B54; --lav-deep: #C3D4F2;
+  --ouro: #E0C06A; --ouro-tinta: #1F1C17; --ponto-marca: #E79878;
+  --danger: #EE9079; --danger-texto: #F4A892; --danger-wash: rgba(238, 144, 121, .15);
+  --oliva: #F1EBDD; --oliva-tinta: #272420; --oliva-suave: #6A6355;
+  --pilula: rgba(241, 235, 221, .07);
+  --sombra: 0 12px 26px -20px rgba(0, 0, 0, .55); --sombra-xs: none;
   --foco: #8FB4F5;
+  --wi: #A9C0E8; --fa: #E0C06A; --wa: #E79878;
+  --cena: #4A443B;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -595,13 +601,13 @@ html.escuro .cel { --sombra: none; }
 
 /* etiquetas, contagens, agências */
 .etiqueta { height: 24px; padding: 0 10px; font-weight: 600; }
-.tom-nota { color: var(--ink); } html.escuro .tom-nota, .tv .tom-nota, .topo.compacto .tom-nota { color: var(--gold-deep); }
-.tom-alt { color: var(--ink); } html.escuro .tom-alt, .tv .tom-alt, .topo.compacto .tom-alt { color: var(--lav-deep); }
+.tom-nota { color: var(--ink); } html.escuro .tom-nota { color: var(--gold-deep); }
+.tom-alt { color: var(--ink); } html.escuro .tom-alt { color: var(--lav-deep); }
 .conta { min-width: 21px; height: 21px; padding: 0 6px; border-radius: 999px; background: var(--ouro); color: var(--ouro-tinta); font-weight: 700; }
 .conta.apagada { background: var(--pilula); color: var(--ink-soft); }
-.ag-wide, .fundo-wide { background: var(--wi); color: #18150F; }
-.ag-fabio, .fundo-fabio { background: var(--fa); color: #18150F; }
-.ag-wad, .fundo-wad { background: var(--wa); color: #18150F; }
+.ag-wide, .fundo-wide { background: var(--wi); color: var(--tf); }
+.ag-fabio, .fundo-fabio { background: var(--fa); color: var(--tf); }
+.ag-wad, .fundo-wad { background: var(--wa); color: var(--tf); }
 .bolinha { font-weight: 700; letter-spacing: .02em; }
 .ordem { width: 24px; height: 24px; background: var(--oliva); color: var(--oliva-tinta); font-weight: 700; }
 .pilula { gap: 3px; padding: 4px; border-radius: 999px; }
@@ -648,19 +654,9 @@ html.escuro .cel { --sombra: none; }
 .titulo-aba { font-size: 32px; font-weight: 700; letter-spacing: -.035em; line-height: 1; }
 
 /* ---------- o Jota ---------- */
-/* a coluna dele é um cartão de tinta preta no tema claro: as cores de dentro são as da versão noite */
-.jt, .jt-faixa, .jt-folha {
-  --surface: #18150F; --wash: #2A2620; --ink: #FAF5E8; --ink-soft: #C2BAA6; --ink-faint: #958D7A;
-  --hair: rgba(250, 245, 232, .12); --hair-forte: rgba(250, 245, 232, .24); --pilula: rgba(250, 245, 232, .09);
-  --sage: #7FCB9F; --sage-wash: #21382B; --sage-deep: #A9E0BF; --gold: #F6CC4A; --gold-wash: #453914; --gold-deep: #F9DD85;
-  --lav-wash: #263652; --lav-deep: #BCD0F5; --danger: #F08A5D; --danger-texto: #F6A486; --danger-wash: rgba(240, 138, 93, .16);
-  --oliva: #F6CC4A; --oliva-tinta: #18150F; --oliva-suave: #5A4A10; --foco: #8FB4F5;
-  color: var(--ink);
-}
-html.escuro .jt, html.escuro .jt-faixa, html.escuro .jt-folha { --surface: #221E17; --wash: #2C271F; }
 .jt { flex: 1 1 auto; height: auto; border-radius: var(--r-card); background: var(--surface); }
 .jt > .jt-cab, .jt-cab { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 10px 6px; }
-.jt-palco { position: relative; flex: 0 0 auto; aspect-ratio: 3.2; max-height: 130px; border-radius: 18px; background: #F6CC4A; overflow: hidden; transition: filter .4s var(--ease); }
+.jt-palco { position: relative; flex: 0 0 auto; aspect-ratio: 3.2; max-height: 130px; border-radius: 18px; background: var(--cena); overflow: hidden; transition: filter .4s var(--ease); }
 .jt-palco.fora { filter: saturate(.25) brightness(.72); }
 .jt-palco.nao-sei { filter: saturate(.6); }
 .jt-cena { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -678,12 +674,12 @@ html.escuro .jt, html.escuro .jt-faixa, html.escuro .jt-folha { --surface: #221E
 .jt-conversa, .jt-janela .jt-fio { background: none; }
 .jt-grupo h4 { font-weight: 600; letter-spacing: .04em; }
 .jt-em { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--wash); font-size: 13px; }
-.jt-em.agora { background: #F6CC4A; color: #18150F; }
+.jt-em.agora { background: var(--ouro); color: var(--tf); }
 .jt-etq { border-radius: 999px; font-weight: 600; }
 .jt-ele { border: 0; border-radius: 16px; background: var(--wash); }
-.jt-eu { border-radius: 16px; background: #F6CC4A; color: #18150F; }
-.jt-eu small { color: rgba(24, 21, 15, .65); }
-.jt-eu .jt-txt code, .jt-eu .jt-txt pre { background: rgba(24, 21, 15, .12); }
+.jt-eu { border-radius: 16px; background: var(--ouro); color: var(--ouro-tinta); }
+.jt-eu small { color: rgba(20, 24, 26, .65); }
+.jt-eu .jt-txt code, .jt-eu .jt-txt pre { background: rgba(20, 24, 26, .12); }
 .jt-ev { border-radius: 999px; }
 .jt-escrever { align-items: center; gap: 4px; margin: 0 10px 10px; padding: 5px 5px 5px 6px; border-top: 0; border-radius: 26px; background: var(--wash); }
 .jt-escrever:focus-within { outline: 2px solid var(--foco); outline-offset: 1px; }
@@ -697,11 +693,12 @@ html.escuro .jt, html.escuro .jt-faixa, html.escuro .jt-folha { --surface: #221E
 .jt-janela-cab { border-bottom: 0; }
 .jt-janela-cab .jt-quem { flex-direction: column; align-items: flex-start; gap: 2px; padding: 0; }
 .jt-janela-cab .jt-estado { text-align: left; }
-/* o pedido que nasce em Demandas, dentro da coluna: o cartão amarelo (amarelo = falar com o Jota) */
+/* o pedido que nasce em Demandas, dentro da coluna: cartão na cor de "falar com o Jota" */
 .jt-vaga { padding: 0 10px 6px; }
-.jt-vaga .pedido-no-jota { padding: 14px; border-radius: 20px; background: #F6CC4A; color: #18150F;
-  --ink: #18150F; --ink-soft: #4A3D12; --ink-faint: #6B5A1F; --hair: rgba(24, 21, 15, .14); --hair-forte: rgba(24, 21, 15, .28); --pilula: rgba(24, 21, 15, .10);
-  --wash: rgba(255, 255, 255, .5); --ouro: #18150F; --ouro-tinta: #F6CC4A; --oliva: #18150F; --oliva-tinta: #F6CC4A; --danger-texto: #8A1F0F; --danger: #8A1F0F; --foco: #1F5FBF; }
+.jt-vaga .pedido-no-jota { padding: 14px; border-radius: 20px; background: var(--ouro); color: var(--tf);
+  --ink: #14181A; --ink-soft: #4A4326; --ink-faint: #6B6238; --hair: rgba(20, 24, 26, .14); --hair-forte: rgba(20, 24, 26, .28); --pilula: rgba(20, 24, 26, .10);
+  --wash: rgba(255, 255, 255, .55); --oliva: #14181A; --oliva-tinta: #FBFCF8; --danger-texto: #8A1F0F; --danger: #8A1F0F; --foco: #1F5FBF; }
+.jt-vaga .pedido-no-jota .botao.ouro { background: #14181A; color: #FBFCF8; }
 .pedido textarea { border: 0; }
 .jt-vaga .pedido textarea::placeholder { color: var(--ink-faint); }
 .rodape-pedido { border-top-color: var(--hair); }
@@ -713,7 +710,7 @@ html.escuro .jt, html.escuro .jt-faixa, html.escuro .jt-folha { --surface: #221E
 .jt-mini-botao { position: relative; display: block; padding: 0; border: 0; border-radius: 50%; background: none; }
 .topo.compacto .jt-mini-botao svg { width: 34px; height: 34px; }
 .jt-mini-ponto { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink-faint); box-shadow: 0 0 0 3px var(--bg); }
-.jt-mini-ponto.trabalhando { background: var(--sage); } .jt-mini-ponto.esperando { background: #F6CC4A; } .jt-mini-ponto.fora { background: var(--danger); }
+.jt-mini-ponto.trabalhando { background: var(--sage); } .jt-mini-ponto.esperando { background: var(--gold); } .jt-mini-ponto.fora { background: var(--danger); }
 .jt-av.fora { filter: saturate(.25) brightness(.8); }
 /* o Jota se mexe conforme o que está fazendo de verdade */
 @media (prefers-reduced-motion: no-preference) {
@@ -736,17 +733,17 @@ html.escuro .jt, html.escuro .jt-faixa, html.escuro .jt-folha { --surface: #221E
 .dm.com-jota .topo-dm { align-items: center; gap: 14px; margin-top: 0; padding-top: 0; border-top: 0; }
 .coluna { gap: 0; padding: 0; border: 0; box-shadow: none; overflow: hidden; }
 .dm.cel .coluna { padding: 0; }
-.coluna-topo { display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 12px; color: #18150F; }
+.coluna-topo { display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 12px; color: var(--tf); }
 .quadro-wide .coluna-topo { background: var(--wi); } .quadro-fabio .coluna-topo { background: var(--fa); } .quadro-wad .coluna-topo { background: var(--wa); }
 .coluna-cabeca { gap: 10px; margin: 0; padding: 0; border: 0; font-size: 21px; font-weight: 700; }
-.coluna-cabeca .bolinha { width: 34px; height: 34px; background: #18150F; color: #FAF5E8; font-size: 11.5px; }
+.coluna-cabeca .bolinha { width: 34px; height: 34px; background: var(--tf); color: var(--pf); font-size: 11.5px; }
 .coluna-cabeca .fonte { color: inherit; opacity: .75; font-family: "Instrument Sans", sans-serif; letter-spacing: 0; }
-.coluna-cabeca .abrir, .dm.cel .coluna-cabeca .abrir { min-height: 30px; padding: 0 11px; border-radius: 999px; background: rgba(24, 21, 15, .10); color: inherit; text-decoration: none; font-family: "Instrument Sans", sans-serif; letter-spacing: 0; }
-.secoes { align-self: flex-start; max-width: 100%; display: flex; gap: 3px; padding: 4px; border-radius: 999px; background: rgba(24, 21, 15, .09); overflow-x: auto; scrollbar-width: none; }
+.coluna-cabeca .abrir, .dm.cel .coluna-cabeca .abrir { min-height: 30px; padding: 0 11px; border-radius: 999px; background: rgba(20, 24, 26, .10); color: inherit; text-decoration: none; font-family: "Instrument Sans", sans-serif; letter-spacing: 0; }
+.secoes { align-self: flex-start; max-width: 100%; display: flex; gap: 3px; padding: 4px; border-radius: 999px; background: rgba(20, 24, 26, .09); overflow-x: auto; scrollbar-width: none; }
 .secoes::-webkit-scrollbar { display: none; }
-.secoes button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border: 0; border-radius: 999px; background: none; font-size: 12px; font-weight: 600; color: #18150F; opacity: .62; white-space: nowrap; transition: background .25s var(--ease), color .25s var(--ease), opacity .25s var(--ease); }
+.secoes button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border: 0; border-radius: 999px; background: none; font-size: 12px; font-weight: 600; color: var(--tf); opacity: .62; white-space: nowrap; transition: background .25s var(--ease), color .25s var(--ease), opacity .25s var(--ease); }
 .secoes button.tem { opacity: 1; }
-.secoes button.ativa { background: #18150F; color: #FAF5E8; opacity: 1; }
+.secoes button.ativa { background: var(--tf); color: var(--pf); opacity: 1; }
 .secoes .quanto { font-weight: 700; }
 .dm.cel .secoes button { height: 36px; padding: 0 14px; font-size: 13px; }
 .coluna .lista { gap: 8px; padding: 10px; }
@@ -795,20 +792,21 @@ html.escuro .jt, html.escuro .jt-faixa, html.escuro .jt-folha { --surface: #221E
 .rv-video-cel { border-radius: 24px; }
 /* o editor aberto: uma barra só, sempre na versão noite (o editor é escuro) */
 .topo.compacto { min-height: 56px; gap: 10px; border-bottom: 0; background: var(--bg); color: var(--ink); }
-.rv-editor { background: #16130E; }
+.rv-editor { background: var(--bg); }
 .be-nome b { font-weight: 700; }
 
 /* ---------- celular ---------- */
 .topo-cel { padding-bottom: 6px; }
 .barra { justify-content: center; padding: 6px 0 calc(10px + env(safe-area-inset-bottom)); border: 0; background: none; }
-.barra-pilula { display: flex; gap: 4px; padding: 6px; border-radius: 999px; background: #18150F; color: #FAF5E8; }
-html.escuro .barra-pilula { background: var(--surface); color: var(--ink); }
+.barra-pilula { display: flex; gap: 4px; padding: 6px; border-radius: 999px; background: var(--tf); color: var(--pf); }
+html.escuro .barra-pilula { background: var(--wash); color: var(--ink); }
 .barra button { position: relative; flex: 0 0 auto; flex-direction: row; gap: 7px; height: 46px; min-width: 46px; padding: 0 13px; border-radius: 999px; font-size: 13px; font-weight: 600; color: inherit; white-space: nowrap; transition: background .3s var(--ease), color .3s var(--ease); }
 .barra button .barra-ic { width: auto; height: auto; border-radius: 0; background: none; color: inherit; opacity: .8; }
-.barra button.ativa { background: #F6CC4A; color: #18150F; font-weight: 700; }
+.barra button.ativa { background: var(--pf); color: var(--tf); font-weight: 700; }
+html.escuro .barra button.ativa { background: var(--oliva); color: var(--oliva-tinta); }
 .barra button.ativa .barra-ic { background: none; color: inherit; opacity: 1; }
 .barra .conta, .barra .alerta { position: absolute; top: 3px; right: 3px; }
-.barra .conta { min-width: 17px; height: 17px; padding: 0 4px; font-size: 10px; background: var(--wa); color: #18150F; }
+.barra .conta { min-width: 17px; height: 17px; padding: 0 4px; font-size: 10px; background: var(--wa); color: var(--tf); }
 .barra .alerta { width: 11px; height: 11px; box-shadow: none; }
 .jt-faixa { padding: 6px 14px 6px 6px; border: 0; border-radius: 999px; background: var(--surface); }
 .jt-folha { background: var(--surface); }
@@ -838,3 +836,65 @@ html.escuro .barra-pilula { background: var(--surface); color: var(--ink); }
 .jt-vaga { flex: 0 0 auto; max-height: none; overflow: visible; }
 .jt:has(.jt-vaga:not([hidden])) .jt-renders .rv-rd-linha { display: none; }
 .jt:has(.jt-vaga:not([hidden])) .jt-lista { min-height: 0; }
+
+/* ================================================================ AJUSTES DO JOEL AO VIVO (04/12/2026, noite)
+   Profundidade (sombra suave nos cartões), Jota no tema (não mais sempre escuro), chat maior, lateral arrumada,
+   configurações, X vermelho, cada coluna do Studio de revisão rolando sozinha. */
+/* profundidade só nos cartões grandes, e bem leve; botões, pílulas e tijolos ficam chapados (o Joel não gostou do relevo neles) */
+.cartao, .coluna, .rv-cartao, .jt, .leitura { box-shadow: var(--sombra); }
+.pilula button.ativa, .botao, .rv-tijolo, .jt-faixa { box-shadow: none; }
+.botao.pequeno { box-shadow: inset 0 0 0 1.5px var(--hair-forte); }
+.faixa .botao, .contagem .botao { box-shadow: inset 0 0 0 1.5px currentColor; }
+.coluna .dm-card { box-shadow: none; }
+.jt-folha { box-shadow: none; }
+.topo.compacto { background: var(--bg); color: var(--ink); }
+.rv-editor { background: var(--bg); }
+.tv { background: var(--bg); color: var(--ink); }
+/* a lateral: logo, engrenagem e abas num cartão só (antes ficavam soltos em cima do fundo) */
+.lat-topo { flex: 0 0 auto; position: relative; display: flex; flex-direction: column; gap: 10px; padding: 12px 10px 10px; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--sombra); }
+.lat-marca { padding: 0 2px 0 4px; }
+.lat-marca .botao { margin-left: auto; }
+.fina .lat-topo { align-items: center; padding: 0; background: none; box-shadow: none; }
+.fina .lat-marca { flex-direction: column; gap: 8px; padding: 0; }
+.fina .lat-marca .botao { margin: 0; }
+.cfg { position: absolute; z-index: 40; top: 58px; left: 10px; width: 276px; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 22px; background: var(--surface); box-shadow: 0 0 0 1px var(--hair), 0 24px 50px -20px rgba(0, 0, 0, .45); animation: sobe .22s var(--ease); }
+.fina .cfg { top: 0; left: 62px; }
+.topo-cel { position: relative; }
+.topo-cel .cfg { top: calc(100% + 4px); left: auto; right: 14px; }
+.cfg h3 { font-family: var(--titulo); font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
+.cfg .rotulo { margin: 0; }
+.cfg .pilula { margin: 0; align-self: stretch; }
+.cfg .pilula button { flex: 1 1 0; justify-content: center; padding: 0 8px; }
+/* o X de fechar: vermelho, para achar de primeira */
+.botao.fechar { background: var(--danger); color: #fff; }
+.botao.fechar:hover:not(:disabled) { background: var(--danger); filter: brightness(1.1); }
+/* a coluna do Jota: a conversa ganha mais altura que a lista (o "Ver tudo" mostra a lista inteira) */
+.jt-lista { flex: 1 1 0; min-height: 96px; }
+.jt-conversa:not(.curta) { flex: 1.6 1 0; min-height: 240px; }
+.jt-conversa:not(.curta) .jt-fio { flex: 1 1 auto; height: auto; min-height: 0; }
+.jt-em.agora { background: var(--ouro); color: var(--ouro-tinta); }
+/* "ele ouviu e está pensando": três pontinhos enquanto a resposta não chega */
+.jt-pensando { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 12px; font-weight: 600; }
+.jt-pensando i { display: inline-flex; gap: 4px; }
+.jt-pensando i b { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .35; }
+@media (prefers-reduced-motion: no-preference) {
+  .jt-pensando i b { animation: jt-ponto 1.2s ease-in-out infinite; }
+  .jt-pensando i b:nth-child(2) { animation-delay: .18s; } .jt-pensando i b:nth-child(3) { animation-delay: .36s; }
+}
+@keyframes jt-ponto { 0%, 60%, 100% { opacity: .3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+/* Studio de revisão no Mac: a lista e os aprovados rolam cada um por si (rolar os aprovados não leva a lista embora) */
+@media (min-width: 1041px) {
+  .com-lateral .aba:has(> .rv) { overflow: hidden; }
+  .com-lateral .rv { height: 100%; padding-bottom: 0; }
+  .com-lateral .rv-mesa { flex: 1 1 auto; min-height: 0; align-items: stretch; }
+  .com-lateral .rv-esq, .com-lateral .rv-dir { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 6px 24px 2px; }
+}
+.cfg-ancora { display: inline-flex; }
+.lat-marca .cfg-ancora { margin-left: auto; }
+.fina .lat-marca .cfg-ancora { margin: 0; }
+/* a caixa de escrever ao Jota nunca some: em janela baixa a coluna rola, mas a caixa fica presa embaixo; o detalhe do
+   render (quadros, pista) fica só no "Ver tudo", para sobrar altura para a conversa */
+.jt > .jt-renders .rv-rd-linha { display: none; }
+.jt-lista { min-height: 72px; }
+.jt-conversa:not(.curta) { min-height: 200px; }
+.jt > .jt-conversa .jt-escrever { position: sticky; bottom: 10px; z-index: 1; }

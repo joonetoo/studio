@@ -169,7 +169,7 @@ function useTemaDoRitmo() {
       const escuro = t === "escuro" || (t === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
       document.documentElement.classList.toggle("escuro", escuro);
       const m = document.querySelector("meta[name=theme-color]");
-      if (m) m.content = escuro ? "#16130E" : "#EDE4CF";
+      if (m) m.content = escuro ? "#272420" : "#E2D9C5";
     };
     const aoGuardar = (e) => { if (!e.key || e.key === "ritmo-tema") aplicar(); };
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
@@ -177,6 +177,46 @@ function useTemaDoRitmo() {
     mq.addEventListener("change", aplicar);
     return () => { window.removeEventListener("storage", aoGuardar); mq.removeEventListener("change", aplicar); };
   }, []);
+}
+
+// Configurações do app (Joel, 04/12/2026): por enquanto o tema. É o MESMO tema do Ritmo (chave "ritmo-tema", só
+// aparência, guardada no aparelho): mudou aqui, o Ritmo de dentro acompanha na hora, e vice-versa.
+const TEMAS = [["claro", "Claro"], ["escuro", "Escuro"], ["auto", "Automático"]];
+function Config({ quadroDoRitmo }) {
+  const [aberta, setAberta] = useState(false);
+  const [tema, setTema] = useState(() => { try { return localStorage.getItem("ritmo-tema") || "auto"; } catch { return "auto"; } });
+  const caixa = useRef(null);
+  useEffect(() => {
+    if (!aberta) return undefined;
+    const fora = (e) => { if (!caixa.current?.contains(e.target)) setAberta(false); };
+    const tecla = (e) => { if (e.key === "Escape") setAberta(false); };
+    document.addEventListener("pointerdown", fora); window.addEventListener("keydown", tecla);
+    return () => { document.removeEventListener("pointerdown", fora); window.removeEventListener("keydown", tecla); };
+  }, [aberta]);
+  const escolher = (t) => {
+    setTema(t);
+    try { localStorage.setItem("ritmo-tema", t); } catch { /* sem lugar para guardar: vale só agora */ }
+    window.dispatchEvent(new StorageEvent("storage", { key: "ritmo-tema" })); // a casca aplica (useTemaDoRitmo)
+    const escuro = t === "escuro" || (t === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    // o Ritmo de dentro só relê o tema ao abrir: troca a classe dele na hora (aparência; não toca em dado nenhum)
+    try { quadroDoRitmo?.current?.contentDocument?.documentElement.classList.toggle("escuro", escuro); } catch { /* quadro de outro endereço (teste) */ }
+  };
+  return (
+    <span ref={caixa} className="cfg-ancora">
+      <button className="botao so-icone leve" onClick={() => setAberta((a) => !a)} aria-label="Configurações" aria-expanded={aberta} title="Configurações">{Icone.config}</button>
+      {aberta && (
+        <div className="cfg" role="dialog" aria-label="Configurações">
+          <h3>Configurações</h3>
+          <p className="rotulo">Tema do app</p>
+          <div className="pilula" role="group" aria-label="Tema">
+            {TEMAS.map(([t, nome]) => <button key={t} className={tema === t ? "ativa" : ""} aria-pressed={tema === t} onClick={() => escolher(t)}>{nome}</button>)}
+          </div>
+          <p className="fraco pequeno">Vale para o Studio inteiro neste aparelho: Demandas, Studio de revisão, editor e Ritmo.</p>
+          <button className="botao" onClick={() => location.reload()}>{Icone.atualizar}Recarregar o app</button>
+        </div>
+      )}
+    </span>
+  );
 }
 
 // Rede de segurança em volta de tudo: um dado estranho guardado no aparelho não pode impedir o app de abrir.
@@ -306,7 +346,7 @@ function Casca() {
         </header>
       )}
       {celular && aba !== "ritmo" && !videoNoCelular && (
-        <header className="topo-cel"><IconeStudio /><Marca tam={24} />{sinal}</header>
+        <header className="topo-cel"><IconeStudio /><Marca tam={24} />{sinal}<Config quadroDoRitmo={quadro} /></header>
       )}
       {versaoNova && (
         <div className="faixa ok faixa-versao" role="status"><span>Saiu uma versão nova do Studio.</span>
@@ -316,8 +356,10 @@ function Casca() {
       <div className={`corpo${lateral ? " com-lateral" : ""}${fina ? " fina" : ""}`}>
         {lateral && (
           <aside className="lat" aria-label="Studio">
-            <div className="lat-marca"><IconeStudio tam={fina ? 44 : 38} />{!fina && <span className="lat-titulo"><Marca tam={24} /><span className="fraco lat-data">{dataLonga()} · {sinal}</span></span>}</div>
-            <nav className="nav" aria-label="Abas do Studio">{botoesDasAbas(!fina)}</nav>
+            <div className="lat-topo">
+              <div className="lat-marca"><IconeStudio tam={fina ? 44 : 38} />{!fina && <span className="lat-titulo"><Marca tam={24} /><span className="fraco lat-data">{dataLonga()} · {sinal}</span></span>}<Config quadroDoRitmo={quadro} /></div>
+              <nav className="nav" aria-label="Abas do Studio">{botoesDasAbas(!fina)}</nav>
+            </div>
             <Rede><ColunaJota modo={fina ? "mini" : "coluna"} d={d} r={r} acordado={acordado} vagaPedido={setVagaPedido} comPedido={aba === "demandas" && comPedido} /></Rede>
           </aside>
         )}

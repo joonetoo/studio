@@ -23,7 +23,8 @@ const cenaDe = (j) => (j.estado.tom === "fora" ? "fora" : j.estado.tom === "nao-
 
 // ---------------------------------------------------------------- o que manda e recebe (uma vez, para Mac e celular)
 function useJota({ d, r, acordado }) {
-  const { espelho } = useConversa();
+  const esperando = useRef(false); // acabei de escrever e ele ainda não respondeu: o app pergunta mais vezes
+  const { espelho } = useConversa(esperando);
   const [enviadas, setEnviadas] = useState(lerEnviadas);
   const guardar = useCallback((f) => setEnviadas((l) => { const n = f(l); try { localStorage.setItem(GUARDADAS, JSON.stringify(n)); } catch { /* cheio */ } return n; }), []);
   // a mensagem apareceu na conversa espelhada: o aparelho esquece (e as de mais de um dia também)
@@ -53,7 +54,16 @@ function useJota({ d, r, acordado }) {
   const renders = useMemo(() => rendersAgora(d.mac?.render, r.lista?.videos), [d.mac, r.lista]);
   const estado = estadoDoJota({ contas: lista.contas, renders: renders.length, acordado });
   const falas = useMemo(() => conversaNaTela(espelho, enviadas, d.mac), [espelho, enviadas, d.mac]);
-  return { lista, renders, estado, falas, enviar, tentarDeNovo, temConversa: !!espelho };
+  // "ele ouviu e está pensando": a última fala é minha e é recente (até 10 min) → três pontinhos até a resposta chegar
+  const ultima = falas[falas.length - 1];
+  const fresca = ultima?.q === "e" && Date.now() - (Date.parse(ultima.t) || 0) < 10 * 60 * 1000;
+  esperando.current = !!fresca;
+  const pensando = !fresca || acordado === false ? null
+    : ultima.situacao === "falhou" ? null
+      : ultima.situacao === "saindo" || ultima.situacao === "na-nuvem" ? "mandando para o Mac"
+        : ultima.situacao === "no-mac" ? "chegou no Mac, entregando ao Jota"
+          : "Jota está pensando";
+  return { lista, renders, estado, falas, pensando, enviar, tentarDeNovo, temConversa: !!espelho };
 }
 
 // ---------------------------------------------------------------- pedaços
@@ -124,15 +134,16 @@ function Fala({ m, tentar }) {
   }
   return <div className="jt-ele"><small>Jota{m.t ? ` · ${horaDaFala(m.t)}` : ""}</small><div className="jt-txt"><Texto texto={m.texto} /></div></div>;
 }
-function Fio({ falas, tentar, ultimas }) {
+function Fio({ falas, tentar, ultimas, pensando }) {
   const ref = useRef(null);
   const mostrar = ultimas ? falas.slice(-ultimas) : falas;
   const fim = mostrar[mostrar.length - 1]?.id;
-  useEffect(() => { const el = ref.current; if (el) el.scrollTop = el.scrollHeight; }, [fim, mostrar.length]);
+  useEffect(() => { const el = ref.current; if (el) el.scrollTop = el.scrollHeight; }, [fim, mostrar.length, pensando]);
   return (
     <div className="jt-fio" ref={ref} aria-live="polite">
       {!mostrar.length && <p className="suave jt-vazio">A conversa com o Jota aparece aqui assim que o Mac mandar.</p>}
       {mostrar.map((m) => <Fala key={m.id} m={m} tentar={tentar} />)}
+      {pensando && <div className="jt-ele jt-pensando" role="status"><i aria-hidden="true"><b /><b /><b /></i>{pensando}</div>}
     </div>
   );
 }
@@ -185,7 +196,7 @@ export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "colu
       )}
       {janela === "conversa" && (
         <Janela titulo="Jota" sub={<span className={`jt-estado ${j.estado.tom}`}><span className="ponto" aria-hidden="true" />{j.estado.texto}</span>} onFechar={fechar} rotulo="Diminuir" classe="conversa">
-          <Fio falas={j.falas} tentar={j.tentarDeNovo} />
+          <Fio falas={j.falas} tentar={j.tentarDeNovo} pensando={j.pensando} />
           <Escrever j={j} grande foco />
         </Janela>
       )}
@@ -215,7 +226,7 @@ export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "colu
       <div className={`jt-conversa${comPedido ? " curta" : ""}`}>
         <div className="jt-sec"><h3>Conversa com o Jota</h3>
           <button className="botao pequeno" onClick={() => setJanela("conversa")}>{EXPANDIR}Abrir</button></div>
-        <Fio falas={j.falas} tentar={j.tentarDeNovo} ultimas={comPedido ? 2 : 6} />
+        <Fio falas={j.falas} tentar={j.tentarDeNovo} ultimas={comPedido ? 2 : 14} pensando={j.pensando} />
         <Escrever j={j} />
       </div>
       {janelas}
@@ -250,7 +261,7 @@ export function FaixaJota({ d, r, acordado }) {
             <Numeros c={c} />
             <Renders rs={j.renders} />
             <details className="jt-det"><summary>O que ele está fazendo · {c.fazendo + c.esperando + c.fila}</summary><Grupos lista={j.lista} comVoce desde /></details>
-            <Fio falas={j.falas} tentar={j.tentarDeNovo} />
+            <Fio falas={j.falas} tentar={j.tentarDeNovo} pensando={j.pensando} />
             <Escrever j={j} />
           </div>
         </div>

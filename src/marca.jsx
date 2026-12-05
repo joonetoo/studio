@@ -45,4 +45,5 @@ export const Icone = {
   exportando: svg(15, SOLAR.foguete),
   raio: svg(13, SOLAR.raio),
   prazo: svg(14, SOLAR.prazo),
+  config: svg(18, SOLAR.config),
 };

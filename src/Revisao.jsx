@@ -169,7 +169,15 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
   // depois do "Permitir" do Chrome, abre o vídeo que ele tinha pedido
   useEffect(() => { if (mac.fase === "pronto" && querAbrir.current) { setVideo(querAbrir.current); querAbrir.current = null; } }, [mac.fase]);
 
-  const endereco = (slug) => `${celular ? NO_CELULAR : NO_MAC}?video=${encodeURIComponent(slug)}`;
+  // o editor mora em outro endereço e não enxerga o tema do app: vai no endereço (pedido do Joel: nada de editor
+  // escuro com o app no claro). Trocar o tema com um vídeo aberto reabre o editor já na cor certa.
+  const [escuro, setEscuro] = useState(() => document.documentElement.classList.contains("escuro"));
+  useEffect(() => {
+    const o = new MutationObserver(() => setEscuro(document.documentElement.classList.contains("escuro")));
+    o.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => o.disconnect();
+  }, []);
+  const endereco = (slug) => `${celular ? NO_CELULAR : NO_MAC}?video=${encodeURIComponent(slug)}&tema=${escuro ? "escuro" : "claro"}`;
   const abrir = (e, slug) => {
     if (celular || e.metaKey || e.ctrlKey) return; // celular (Tailscale) e Cmd+clique: o link abre numa aba nova
     if (mac.fase === "pronto") { e.preventDefault(); setVideo(slug); }
@@ -220,7 +228,7 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
     return (
       <div className="rv-editor">
         {vagaNaBarra ? createPortal(barra, vagaNaBarra) : <div className="rv-editor-topo">{barra}</div>}
-        <iframe ref={quadro} key={aberto.slug} className="quadro-revisao" title={`Editor de ${nomeUnico(aberto)}`} src={endereco(aberto.slug)}
+        <iframe ref={quadro} key={`${aberto.slug}:${escuro}`} className="quadro-revisao" title={`Editor de ${nomeUnico(aberto)}`} src={endereco(aberto.slug)}
           onLoad={() => falar({ pedir: "estado" })} allow="fullscreen; autoplay; clipboard-write; local-network-access" />
       </div>
     );
