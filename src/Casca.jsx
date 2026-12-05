@@ -107,28 +107,38 @@ function useQuadros() {
 // Com o app aberto por dias (janela do Mac, app do celular só retomado), uma publicação nova não chegaria sozinha.
 // Ao voltar para a frente, confere se a página publicada ainda aponta para o mesmo código; se mudou, a casca oferece
 // "Atualizar" (não recarrega sozinha, para não atropelar nada que esteja sendo feito). Só no app publicado.
+// `conferida` = já consegui comparar com a página publicada nesta abertura (05/12/2026): o lançamento automático no
+// Ritmo só sai depois disso e sem versão nova pendente, para um aparelho com o app antigo guardado não lançar com as
+// regras velhas (foi o que trocou o nome de 5 lançamentos em 04/12).
 function useVersaoNova() {
   const [nova, setNova] = useState(false);
+  const [conferida, setConferida] = useState(!import.meta.env.PROD); // em teste não há página publicada para comparar
   useEffect(() => {
     if (!import.meta.env.PROD) return;
     const meu = document.querySelector('script[type="module"][src]')?.getAttribute("src")?.split("/").pop();
     if (!meu) return;
     let ultima = 0;
+    let jaConferiu = false;
     const conferir = async () => {
-      if (document.visibilityState !== "visible" || Date.now() - ultima < 5 * 60 * 1000) return;
+      // até a primeira comparação dar certo, tenta sempre que chamado; depois, no máximo de 5 em 5 minutos
+      if (document.visibilityState !== "visible" || (jaConferiu && Date.now() - ultima < 5 * 60 * 1000)) return;
       ultima = Date.now();
       try {
         const r = await fetch("./index.html", { cache: "no-store", signal: AbortSignal.timeout(10000) });
         if (!r.ok) return;
         const pagina = await r.text();
-        if (/assets\/index-[\w-]+\.js/.test(pagina) && !pagina.includes(meu)) setNova(true);
+        if (!/assets\/index-[\w-]+\.js/.test(pagina)) return;
+        if (!pagina.includes(meu)) setNova(true);
+        jaConferiu = true; setConferida(true);
       } catch { /* sem rede: confere na próxima */ }
     };
+    conferir(); // já na abertura (antes só conferia ao voltar para a frente)
+    const cedo = setInterval(() => { if (!jaConferiu) conferir(); }, 30 * 1000);
     const t = setInterval(conferir, 30 * 60 * 1000);
     document.addEventListener("visibilitychange", conferir);
-    return () => { clearInterval(t); document.removeEventListener("visibilitychange", conferir); };
+    return () => { clearInterval(cedo); clearInterval(t); document.removeEventListener("visibilitychange", conferir); };
   }, []);
-  return nova;
+  return { nova, conferida };
 }
 
 // O Ritmo guarda no aparelho ("caixa de saída") a edição que ainda não chegou na nuvem e reenvia ao abrir.
@@ -234,7 +244,7 @@ function Casca() {
   // com um vídeo aberto no editor, a barra de cima encolhe e vira uma só: abas + volta para a lista + nome do vídeo
   const [editorAberto, setEditorAberto] = useState(false);
   const [vagaDoEditor, setVagaDoEditor] = useState(null);
-  const versaoNova = useVersaoNova();
+  const { nova: versaoNova, conferida: versaoConferida } = useVersaoNova();
   const [ritmoComErro, setRitmoComErro] = useState(false);
   // o Jota na lateral (04/12/2026): em Demandas o "Pedido ao Jota" é desenhado dentro da coluna dele, nesta vaga
   const [vagaPedido, setVagaPedido] = useState(null);
@@ -260,16 +270,23 @@ function Casca() {
   const recusados = useRef(new Map()); // pedidos que o Ritmo recusou nesta abertura (não fica insistindo)
   const lancando = useRef(false);
   const [, setVolta] = useState(0);
+  const [tentativa, setTentativa] = useState(0); // o Ritmo respondeu "depois" (não conferiu a nuvem): tenta de novo
   useEffect(() => {
     const ps = aLancar(r.lista, ritmo.livro ?? {}).filter((p) => !recusados.current.has(p.chave));
     if (!ps.length) return;
+    // só com este app na versão publicada (um app antigo guardado no aparelho lançaria com as regras velhas)
+    if (!versaoConferida || versaoNova) return;
     if (!ritmoAberto) { setRitmoAberto(true); return; } // tem vídeo aprovado para lançar: acorda o Ritmo
     if (!ritmo.pronto || !ritmo.livro || lancando.current) return;
     lancando.current = true;
+    let depois = null;
     ritmo.pedir("lancar", { pedidos: ps }).then((res) => {
       for (const f of res.falhas ?? []) recusados.current.set(f.chave, f.motivo);
+      // o Ritmo não conseguiu conferir a nuvem (sinal ruim, edição subindo): nada foi lançado; tenta de novo em 20 s
+      if (res.ok === false) depois = setTimeout(() => setTentativa((n) => n + 1), 20000);
     }).finally(() => { lancando.current = false; setVolta((n) => n + 1); });
-  }, [r.lista, ritmo.livro, ritmo.pronto, ritmo.pedir, ritmoAberto]);
+    return () => { if (depois) clearTimeout(depois); };
+  }, [r.lista, ritmo.livro, ritmo.pronto, ritmo.pedir, ritmoAberto, versaoConferida, versaoNova, tentativa]);
   const lancamento = useMemo(() => ({
     livro: ritmo.livro, pronto: ritmo.pronto,
     recusa: (chave) => recusados.current.get(chave) ?? null,
