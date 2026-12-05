@@ -41,13 +41,13 @@ function listaFalsa() {
       vid("marina-couto-1", "FÁBIO · Marina Couto 1", "331 · exemplo antigo", 24 * 40, { emoji: "🗄️", titulo: "🗄️ FÁBIO · Marina Couto 1", aprovado: haHoras(24 * 39), travado: true }),
     ],
     conversas: [
-      { titulo: "✂️ WIDE · Spa Jardim (jan S03)", emoji: "✂️", estado: "EDITANDO", alteracao: false, desde: haHoras(1.2) },
-      { titulo: "🔁 FÁBIO · Alice Moura 1 (v02)", emoji: "🔁", estado: "AJUSTE", alteracao: true, desde: haHoras(0.6) },
-      { titulo: "⏸️ WAD · Clínica Sorriso (cortes)", emoji: "⏸️", estado: "FILA", alteracao: false, desde: haHoras(0.2) },
-      { titulo: "👀 WIDE · Dr. Caio Nery (dez S01)", emoji: "👀", estado: "REVISAR", alteracao: false, desde: haHoras(3) },
-      { titulo: "⏳ WIDE · Dra. Lívia Prates (jan S01 · ajustes)", emoji: "⏳", estado: "NA FILA DE AJUSTE", alteracao: false, desde: haHoras(2) },
-      { titulo: "⏳ WIDE · Dra. Sofia Jardim (dez S05 · ajustes)", emoji: "⏳", estado: "NA FILA DE AJUSTE", alteracao: false, desde: haHoras(1.8) },
-      { titulo: "✅ WIDE · Dra. Lívia Prates (dez S03)", emoji: "✅", estado: "ENTREGUE", alteracao: false, desde: haHoras(5) },
+      { id: "0f1e2d3c-4b5a-4697-8877-aa11bb22cc01", titulo: "✂️ WIDE · Spa Jardim (jan S03)", emoji: "✂️", estado: "EDITANDO", alteracao: false, desde: haHoras(1.2) },
+      { id: "local_0f1e2d3c-4b5a-4697-8877-aa11bb22cc02", titulo: "🔁 FÁBIO · Alice Moura 1 (v02)", emoji: "🔁", estado: "AJUSTE", alteracao: true, desde: haHoras(0.6) },
+      { id: "0f1e2d3c-4b5a-4697-8877-aa11bb22cc03", titulo: "⏸️ WAD · Clínica Sorriso (cortes)", emoji: "⏸️", estado: "FILA", alteracao: false, desde: haHoras(0.2) },
+      { id: "0f1e2d3c-4b5a-4697-8877-aa11bb22cc04", titulo: "👀 WIDE · Dr. Caio Nery (dez S01)", emoji: "👀", estado: "REVISAR", alteracao: false, desde: haHoras(3) },
+      { id: "0f1e2d3c-4b5a-4697-8877-aa11bb22cc05", titulo: "⏳ WIDE · Dra. Lívia Prates (jan S01 · ajustes)", emoji: "⏳", estado: "NA FILA DE AJUSTE", alteracao: false, desde: haHoras(2) },
+      { id: "0f1e2d3c-4b5a-4697-8877-aa11bb22cc06", titulo: "⏳ WIDE · Dra. Sofia Jardim (dez S05 · ajustes)", emoji: "⏳", estado: "NA FILA DE AJUSTE", alteracao: false, desde: haHoras(1.8) },
+      { id: "0f1e2d3c-4b5a-4697-8877-aa11bb22cc07", titulo: "✅ WIDE · Dra. Lívia Prates (dez S03)", emoji: "✅", estado: "ENTREGUE", alteracao: false, desde: haHoras(5) },
     ],
   };
 }
@@ -78,13 +78,73 @@ const conversaFalsa = () => ({ versao: 1, sessao: "teste", atualizado: new Date(
   { id: "c4", q: "j", t: haHoras(0.85), texto: "Combinado, a Wide passou na frente. Situação agora:\n\n| Vídeo | Situação |\n|---|---|\n| ✂️ Spa Jardim (jan S03) | editando |\n| 🔁 Alice Moura (v02) | ajuste em andamento |\n| 👀 Caio Nery (dez S01) | pronto para você |\n\nTe aviso quando o Spa Jardim voltar para \"Para revisar\"." },
   { id: "c5", q: "e", t: haHoras(0.3), texto: "E a WAD?" },
   { id: "c6", q: "j", t: haHoras(0.29), texto: "A WAD está na fila: a Clínica Sorriso (cortes) entra assim que o Spa Jardim terminar." },
-] });
+], passos: [
+  { id: "p1", q: "p", t: haHoras(0.88), tipo: "cmd", texto: "Rodou: Lê a FILA e acha os ajustes da Wide" },
+  { id: "p2", q: "p", t: haHoras(0.87), tipo: "editar", texto: "Editou FILA.md" },
+  { id: "p3", q: "p", t: haHoras(0.86), tipo: "recado", texto: "Mandou recado para WIDE · Spa Jardim (jan S03)" },
+  { id: "p4", q: "p", t: haHoras(0.295), tipo: "cmd", texto: "Rodou: Confere quem está livre na fila de espera" },
+  { id: "p5", q: "p", t: haHoras(0.05), tipo: "ler", texto: "Leu FILA.md" },
+  { id: "p6", q: "p", t: haHoras(0.02), tipo: "cmd", texto: "Rodou: Confere o render do 353" },
+], agora: "Rodou: Confere o render do 353", trabalhando: true });
+
+// Espiar (05/12/2026): a "ponte de mentira" lê o pedido de espiar e monta a conversa filha pedida, com um passo novo a
+// cada 4 s nas que estão trabalhando (para ver o espelho andar). ⏸️ = "o Mac não achou"; ⏳ = ainda não começou.
+const ETAPAS = ["Leitura", "Alterações", "Render", "Conferência", "Entrega"];
+const PASSOS_VIVOS = [["cmd", "Rodou: Renderiza o trecho 2"], ["monitor", "Render: pedaço 240–479 pronto"], ["img", "Olhou a imagem quadro-0310.jpg"], ["ler", "Leu legendas.json"], ["editar", "Editou Legenda.tsx"], ["cmd", "Rodou: Confere o fim do render"]];
+function filhaFalsa(id, titulo) {
+  const base = { pedido: id, titulo };
+  if (titulo.startsWith("⏸")) return { ...base, naoAchei: true };
+  if (titulo.startsWith("⏳")) return { ...base, trabalhando: false, agora: null, etapas: null, ultimo: haHoras(2), antes: 0, itens: [] };
+  const vivo = /^(✂|🔁)/.test(titulo);
+  const agoraMs = Date.now();
+  const min = (m) => new Date(agoraMs - m * 60000).toISOString();
+  const itens = [
+    { id: "f1", q: "ev", t: min(70), de: "Jota (briefing)", texto: `Tarefa: ${titulo.replace(/^[^\p{L}]+/u, "")}. Ler o card, editar e mandar para revisão.` },
+    { id: "f2", q: "p", t: min(69), tipo: "ler", texto: "Leu CLAUDE.md" }, { id: "f3", q: "p", t: min(68), tipo: "ler", texto: "Leu plano.md" },
+    { id: "f4", q: "p", t: min(66), tipo: "cmd", texto: "Rodou: Transcreve o áudio do bruto", n: 2 }, { id: "f5", q: "p", t: min(60), tipo: "img", texto: "Olhou a imagem takes.jpg", n: 6 },
+    { id: "f6", q: "p", t: min(55), tipo: "editar", texto: "Editou Video.tsx" }, { id: "f7", q: "p", t: min(52), tipo: "titulo", texto: "Trocou o título: ✂️ WIDE · Spa Jardim" },
+    { id: "f8", q: "j", t: min(40), texto: "Cortes feitos e legenda aplicada. Vou renderizar a prévia para conferir." },
+    { id: "f9", q: "p", t: min(39), tipo: "andamento", texto: "Andamento: Render" },
+    { id: "f10", q: "p", t: min(38), tipo: "cmd", texto: "Rodou em segundo plano: Renderiza a prévia" },
+    { id: "f11", q: "ev", t: min(12), de: "Jota", texto: "O Joel pediu: legenda preta, Montserrat Bold, sem sombra." },
+    { id: "f12", q: "j", t: min(11), texto: "Troco a legenda para preta em Montserrat Bold e renderizo o vídeo inteiro (cerca de 3 min)." },
+  ];
+  if (vivo) {
+    const n = Math.floor(agoraMs / 4000) % 40; // um passo novo a cada 4 s
+    for (let i = 0; i < Math.min(n, 8); i++) { const [tipo, texto] = PASSOS_VIVOS[(n - i) % PASSOS_VIVOS.length]; itens.push({ id: `v${n - i}`, q: "p", t: new Date(agoraMs - i * 4000).toISOString(), tipo, texto }); }
+    itens.sort((a, b) => Date.parse(a.t) - Date.parse(b.t));
+  } else {
+    itens.push({ id: "f13", q: "j", t: min(5), texto: "Pronto: o vídeo voltou para **Para revisar** com a legenda nova." });
+  }
+  const etapas = { lista: ETAPAS.map((nome, i) => ({ nome, estado: vivo ? (i < 2 ? "feita" : i === 2 ? "fazendo" : "pendente") : (i < 4 ? "feita" : "fazendo") })), agora: vivo ? "Renderizando o vídeo com a legenda preta" : "Esperando a aprovação do Joel", t: min(vivo ? 10 : 5) };
+  return { ...base, trabalhando: vivo, agora: vivo ? itens.filter((x) => x.q === "p").at(-1)?.texto ?? "pensando" : null, etapas, ultimo: itens.at(-1).t, antes: vivo ? 46 : 0, itens };
+}
+function fingirEspiar(b) {
+  const aps = b["studio-jota-espiar-v1"]?.data?.aparelhos ?? {};
+  const conversas = b["studio-revisao-lista-v1"]?.data?.conversas ?? [];
+  const filhas = {};
+  for (const a of Object.values(aps)) {
+    if (!a?.sessao || !(Date.parse(a.ate) > Date.now()) || window.__espiarSemMac) continue;
+    const c = conversas.find((x) => x.id === a.sessao);
+    filhas[a.sessao] = filhaFalsa(a.sessao, c?.titulo ?? "");
+  }
+  const antes = b["studio-jota-filha-v1"]?.data?.filhas;
+  if (JSON.stringify(antes ?? {}) !== JSON.stringify(filhas)) b["studio-jota-filha-v1"] = { data: { versao: 1, filhas, atualizado: new Date().toISOString() }, updated_at: new Date().toISOString() };
+  // a linha "agora:" das que estão fazendo
+  const ag = {};
+  for (const c of conversas) {
+    if (!/^(✂|🔁)/.test(c.titulo ?? "")) continue;
+    const f = filhaFalsa(c.id, c.titulo); const ult = f.itens.filter((x) => x.q === "p").at(-1);
+    ag[c.id] = { agora: f.agora, passo: ult?.texto ?? null, t: ult?.t ?? null, trabalhando: f.trabalhando };
+  }
+  if (JSON.stringify(b["studio-jota-agora-v1"]?.data?.conversas ?? null) !== JSON.stringify(ag)) b["studio-jota-agora-v1"] = { data: { versao: 1, conversas: ag, atualizado: new Date().toISOString() }, updated_at: new Date().toISOString() };
+}
 function garantirMac() {
   const b = banco();
   if (!b["demandas-mac-v1"]) { b["demandas-mac-v1"] = { data: macInicial(), updated_at: new Date().toISOString() }; salvar(b); }
-  if (!b["studio-revisao-lista-v1"]) b["studio-revisao-lista-v1"] = { data: listaFalsa(), updated_at: new Date().toISOString() };
+  if (!b["studio-revisao-lista-v1"]?.data?.conversas?.[0]?.id) b["studio-revisao-lista-v1"] = { data: listaFalsa(), updated_at: new Date().toISOString() };
   if (!b["studio-revisao-capas-v1"]) b["studio-revisao-capas-v1"] = { data: capasFalsas(), updated_at: new Date().toISOString() };
-  if (!b["studio-jota-conversa-v1"]) b["studio-jota-conversa-v1"] = { data: conversaFalsa(), updated_at: new Date().toISOString() };
+  if (!b["studio-jota-conversa-v1"]?.data?.passos) b["studio-jota-conversa-v1"] = { data: conversaFalsa(), updated_at: new Date().toISOString() };
   if (!b["studio-revisao-detalhe-v1"]) b["studio-revisao-detalhe-v1"] = { data: detalheFalso(), updated_at: new Date().toISOString() };
   // avisos (05/12/2026): a "ponte de mentira" já preparou a chave pública (de um par descartável, só de teste) e conhece
   // os aparelhos ligados; o botão de teste "chega" 3 s depois (o aviso de verdade só sai da ponte do Mac)
@@ -108,6 +168,7 @@ function garantirMac() {
     const antes = b["studio-limites-v1"];
     if (!antes || Date.now() - Date.parse(antes.updated_at) > 25000 || JSON.stringify({ ...antes.data, limitesLidoEm: 0, contextoLidoEm: 0, sessaoRenova: 0, semanaRenova: 0 }) !== JSON.stringify({ ...v, limitesLidoEm: 0, contextoLidoEm: 0, sessaoRenova: 0, semanaRenova: 0 })) b["studio-limites-v1"] = { data: v, updated_at: agora.toISOString() };
   }
+  fingirEspiar(b);
   const m = b["demandas-mac-v1"];
   m.data.visto = new Date().toISOString();
   m.data.revisao = true;

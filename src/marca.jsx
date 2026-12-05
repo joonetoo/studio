@@ -46,4 +46,13 @@ export const Icone = {
   raio: svg(13, SOLAR.raio),
   prazo: svg(14, SOLAR.prazo),
   config: svg(18, SOLAR.config),
+  // passos das conversas do Jota (05/12/2026)
+  teclado: svg(15, SOLAR.teclado),
+  lapis: svg(15, SOLAR.lapis),
+  imagem: svg(15, SOLAR.zoom),
+  doc: svg(15, SOLAR.doc),
+  render: svg(15, SOLAR.render),
+  cursor: svg(15, SOLAR.cursor),
+  jota: svg(15, SOLAR.jota),
+  alerta: svg(15, SOLAR.alerta),
 };

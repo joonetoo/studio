@@ -1038,3 +1038,126 @@ html.escuro { --av: #BBADE3; }
 .rv-nome b, .cel .rv-nome b { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.25; }
 .rv-titulo { align-items: flex-start; }
 .rv-titulo > :first-child:not(b) { margin-top: 1px; flex: 0 0 auto; }
+
+/* ---------- Espiar as conversas do Jota (05/12/2026): olho na lista, janela ao lado (Mac), folha inteira (celular) ----------
+   Passos em linhas finas com ícone; os antigos dobrados numa pílula. Tudo pelas variáveis: claro e escuro saem iguais. */
+.jt-agora { display: flex; align-items: center; gap: 5px; min-width: 0; margin-top: 4px; font-size: 11.5px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jt-agora > span { display: inline-flex; color: var(--ink-faint); }
+.jt-agora svg { width: 13px; height: 13px; }
+.jt-espiar { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 32px; height: 32px; padding: 0; border-radius: 999px; border: 1.5px solid var(--hair-forte); background: transparent; color: var(--ink-soft); transition: background .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease); }
+.jt-espiar svg { width: 17px; height: 17px; }
+.jt-espiar:hover { background: var(--pilula); color: var(--ink); border-color: var(--ink-faint); }
+.jt-espiar.ligado { width: auto; padding: 0 12px 0 10px; background: var(--oliva); border-color: var(--oliva); color: var(--oliva-tinta); font-size: 12.5px; font-weight: 700; }
+.jt-grupo li.sel { background: var(--wash); border-radius: 16px; }
+.jt-rola.grande .jt-grupo li.sel { margin: 0 8px; padding-left: 12px; padding-right: 12px; border-top-color: transparent; }
+.jt-rola.grande .jt-grupo li.sel + li { border-top-color: transparent; }
+.jt > .jt-lista .jt-espiar { width: 28px; height: 28px; }
+.jt > .jt-lista .jt-espiar svg { width: 15px; height: 15px; }
+/* celular: a linha inteira abre */
+.jt-grupo li.jt-li-botao { padding: 0; }
+.jt-linha { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 12px; border: 0; border-radius: 14px; background: none; color: inherit; text-align: left; font: inherit; }
+.jt-linha:active { background: var(--pilula); }
+.jt-linha-seta { flex: 0 0 auto; display: inline-flex; color: var(--ink-faint); transform: rotate(-90deg); }
+
+/* Mac: a lista encolhe e a conversa abre ao lado, no mesmo véu */
+.jt-janela.lista.com-filha { width: min(560px, 40vw); bottom: 20px; max-height: none; }
+.esp-janela { left: calc(36px + min(560px, 40vw)); right: 20px; width: auto; animation: esp-entra .26s var(--ease); }
+@keyframes esp-entra { from { opacity: 0; transform: translateX(-14px); } }
+@media (prefers-reduced-motion: reduce) { .esp-janela { animation: none; } }
+
+.esp-cab { flex: 0 0 auto; display: flex; align-items: flex-start; gap: 14px; padding: 18px 20px 14px; border-bottom: 1px solid var(--hair); }
+.esp-ag { flex: 0 0 auto; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-family: var(--titulo); font-size: 13px; font-weight: 800; color: var(--tf); }
+.esp-ag.ag-outra { background: var(--wash); color: var(--ink-soft); }
+.esp-quem { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.esp-quem h2 { font-family: var(--titulo); font-size: 20px; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; overflow-wrap: anywhere; }
+.esp-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 12.5px; }
+.esp-linha .jt-etq { margin: 0; font-size: 12px; }
+.esp-linha .jt-estado { display: inline-flex; align-items: center; gap: 6px; text-align: left; }
+.esp-linha .jt-estado .ponto { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-faint); }
+.esp-linha .jt-estado.livre { color: var(--ink-soft); }
+.esp-acoes { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; }
+.esp-so-olhar { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: var(--pilula); font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+.esp-so-olhar svg { width: 15px; height: 15px; }
+
+.esp-topo-etapas { flex: 0 0 auto; display: flex; flex-direction: column; gap: 10px; padding: 12px 20px 14px; border-bottom: 1px solid var(--hair); background: color-mix(in srgb, var(--wash) 60%, var(--surface)); }
+.esp-etapas { display: flex; gap: 6px; }
+.esp-etapas li { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; background: var(--pilula); font-size: 12.5px; font-weight: 600; color: var(--ink-faint); white-space: nowrap; }
+.esp-etapas li span { overflow: hidden; text-overflow: ellipsis; }
+.esp-etapas li svg { width: 14px; height: 14px; flex: 0 0 auto; }
+.esp-etapas li.feita { background: var(--sage-wash); color: var(--sage-deep); }
+.esp-etapas li.fazendo { flex-grow: 1.5; background: var(--oliva); color: var(--oliva-tinta); }
+.esp-tracos { display: flex; gap: 4px; }
+.esp-tracos i { flex: 1; height: 6px; border-radius: 9px; background: var(--pilula); }
+.esp-tracos i.feita { background: var(--sage); }
+.esp-tracos i.fazendo { background: var(--oliva); }
+.esp-etapa-agora { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 13.5px; min-width: 0; }
+.esp-etapa-agora > span:first-child { display: inline-flex; color: var(--ink-soft); }
+.esp-etapa-agora svg { width: 17px; height: 17px; }
+.esp-etapa-agora b { min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.esp-etapa-agora .fraco { margin-left: auto; flex: 0 0 auto; font-size: 12px; }
+
+.esp-fio { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding: 16px 20px 10px; }
+.esp-fio > :first-child { margin-top: auto; } /* poucas falas: ficam embaixo, perto do "agora" */
+.esp-vazio { margin: auto 0; padding: 24px 8px; text-align: center; font-size: 13px; }
+.esp-antes { align-self: center; margin: 0; font-size: 11.5px; font-weight: 600; color: var(--ink-faint); }
+.esp-fio .jt-ele, .esp-fio .jt-eu { max-width: 80%; padding: 10px 14px; font-size: 14px; line-height: 1.45; }
+.esp-fio .jt-ele { background: var(--wash); border-radius: 18px 18px 18px 6px; }
+.esp-ev { align-self: stretch; display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 16px; background: var(--fundo-conversa); font-size: 13.5px; line-height: 1.45; }
+.esp-ev small { display: block; margin-bottom: 2px; font-size: 11.5px; font-weight: 600; color: var(--ink-faint); }
+.esp-ev > div { min-width: 0; }
+.esp-ev-av { flex: 0 0 auto; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ouro); color: var(--tf); }
+.esp-ev-av svg { width: 16px; height: 16px; }
+.esp-agora { padding: 2px 2px 4px; font-size: 13px; }
+.esp-agora.parado svg { width: 16px; height: 16px; }
+
+/* passos (aqui e na conversa do Jota) */
+.esp-bloco { display: flex; flex-direction: column; gap: 6px; align-self: stretch; }
+.esp-passos { display: flex; flex-direction: column; gap: 1px; margin: 0; padding: 6px 10px; border-radius: 14px; background: color-mix(in srgb, var(--wash) 55%, transparent); }
+.esp-passos.so-um { padding: 4px 8px; background: none; }
+.esp-passo { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 3px 2px; font-size: 13px; color: var(--ink-soft); }
+.esp-passo-ic { flex: 0 0 auto; display: inline-flex; color: var(--ink-faint); }
+.esp-passo-ic svg { width: 16px; height: 16px; }
+.esp-passo-tx { min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.esp-passo-tx b { font-weight: 600; color: var(--ink); }
+.esp-vezes { color: var(--ink-faint); font-weight: 600; }
+.esp-passo time { flex: 0 0 auto; margin-left: auto; font-size: 11.5px; color: var(--ink-faint); }
+.esp-grupo { align-self: flex-start; display: inline-flex; align-items: center; gap: 9px; max-width: 100%; min-height: 32px; padding: 5px 12px; border: 0; border-radius: 999px; background: var(--pilula); color: var(--ink-faint); font: inherit; font-size: 12.5px; text-align: left; }
+.esp-grupo:hover { color: var(--ink-soft); }
+.esp-grupo-ics { display: inline-flex; gap: 2px; }
+.esp-grupo-ics svg { width: 15px; height: 15px; }
+.esp-grupo-resumo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.esp-grupo-resumo::before { content: "·"; margin-right: 9px; }
+.esp-seta { display: inline-flex; transform: rotate(-90deg); transition: transform .2s var(--ease); }
+.esp-seta svg { width: 14px; height: 14px; }
+.esp-grupo.aberto .esp-seta { transform: rotate(0); }
+/* na coluna do Jota: só o último passo, bem discreto */
+.jt-fio .esp-passos.so-um .esp-passo { font-size: 12px; }
+.jt-fio .esp-passos.so-um .esp-passo-ic svg { width: 14px; height: 14px; }
+/* na janela grande do Jota: os passos em faixa clara sobre o fundo */
+.jt-janela .jt-fio .esp-passos { background: color-mix(in srgb, var(--wash) 70%, transparent); }
+
+.esp-rodape { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--hair); font-size: 13px; color: var(--ink-soft); }
+.esp-rodape > span:first-child { display: inline-flex; color: var(--ink-faint); }
+.esp-rodape svg { width: 16px; height: 16px; }
+.esp-rodape .botao { margin-left: auto; }
+
+/* celular: folha inteira por cima da folha do Jota */
+.esp-fundo { z-index: 61; background: rgba(23, 27, 20, .25); }
+.esp-folha { display: flex; flex-direction: column; height: 100dvh; max-height: 100dvh; padding: 0; overflow: hidden; border-radius: 0; animation: esp-folha-entra .26s var(--ease); }
+@keyframes esp-folha-entra { from { transform: translateX(24px); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .esp-folha { animation: none; } }
+.esp-folha .esp-cab { align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; }
+.esp-folha .esp-voltar { background: var(--pilula); border-color: transparent; }
+.esp-folha .esp-quem { gap: 3px; }
+.esp-folha .esp-quem h2 { font-size: 17px; }
+.esp-folha .esp-ag { width: 32px; height: 32px; font-size: 11px; }
+.esp-folha .esp-topo-etapas { padding: 10px 14px 12px; gap: 8px; }
+.esp-folha .esp-etapa-agora { font-size: 12.5px; }
+.esp-folha .esp-fio { padding: 12px 12px 6px; gap: 8px; }
+.esp-folha .esp-fio .jt-ele, .esp-folha .esp-fio .jt-eu { max-width: 88%; font-size: 13.5px; }
+.esp-folha .esp-passo { font-size: 12.5px; }
+.esp-folha .esp-ev { font-size: 13px; }
+.esp-folha .esp-rodape { padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); font-size: 12.5px; }
+.esp-folha .esp-rodape .botao { min-height: 34px; }
+.esp-grupo > span:nth-child(2) { flex: 0 0 auto; white-space: nowrap; }
+.esp-folha .esp-grupo-resumo, .jt-folha .esp-grupo-resumo { display: none; }

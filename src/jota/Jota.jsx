@@ -8,9 +8,12 @@ import { acrescentarPedido } from "../demandas/nuvem.js";
 import { Icone } from "../marca.jsx";
 import { rendersAgora } from "../revisao/logica.js";
 import { AvatarRosto, CenaJota } from "./Avatar.jsx";
+import { BlocoPassos, FolhaFilha, JanelaFilha } from "./Espiar.jsx";
+import { agoraNaLista, blocosDoFio, conversaComPassos, podeEspiar, semOPassoDeAgora } from "./espiar.js";
 import { conversaNaTela, enviadasQueFicam, estadoDoJota, horaDaFala, listaDoJota, SITUACAO } from "./logica.js";
 import Texto from "./Texto.jsx";
 import { useConversa } from "./useConversa.js";
+import { useAgoraDasConversas } from "./useEspiar.js";
 
 const GUARDADAS = "studio-jota-enviadas";
 const lerEnviadas = () => { try { const l = JSON.parse(localStorage.getItem(GUARDADAS)); return Array.isArray(l) ? l : []; } catch { return []; } };
@@ -54,9 +57,11 @@ function useJota({ d, r, acordado }) {
   const lista = useMemo(() => listaDoJota(r.lista?.conversas), [r.lista]);
   const renders = useMemo(() => rendersAgora(d.mac?.render, r.lista?.videos), [d.mac, r.lista]);
   const estado = estadoDoJota({ contas: lista.contas, renders: renders.length, acordado });
-  const falas = useMemo(() => conversaNaTela(espelho, enviadas, d.mac), [espelho, enviadas, d.mac]);
+  // as falas com os passos do Jota no meio (Joel, 05/12/2026: "ver o que ele está fazendo, como no Claude")
+  const falas = useMemo(() => conversaComPassos(conversaNaTela(espelho, enviadas, d.mac), espelho?.passos), [espelho, enviadas, d.mac]);
+  const agoras = useAgoraDasConversas(true);
   // "ele ouviu e está pensando": a última fala é minha e é recente (até 10 min) → três pontinhos até a resposta chegar
-  const ultima = falas[falas.length - 1];
+  const ultima = falas.filter((m) => m.q !== "p").at(-1);
   const fresca = ultima?.q === "e" && Date.now() - (Date.parse(ultima.t) || 0) < 10 * 60 * 1000;
   esperando.current = !!fresca;
   const pensando = !fresca || acordado === false ? null
@@ -64,7 +69,11 @@ function useJota({ d, r, acordado }) {
       : ultima.situacao === "saindo" || ultima.situacao === "na-nuvem" ? "mandando para o Mac"
         : ultima.situacao === "no-mac" ? "chegou no Mac, entregando ao Jota"
           : "Jota está pensando";
-  return { lista, renders, estado, falas, pensando, enviar, tentarDeNovo, temConversa: !!espelho };
+  // o que ele está fazendo agora (o passo aberto no Claude), quando a ponte diz que ele está trabalhando
+  const ativo = acordado !== false && espelho?.trabalhando && Date.now() - (Date.parse(espelho.atualizado) || 0) < 15 * 60 * 1000
+    ? (typeof espelho.agora === "string" && espelho.agora && espelho.agora !== "pensando" ? espelho.agora : "pensando") : null;
+  const pensandoAgora = pensando === "Jota está pensando" || pensando === null ? (ativo ?? pensando) : pensando;
+  return { lista, renders, estado, falas, pensando: pensandoAgora, enviar, tentarDeNovo, temConversa: !!espelho, agoras };
 }
 
 // ---------------------------------------------------------------- pedaços
@@ -104,20 +113,40 @@ function Renders({ rs }) {
     </div>
   );
 }
-function Grupos({ lista, comVoce, desde }) {
+// `espiar(item)`: abre a conversa daquela linha (olho no Mac; a linha inteira no celular, com `linhaToda`)
+function Grupos({ lista, comVoce, desde, agoras, espiar, espiando, linhaToda }) {
   const gs = lista.grupos.filter((g) => g.itens.length && (comVoce || g.id !== "voce"));
   if (!gs.length) return <p className="suave jt-vazio">Nada andando agora. Mande um pedido em Demandas ou escreva para ele aqui embaixo.</p>;
   return gs.map((g) => (
     <div className="jt-grupo" key={g.id}>
       <h4>{g.nome}<span className="fraco">{g.itens.length}</span></h4>
       <ul>
-        {g.itens.map((x) => (
-          <li key={x.id}>
-            <span className={`jt-em${g.id === "fazendo" ? " agora" : ""}`} aria-hidden="true">{emojiColorido(x.emoji)}</span>
-            <span className="jt-nome"><b>{x.nome}</b>{(g.id === "fazendo" || desde) && <span className={`jt-etq ${g.id}`}>{x.etiqueta}{x.desde ? ` · desde ${horaDaFala(x.desde)}` : ""}</span>}</span>
-            <span className={`ponto${x.viva ? " vivo" : ""}`} aria-hidden="true" />
-          </li>
-        ))}
+        {g.itens.map((x) => {
+          const pode = !!espiar && podeEspiar(x.id);
+          const agora = g.id === "fazendo" ? agoraNaLista(agoras, x.id) : null;
+          const sel = espiando === x.id;
+          const miolo = (
+            <>
+              <span className={`jt-em${g.id === "fazendo" ? " agora" : ""}`} aria-hidden="true">{emojiColorido(x.emoji)}</span>
+              <span className="jt-nome"><b>{x.nome}</b>{(g.id === "fazendo" || desde) && <span className={`jt-etq ${g.id}`}>{x.etiqueta}{x.desde ? ` · desde ${horaDaFala(x.desde)}` : ""}</span>}
+                {agora && <span className="jt-agora"><span aria-hidden="true">{Icone.render}</span>agora: {agora}</span>}</span>
+            </>
+          );
+          if (pode && linhaToda) {
+            return <li key={x.id} className="jt-li-botao"><button className="jt-linha" onClick={() => espiar(x)} aria-label={`Espiar a conversa ${x.nome}`}>{miolo}<span className="jt-linha-seta" aria-hidden="true">{Icone.seta}</span></button></li>;
+          }
+          return (
+            <li key={x.id} className={sel ? "sel" : undefined}>
+              {miolo}
+              {pode ? (
+                <button className={`jt-espiar${sel ? " ligado" : ""}`} onClick={() => espiar(x)} aria-pressed={sel}
+                  aria-label={sel ? `Espiando ${x.nome}` : `Espiar a conversa ${x.nome}`} title={sel ? undefined : "Espiar a conversa"}>
+                  {Icone.olho}{sel && <span>Espiando</span>}
+                </button>
+              ) : <span className={`ponto${x.viva ? " vivo" : ""}`} aria-hidden="true" />}
+            </li>
+          );
+        })}
       </ul>
     </div>
   ));
@@ -137,8 +166,9 @@ function Fala({ m, tentar }) {
 }
 function Fio({ falas, tentar, ultimas, pensando }) {
   const ref = useRef(null);
-  const mostrar = ultimas ? falas.slice(-ultimas) : falas;
-  const fim = mostrar[mostrar.length - 1]?.id;
+  const blocos = useMemo(() => semOPassoDeAgora(blocosDoFio(falas, ultimas), pensando), [falas, ultimas, pensando]);
+  const mostrar = falas;
+  const fim = blocos[blocos.length - 1]?.id + (blocos[blocos.length - 1]?.itens?.length ?? "");
   // Igual no Claude (Joel, 05/12/2026): só desce sozinho se ele já estava lá embaixo. Se subiu para ler, fica parado
   // onde está. A mensagem que ele mesmo manda sempre desce, para ver que saiu.
   const colado = useRef(true);
@@ -148,12 +178,12 @@ function Fio({ falas, tentar, ultimas, pensando }) {
     const el = ref.current; if (!el) return;
     const mandou = minha !== minhaAntes.current; minhaAntes.current = minha;
     if (colado.current || mandou) { el.scrollTop = el.scrollHeight; colado.current = true; }
-  }, [fim, mostrar.length, pensando, minha]);
+  }, [fim, blocos.length, pensando, minha]);
   const rolou = () => { const el = ref.current; if (el) colado.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; };
   return (
     <div className="jt-fio" ref={ref} onScroll={rolou} aria-live="polite">
-      {!mostrar.length && <p className="suave jt-vazio">A conversa com o Jota aparece aqui assim que o Mac mandar.</p>}
-      {mostrar.map((m) => <Fala key={m.id} m={m} tentar={tentar} />)}
+      {!blocos.length && <p className="suave jt-vazio">A conversa com o Jota aparece aqui assim que o Mac mandar.</p>}
+      {blocos.map((b) => (b.tipo === "passos" ? <BlocoPassos key={b.id} b={b} ultimoSo={!!ultimas} /> : <Fala key={b.id} m={b.m} tentar={tentar} />))}
       {pensando && <div className="jt-ele jt-pensando" role="status"><i aria-hidden="true"><b /><b /><b /></i>{pensando}</div>}
     </div>
   );
@@ -176,15 +206,17 @@ function Escrever({ j, grande, foco }) {
 }
 
 // janela por cima de tudo (Mac): fecha no Esc e clicando fora
-function Janela({ titulo, sub, onFechar, rotulo = "Fechar", classe = "", children }) {
-  useEffect(() => { const k = (e) => { if (e.key === "Escape") onFechar(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onFechar]);
+// `onFora`: Esc e clique fora (com a conversa espiada aberta, fecham só ela); `ao lado`: a janela da conversa espiada
+function Janela({ titulo, sub, onFechar, onFora = onFechar, rotulo = "Fechar", classe = "", aoLado = null, children }) {
+  useEffect(() => { const k = (e) => { if (e.key === "Escape") onFora(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onFora]);
   return (
-    <div className="jt-veu" onMouseDown={(e) => { if (e.target === e.currentTarget) onFechar(); }}>
-      <div className={`jt-janela ${classe}`} role="dialog" aria-modal="true" aria-label={titulo}>
+    <div className={`jt-veu${aoLado ? " com-filha" : ""}`} onMouseDown={(e) => { if (e.target === e.currentTarget) onFora(); }}>
+      <div className={`jt-janela ${classe}`} role="dialog" aria-modal={aoLado ? undefined : "true"} aria-label={titulo}>
         <div className="jt-janela-cab"><AvatarRosto tam={44} /><div className="jt-quem"><h2>{titulo}</h2>{sub}</div>
           <button className="botao pequeno" onClick={onFechar}>{DIMINUIR}{rotulo}</button></div>
         {children}
       </div>
+      {aoLado}
     </div>
   );
 }
@@ -195,18 +227,26 @@ export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "colu
   // (cabeça menor que no celular: a coluna precisa da altura para a conversa)
   const j = useJota({ d, r, acordado });
   const [janela, setJanela] = useState(null); // null | "lista" | "conversa"
+  const [espiando, setEspiando] = useState(null); // { id, nome, etiqueta } da conversa aberta ao lado da lista
   // tocou no aviso "O Jota respondeu". Só um toque NOVO abre: a coluna nasce de novo ao abrir um vídeo (vira a "mini" da
   // barra) e não pode reabrir a conversa por causa de um toque antigo (Joel, 05/12/2026).
   const toqueVisto = useRef(abrirConversa);
   useEffect(() => { if (abrirConversa !== toqueVisto.current) { toqueVisto.current = abrirConversa; setJanela("conversa"); } }, [abrirConversa]);
-  const fechar = useCallback(() => setJanela(null), []);
+  const fechar = useCallback(() => { setJanela(null); setEspiando(null); }, []);
+  const fecharFilha = useCallback(() => setEspiando(null), []);
+  const foraDaLista = useCallback(() => (espiando ? setEspiando(null) : fechar()), [espiando, fechar]);
+  // olho: abre a lista (se veio da coluna) com a conversa ao lado; o mesmo olho de novo fecha
+  const espiar = useCallback((x) => { setJanela("lista"); setEspiando((e) => (e?.id === x.id ? null : { id: x.id, nome: x.nome, etiqueta: x.etiqueta })); }, []);
+  const falarComJota = useCallback(() => { setEspiando(null); setJanela("conversa"); }, []);
   const total = j.lista.contas.fazendo + j.lista.contas.esperando + j.lista.contas.fila;
   const janelas = (
     <>
       {janela === "lista" && (
-        <Janela titulo="O que o Jota está fazendo" sub={<span className="jt-estado-sub">{j.lista.contas.fazendo} fazendo · {j.lista.contas.esperando + j.lista.contas.fila} esperando · {j.lista.contas.voce} para você</span>} onFechar={fechar} classe="lista">
+        <Janela titulo="O que o Jota está fazendo" sub={<span className="jt-estado-sub">{j.lista.contas.fazendo} fazendo · {j.lista.contas.esperando + j.lista.contas.fila} esperando · {j.lista.contas.voce} para você</span>}
+          onFechar={fechar} onFora={foraDaLista} classe={`lista${espiando ? " com-filha" : ""}`}
+          aoLado={espiando && <JanelaFilha id={espiando.id} titulo={espiando.nome} etiqueta={espiando.etiqueta} onFechar={fecharFilha} falarComJota={falarComJota} />}>
           <Renders rs={j.renders} />
-          <div className="jt-rola grande"><Grupos lista={j.lista} comVoce desde /></div>
+          <div className="jt-rola grande"><Grupos lista={j.lista} comVoce desde agoras={j.agoras} espiar={espiar} espiando={espiando?.id} /></div>
         </Janela>
       )}
       {janela === "conversa" && (
@@ -235,7 +275,7 @@ export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "colu
       <div className={`jt-lista${comPedido ? " curta" : ""}`}>
         <div className="jt-sec"><h3>O que ele está fazendo<span className="fraco">{total}</span></h3>
           <button className="botao pequeno" onClick={() => setJanela("lista")}>{EXPANDIR}Ver tudo</button></div>
-        <div className="jt-rola"><Grupos lista={j.lista} /></div>
+        <div className="jt-rola"><Grupos lista={j.lista} agoras={j.agoras} espiar={espiar} /></div>
       </div>
       <div className="jt-vaga" ref={vagaPedido} hidden={!comPedido} />
       <div className={`jt-conversa${comPedido ? " curta" : ""}`}>
@@ -253,9 +293,17 @@ export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "colu
 export function FaixaJota({ d, r, acordado, abrirConversa = 0 }) {
   const j = useJota({ d, r, acordado });
   const [aberta, setAberta] = useState(() => { try { return !!window.history.state?.folhaDoJota; } catch { return false; } });
+  // a conversa espiada é um passo a mais no histórico: o voltar do Android fecha ela e volta para a folha do Jota
+  const [filha, setFilha] = useState(() => { try { return window.history.state?.filhaDoJota ?? null; } catch { return null; } });
   const abrir = () => { try { window.history.pushState({ folhaDoJota: 1 }, ""); } catch { /* ok */ } setAberta(true); };
-  const fechar = useCallback(() => { setAberta(false); try { if (window.history.state?.folhaDoJota) window.history.back(); } catch { /* ok */ } }, []);
-  useEffect(() => { const v = () => setAberta(!!window.history.state?.folhaDoJota); window.addEventListener("popstate", v); return () => window.removeEventListener("popstate", v); }, []);
+  const fechar = useCallback(() => { setAberta(false); setFilha(null); try { if (window.history.state?.folhaDoJota) window.history.back(); } catch { /* ok */ } }, []);
+  useEffect(() => {
+    const v = () => { const st = window.history.state; setAberta(!!st?.folhaDoJota); setFilha(st?.filhaDoJota ?? null); };
+    window.addEventListener("popstate", v); return () => window.removeEventListener("popstate", v);
+  }, []);
+  const espiar = useCallback((x) => { try { window.history.pushState({ folhaDoJota: 1, filhaDoJota: x.id }, ""); } catch { /* ok */ } setFilha(x.id); }, []);
+  const fecharFilha = useCallback(() => { try { if (window.history.state?.filhaDoJota) { window.history.back(); return; } } catch { /* ok */ } setFilha(null); }, []);
+  const itemDaFilha = filha ? j.lista.grupos.flatMap((g) => g.itens).find((x) => x.id === filha) : null;
   // tocou no aviso "O Jota respondeu": abre a folha com a conversa
   const toqueVisto = useRef(abrirConversa); // só um toque novo abre (a faixa nasce de novo ao fechar um vídeo)
   useEffect(() => { if (abrirConversa === toqueVisto.current) return; toqueVisto.current = abrirConversa; if (!window.history.state?.folhaDoJota) abrir(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [abrirConversa]);
@@ -278,12 +326,13 @@ export function FaixaJota({ d, r, acordado, abrirConversa = 0 }) {
             <div className={`jt-palco ${cenaDe(j)}`}><CenaJota estado={cenaDe(j)} pct={j.renders[0]?.pct ?? null} /></div>
             <Numeros c={c} />
             <Renders rs={j.renders} />
-            <details className="jt-det"><summary>O que ele está fazendo · {c.fazendo + c.esperando + c.fila}</summary><Grupos lista={j.lista} comVoce desde /></details>
+            <details className="jt-det"><summary>O que ele está fazendo · {c.fazendo + c.esperando + c.fila}</summary><Grupos lista={j.lista} comVoce desde agoras={j.agoras} espiar={espiar} linhaToda /></details>
             <Fio falas={j.falas} tentar={j.tentarDeNovo} pensando={j.pensando} />
             <Escrever j={j} />
           </div>
         </div>
       )}
+      {aberta && filha && <FolhaFilha id={filha} titulo={itemDaFilha?.nome ?? ""} onFechar={fecharFilha} falarComJota={fecharFilha} />}
     </>
   );
 }
