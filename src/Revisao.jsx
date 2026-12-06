@@ -240,7 +240,7 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
 
   // ---------- o vídeo aberto no celular ----------
   const vCel = celular && noCelular ? (lista?.videos ?? []).find((x) => x.slug === noCelular) : null;
-  if (vCel) return <TelaDoVideo key={vCel.slug} v={vCel} det={r.detalhe?.[vCel.slug] ?? null} enviados={d.mac?.revisoes ?? null} aoFechar={fecharNoCelular} largo={largo} capa={capas?.[vCel.slug] ?? null} />;
+  if (vCel) return <TelaDoVideo key={vCel.slug} v={vCel} det={r.detalhe?.[vCel.slug] ?? null} enviados={d.mac?.revisoes ?? null} fresco={r.ok === true} aoFechar={fecharNoCelular} largo={largo} capa={capas?.[vCel.slug] ?? null} />;
 
   // ---------- avisos ----------
   const avisos = (

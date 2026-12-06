@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { enderecoDaCopia, mandarRevisao } from "../demandas/nuvem.js";
 import { agenciaDe, detalhe as detalheDoNome, etiqueta, nomeUnico } from "./logica.js";
-import { acaoDaRevisao, montarEnvio, relogio, rascunhoVazio } from "./celular.js";
+import { acaoDaRevisao, comRespostas, conferirCarimbo, envioAceito, envioDeAgora, rascunhoLivre, relogio, rascunhoVazio } from "./celular.js";
 import { SIGLAS } from "../casca-logica.js";
 import { Icone, IconeG, Seta } from "../marca.jsx";
 import { useDitado } from "../ditado.js";
@@ -15,7 +15,8 @@ import { useDitado } from "../ditado.js";
 // Desenho: o do celular aprovado no quadro (vídeo do mesmo tamanho nas duas abas; o nome do item fica FORA da imagem).
 const CHAVE = (slug) => `studio-revisao-rascunho:${slug}`;
 const lerRascunho = (slug) => { try { const r = JSON.parse(localStorage.getItem(CHAVE(slug))); return r && typeof r === "object" ? { ...rascunhoVazio(), ...r } : rascunhoVazio(); } catch { return rascunhoVazio(); } };
-const guardarRascunho = (slug, r) => { try { localStorage.setItem(CHAVE(slug), JSON.stringify(r)); } catch { /* aparelho cheio: fica na memória */ } };
+// devolve false se o aparelho não guardou (cheio): a tela avisa, em vez de o rascunho viver só na memória calado
+const guardarRascunho = (slug, r) => { try { localStorage.setItem(CHAVE(slug), JSON.stringify(r)); return true; } catch { return false; } };
 const VELOCIDADES = [1, 1.5, 2, 0.5];
 
 
@@ -49,11 +50,17 @@ function TelaEscrever({ titulo, ctxTitulo, ctxTexto, tempo, capa, valor, dica, a
   );
 }
 
-export default function TelaDoVideo({ v, det, enviados, aoFechar, largo = false, capa = null }) {
+export default function TelaDoVideo({ v, det, enviados, aoFechar, largo = false, capa = null, fresco = false }) {
   const fps = det?.copia?.fps || 30;
   // o rascunho de um envio antigo não vale para uma entrega nova do mesmo vídeo (o Jota devolveu: começa limpo)
-  const [rasc, setRasc] = useState(() => { const r = lerRascunho(v.slug); return r.enviado && r.enviadoDesde !== (v.desde ?? null) ? rascunhoVazio() : r; });
-  const mudar = useCallback((f) => setRasc((r) => { const n = f(r); guardarRascunho(v.slug, n); return n; }), [v.slug]);
+  // (sem nada esperando o Mac e sem nada novo escrito aqui; o que espera o Mac nunca some sozinho)
+  const [rasc, setRasc] = useState(() => {
+    const r = lerRascunho(v.slug), livre = rascunhoLivre(r);
+    const vazio = !(r.pendentes ?? []).length && !Object.keys(livre.conferir).length && !livre.notas.length && !livre.gerais.length;
+    return r.enviado && vazio && r.enviadoDesde !== (v.desde ?? null) ? rascunhoVazio() : r;
+  });
+  const [naoGuardou, setNaoGuardou] = useState(false);
+  const mudar = useCallback((f) => setRasc((r) => { const n = f(r); setNaoGuardou(!guardarRascunho(v.slug, n)); return n; }), [v.slug]);
   const [aba, setAba] = useState(() => (det?.conferir?.itens?.length ? "conferir" : "notas"));
   const [item, setItem] = useState(null); // id do item do conferir em foco
   const [escrever, setEscrever] = useState(null); // { tipo: "falta", id } | { tipo: "nota", geral }
@@ -61,6 +68,27 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, largo = false,
   const [confirma, setConfirma] = useState(null); // "mandar" | "aprovar"
   const [mandando, setMandando] = useState(false);
   const [aviso, setAviso] = useState(null); // { texto, tom }
+
+  // marcações de outra entrega ou rodada não valem (C02): confere quando a lista e o detalhe foram lidos agora
+  const rodadaAgora = det?.conferir?.rodada ?? null;
+  useEffect(() => {
+    if (!fresco || !det) return;
+    const { rasc: n, aviso: a } = conferirCarimbo(rasc, v.desde ?? null, rodadaAgora);
+    if (n.desde !== rasc.desde || n.rodada !== rasc.rodada || n.conferir !== rasc.conferir) mudar(() => n);
+    if (a) setAviso({ texto: a, tom: "neutro" });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fresco, det, v.desde, rodadaAgora]);
+  // o que o Mac respondeu sobre os envios que estão esperando (só aí o rascunho perde o que foi)
+  useEffect(() => {
+    if (!(rasc.pendentes ?? []).length) return;
+    const { rasc: n, avisos } = comRespostas(rasc, enviados);
+    if (!avisos.length) return;
+    mudar(() => n);
+    const ruim = avisos.find((a) => !a.ok), bom = avisos.find((a) => a.ok);
+    if (ruim) setAviso({ texto: `O Mac não conseguiu aplicar: ${ruim.erro}. O que você marcou voltou para cá: confira e mande de novo.`, tom: "erro" });
+    else if (bom) setAviso({ texto: bom.tipo === "aprovar" ? "O Mac recebeu a aprovação." : "O Mac recebeu e passou ao Jota.", tom: "ok" });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enviados, rasc.pendentes]);
 
   // ---- o vídeo ----
   const video = useRef(null);
@@ -89,13 +117,16 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, largo = false,
   const escreverFalta = (i, falta) => mudar((r) => ({ ...r, conferir: { ...r.conferir, [i.id]: { estado: "nao", falta } } }));
   // notas que já estão no vídeo e o Jota ainda não aplicou também pedem "mandar" (a mesma trava do editor)
   const novasNoVideo = (det?.notas ?? []).filter((n) => n.nova).length + (det?.gerais ?? []).filter((n) => n.nova).length;
-  const acao = useMemo(() => acaoDaRevisao(itens, rasc, novasNoVideo), [itens, rasc, novasNoVideo]);
+  // o que espera o Mac continua no rascunho (conta como respondido), mas não entra num envio novo nem na contagem
+  const livre = useMemo(() => rascunhoLivre(rasc), [rasc]);
+  const acao = useMemo(() => ({ ...acaoDaRevisao(itens, rasc, novasNoVideo), quantos: acaoDaRevisao(itens, livre, novasNoVideo).quantos }), [itens, rasc, livre, novasNoVideo]);
   // já mandou e não mexeu em mais nada: o botão fica parado em "enviado" (não manda o mesmo pedido duas vezes)
-  const semMudanca = !Object.keys(rasc.conferir).length && !rasc.notas.length && !rasc.gerais.length;
+  const semMudanca = !Object.keys(livre.conferir).length && !livre.notas.length && !livre.gerais.length;
   const jaEnviou = !!rasc.enviado && semMudanca;
+  const esperando = rasc.pendentes ?? [];
   const notasDaqui = rasc.notas, geraisDaqui = rasc.gerais;
   const nNotas = (det?.notas?.length ?? 0) + (det?.gerais?.length ?? 0) + notasDaqui.length + geraisDaqui.length;
-  const jaFoi = enviados?.[rasc.enviado] ?? null; // o que a ponte do Mac respondeu sobre o último envio daqui
+  const jaFoi = esperando.some((e) => e.id === rasc.enviado) ? null : enviados?.[rasc.enviado] ?? null; // o que a ponte respondeu sobre o último envio daqui
 
   // um item por vez: começa no primeiro que ainda não foi conferido
   const pos = Math.max(0, item ? itens.findIndex((i) => i.id === item) : itens.findIndex((i) => !estadoDe(i)));
@@ -118,14 +149,16 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, largo = false,
 
   const mandar = async (tipo) => {
     setConfirma(null); setMandando(true); setAviso(null);
-    const envio = montarEnvio(v.slug, tipo, itens, rasc);
+    // o envio fica guardado no aparelho ANTES de sair, com o id fixo: se a resposta se perder, "tentar de novo" manda
+    // o mesmo envio (a nuvem ignora o repetido). O que ele leva só sai do aparelho quando o Mac confirmar.
+    const envio = envioDeAgora(v.slug, tipo, itens, rasc, new Date(), rodadaAgora);
+    mudar((r) => ({ ...r, tentativa: envio }));
     try {
       await mandarRevisao(envio);
-      // o rascunho vira "enviado": some o que já foi, fica o número do envio para acompanhar a chegada no Mac
-      mudar(() => ({ ...rascunhoVazio(), enviado: envio.id, enviadoTipo: tipo, enviadoEm: envio.criado, enviadoDesde: v.desde ?? null }));
-      setAviso({ texto: tipo === "aprovar" ? "Aprovação enviada. O Mac recebe em até um minuto e o Jota exporta." : "Enviado ao Jota. O Mac recebe em até um minuto.", tom: "ok" });
+      mudar((r) => envioAceito(r, envio, v.desde ?? null));
+      setAviso({ texto: tipo === "aprovar" ? "Aprovação enviada. O Mac recebe em até um minuto e o Jota exporta. O que você marcou fica guardado aqui até ele confirmar." : "Enviado ao Jota. O Mac recebe em até um minuto. As notas ficam guardadas aqui até ele confirmar.", tom: "ok" });
     } catch {
-      setAviso({ texto: "Não saiu: sem conexão com a nuvem. O que você marcou continua guardado aqui; tente de novo.", tom: "erro" });
+      setAviso({ texto: "Não saiu: sem conexão com a nuvem. O que você marcou continua guardado aqui; tente de novo (vai o mesmo envio, sem repetir).", tom: "erro" });
     } finally { setMandando(false); }
   };
 
@@ -203,8 +236,13 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, largo = false,
     <>
       {det?.copia?.velha && <p className="faixa neutro tv-faixa" role="status"><span>Esta cópia é de antes da última mexida do Jota no vídeo. A nova está a caminho; para ter certeza, espere ou revise no Mac.</span></p>}
       {aviso && <p className={`faixa ${aviso.tom} tv-faixa`} role="status"><span>{aviso.texto}</span></p>}
-      {jaFoi && <p className={`faixa ${jaFoi.ok ? "ok" : "erro"} tv-faixa`} role="status"><span>{jaFoi.ok ? (rasc.enviadoTipo === "aprovar" ? "O Mac recebeu a aprovação." : "O Mac recebeu e passou ao Jota.") : `O Mac não conseguiu aplicar: ${jaFoi.erro ?? "erro"}. Revise no Mac ou tente de novo.`}</span></p>}
-      {rasc.enviado && !jaFoi && !aviso && <p className="faixa neutro tv-faixa" role="status"><span>{rasc.enviadoTipo === "aprovar" ? "Aprovação enviada" : "Envio ao Jota feito"}: esperando o Mac receber.</span></p>}
+      {naoGuardou && <p className="faixa erro tv-faixa" role="alert"><span>O celular não conseguiu guardar o rascunho (memória cheia?). Não feche esta tela antes de mandar.</span></p>}
+      {jaFoi && !aviso && <p className={`faixa ${jaFoi.ok ? "ok" : "erro"} tv-faixa`} role="status"><span>{jaFoi.ok ? (rasc.enviadoTipo === "aprovar" ? "O Mac recebeu a aprovação." : "O Mac recebeu e passou ao Jota.") : `O Mac não conseguiu aplicar: ${jaFoi.erro ?? "erro"}. O que você marcou voltou para cá: confira e mande de novo.`}</span></p>}
+      {esperando.length > 0 && !aviso && <p className="faixa neutro tv-faixa" role="status"><span>{(() => {
+        const t = Date.parse(esperando[0].criado), hora = new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        const base = esperando.at(-1).tipo === "aprovar" ? "Aprovação enviada" : "Envio ao Jota feito";
+        return Date.now() - t > 2 * 3600 * 1000 ? `${base} às ${hora}, e o Mac ainda não recebeu. Ele aplica quando ligar; o que você marcou fica guardado aqui.` : `${base}: esperando o Mac receber.`;
+      })()}</span></p>}
     </>
   );
 

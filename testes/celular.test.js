@@ -36,3 +36,59 @@ describe("revisão pelo celular", () => {
     expect(montarEnvio("x", "aprovar", [], rascunhoVazio()).tipo).toBe("aprovar");
   });
 });
+
+import { comRespostas, conferirCarimbo, envioAceito, envioDeAgora, rascunhoLivre } from "../src/revisao/celular.js";
+// auditoria 06/12/2026 (C02): o que foi mandado só sai do aparelho quando o Mac confirma
+describe("envio confirmado pelo Mac", () => {
+  const its = [{ id: 1, quadro: 10 }, { id: 2, quadro: 20 }];
+  const comNotas = () => ({ ...rascunhoVazio(), conferir: { 1: { estado: "ok", falta: "" }, 2: { estado: "nao", falta: "subir" } }, notas: [{ quadro: 30, texto: "trocar a música" }], gerais: ["legenda branca"] });
+  const T = new Date("2026-12-06T10:00:00Z");
+  it("aceito pela nuvem: tudo continua no rascunho, só não entra num envio novo", () => {
+    const r0 = comNotas(), e = envioDeAgora("v", "mandar", its, r0, T, 2);
+    expect(e).toMatchObject({ id: `r${T.getTime()}`, rodada: 2 });
+    const r1 = envioAceito({ ...r0, tentativa: e }, e, "2026-12-05T10:00:00Z");
+    expect(r1.notas).toHaveLength(1); expect(r1.pendentes).toHaveLength(1); expect(r1.tentativa).toBeNull();
+    const l = rascunhoLivre(r1);
+    expect([Object.keys(l.conferir).length, l.notas.length, l.gerais.length]).toEqual([0, 0, 0]);
+    // escreve mais uma nota: só ela vai no envio seguinte
+    const r2 = { ...r1, notas: [...r1.notas, { quadro: 50, texto: "nova" }] };
+    expect(envioDeAgora("v", "mandar", its, r2, new Date(T.getTime() + 1000)).notas).toEqual([{ quadro: 50, texto: "nova" }]);
+  });
+  it("resposta perdida: tentar de novo reusa o mesmo id (não vai em dobro); conteúdo diferente = id novo", () => {
+    const r0 = comNotas(), e = envioDeAgora("v", "mandar", its, r0, T);
+    const r1 = { ...r0, tentativa: e };
+    expect(envioDeAgora("v", "mandar", its, r1, new Date(T.getTime() + 60000)).id).toBe(e.id);
+    const r2 = { ...r1, gerais: [...r1.gerais, "outra"] };
+    expect(envioDeAgora("v", "mandar", its, r2, new Date(T.getTime() + 60000)).id).not.toBe(e.id);
+  });
+  it("Mac confirmou: sai do rascunho só o que aquele envio levava", () => {
+    const r0 = comNotas(), e = envioDeAgora("v", "mandar", its, r0, T);
+    const r1 = { ...envioAceito(r0, e), notas: [...r0.notas, { quadro: 99, texto: "escrita depois" }] };
+    const { rasc, avisos } = comRespostas(r1, { [e.id]: { ok: true } });
+    expect(avisos).toEqual([{ id: e.id, tipo: "mandar", ok: true }]);
+    expect(rasc.notas).toEqual([{ quadro: 99, texto: "escrita depois" }]);
+    expect(rasc.conferir).toEqual({}); expect(rasc.gerais).toEqual([]); expect(rasc.pendentes).toEqual([]);
+  });
+  it("Mac recusou: tudo volta a poder ser mandado; sem resposta há mais de 3 dias, idem; sem resposta, nada muda", () => {
+    const r0 = comNotas(), e = envioDeAgora("v", "mandar", its, r0, T), r1 = envioAceito(r0, e);
+    const rec = comRespostas(r1, { [e.id]: { ok: false, erro: "o vídeo já foi entregue e está travado" } });
+    expect(rec.avisos[0]).toMatchObject({ ok: false, erro: /travado/ });
+    expect(rec.rasc.notas).toHaveLength(1); expect(rec.rasc.pendentes).toEqual([]);
+    expect(rascunhoLivre(rec.rasc).notas).toHaveLength(1);
+    expect(comRespostas(r1, {}, T.getTime() + 3600e3)).toEqual({ rasc: r1, avisos: [] });
+    const velho = comRespostas(r1, null, T.getTime() + 4 * 24 * 3600e3);
+    expect(velho.avisos[0].erro).toMatch(/3 dias/); expect(velho.rasc.pendentes).toEqual([]);
+  });
+  it("carimbo: marcação de outra rodada ou entrega sai (com aviso); mesma rodada fica; rascunho antigo ganha carimbo", () => {
+    const r0 = { ...comNotas(), desde: "A", rodada: 1 };
+    expect(conferirCarimbo(r0, "A", 1)).toEqual({ rasc: r0, aviso: null });
+    const nova = conferirCarimbo(r0, "B", 2);
+    expect(nova.rasc.conferir).toEqual({}); expect(nova.rasc.notas).toHaveLength(1); expect(nova.aviso).toMatch(/marcações do conferir.*saíram/);
+    const semCarimbo = conferirCarimbo(comNotas(), "B", 2);
+    expect(semCarimbo.aviso).toBeNull(); expect(semCarimbo.rasc).toMatchObject({ desde: "B", rodada: 2 });
+    expect(Object.keys(semCarimbo.rasc.conferir)).toHaveLength(2);
+    // o que já foi num envio esperando o Mac não gera aviso
+    const e = envioDeAgora("v", "mandar", its, r0, T);
+    expect(conferirCarimbo(envioAceito(r0, e), "B", 2).aviso).toBeNull();
+  });
+});

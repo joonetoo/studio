@@ -36,3 +36,83 @@ export function montarEnvio(slug, tipo, itens, rasc, agora = new Date()) {
     gerais: rasc.gerais.map((t) => String(t).trim().slice(0, 4000)).filter(Boolean),
   };
 }
+
+// ---- envio que só sai do aparelho quando o Mac confirma (auditoria 06/12/2026, C02) ----
+// Antes, o rascunho era zerado assim que a nuvem aceitava o envio: se o Mac recusasse (vídeo travado, Studio de revisão
+// desligado, 3 falhas) ou nunca pegasse, as notas sumiam do aparelho. Agora:
+//   rasc.pendentes = [envio, …]  envios que estão na nuvem esperando a resposta do Mac (o que eles levam CONTINUA no
+//                                rascunho, só não entra num envio novo)
+//   rasc.tentativa = envio       o envio que está saindo agora; se a resposta se perde, "tentar de novo" reusa o MESMO
+//                                id (a nuvem ignora id repetido: não vai em dobro)
+//   rasc.desde / rasc.rodada     de qual entrega e de qual rodada do conferir são as marcações (marcação velha não cai
+//                                em cima dos itens da rodada nova)
+// O Mac respondeu ok → sai do rascunho o que aquele envio levava. Recusou → o envio sai de "pendentes" e o que ele
+// levava volta a poder ser mandado. Ficou mais de IDADE_MAX sem resposta (a ponte não pega envio velho) → idem.
+export const IDADE_MAX_ENVIO = 3 * 24 * 3600 * 1000; // o mesmo limite da ponte do Mac
+const chaveNota = (n) => `${Math.max(0, Math.round(n.quadro))}|${String(n.texto ?? "").trim()}`;
+const chaveMarca = (id, m) => `${id}|${m.estado}|${m.estado === "nao" ? String(m.falta ?? "").trim() : ""}`;
+
+// o que do rascunho ainda NÃO está em nenhum envio esperando o Mac
+export function rascunhoLivre(rasc) {
+  const pend = Array.isArray(rasc.pendentes) ? rasc.pendentes : [];
+  const marcas = new Set(pend.flatMap((e) => (e.conferir ?? []).map((c) => chaveMarca(c.id, c))));
+  const notas = new Set(pend.flatMap((e) => (e.notas ?? []).map(chaveNota)));
+  const gerais = new Set(pend.flatMap((e) => (e.gerais ?? []).map((t) => String(t).trim())));
+  const conferir = Object.fromEntries(Object.entries(rasc.conferir ?? {}).filter(([id, m]) => !marcas.has(chaveMarca(id, m))));
+  return { ...rasc, conferir, notas: (rasc.notas ?? []).filter((n) => !notas.has(chaveNota(n))), gerais: (rasc.gerais ?? []).filter((t) => !gerais.has(String(t).trim())) };
+}
+const conteudo = (e) => JSON.stringify([e.slug, e.tipo, e.conferir, e.notas, e.gerais, e.rodada ?? null]);
+
+// o envio de agora: só o que está livre; mesmo conteúdo da tentativa anterior = mesmo id (não duplica)
+export function envioDeAgora(slug, tipo, itens, rasc, agora = new Date(), rodada = null) {
+  const e = montarEnvio(slug, tipo, itens, rascunhoLivre(rasc), agora);
+  // marcação de um item que já foi num envio pendente não vai de novo; a rodada vai para a ponte conferir
+  const comRodada = Number.isInteger(rodada) && rodada > 0 ? { ...e, rodada } : e;
+  const t = rasc.tentativa;
+  if (t && conteudo(t) === conteudo(comRodada)) return { ...comRodada, id: t.id, criado: t.criado };
+  return comRodada;
+}
+
+// a nuvem aceitou o envio: ele passa a esperar o Mac (o que ele leva continua no rascunho)
+export function envioAceito(rasc, envio, desde = null) {
+  return { ...rasc, tentativa: null, pendentes: [...(rasc.pendentes ?? []).filter((e) => e.id !== envio.id), envio],
+    enviado: envio.id, enviadoTipo: envio.tipo, enviadoEm: envio.criado, enviadoDesde: desde };
+}
+
+// O que o Mac respondeu. Devolve o rascunho novo e os avisos (um por envio resolvido).
+export function comRespostas(rasc, respostas, agora = Date.now()) {
+  const pend = Array.isArray(rasc.pendentes) ? rasc.pendentes : [];
+  if (!pend.length) return { rasc, avisos: [] };
+  let r = rasc; const avisos = [], ficam = [];
+  for (const e of pend) {
+    const resp = respostas?.[e.id];
+    if (resp?.ok === true) {
+      // confirmado: tira do rascunho o que este envio levava
+      const marcas = new Set((e.conferir ?? []).map((c) => chaveMarca(c.id, c))), notas = new Set((e.notas ?? []).map(chaveNota)), gerais = new Set((e.gerais ?? []).map((t) => String(t).trim()));
+      r = { ...r, conferir: Object.fromEntries(Object.entries(r.conferir ?? {}).filter(([id, m]) => !marcas.has(chaveMarca(id, m)))),
+        notas: (r.notas ?? []).filter((n) => !notas.has(chaveNota(n))), gerais: (r.gerais ?? []).filter((t) => !gerais.has(String(t).trim())) };
+      avisos.push({ id: e.id, tipo: e.tipo, ok: true });
+    } else if (resp && resp.ok === false) {
+      avisos.push({ id: e.id, tipo: e.tipo, ok: false, erro: resp.erro ?? "erro" }); // volta a poder ser mandado
+    } else if (agora - Date.parse(e.criado) > IDADE_MAX_ENVIO) {
+      avisos.push({ id: e.id, tipo: e.tipo, ok: false, erro: "o Mac não pegou este envio a tempo (ficou desligado mais de 3 dias)" });
+    } else ficam.push(e);
+  }
+  if (ficam.length === pend.length) return { rasc, avisos: [] };
+  return { rasc: { ...r, pendentes: ficam }, avisos };
+}
+
+// Marcações de outra entrega ou de outra rodada do conferir não valem: saem (as notas ficam, com aviso).
+// Rascunho sem carimbo (anterior a 06/12/2026) ganha o carimbo de agora.
+export function conferirCarimbo(rasc, desde = null, rodada = null) {
+  // o que já foi num envio esperando o Mac não conta (já saiu daqui; a resposta dele resolve)
+  const livre = rascunhoLivre(rasc);
+  const temMarca = Object.keys(livre.conferir).length > 0, temNota = livre.notas.length + livre.gerais.length > 0;
+  const carimbado = rasc.desde !== undefined || rasc.rodada !== undefined;
+  const igual = (rasc.desde ?? null) === (desde ?? null) && (rasc.rodada ?? null) === (rodada ?? null);
+  if (!carimbado || igual || (!temMarca && !temNota)) return { rasc: { ...rasc, desde: desde ?? null, rodada: rodada ?? null }, aviso: null };
+  const pendentes = (rasc.pendentes ?? []);
+  return { rasc: { ...rasc, conferir: {}, desde: desde ?? null, rodada: rodada ?? null, pendentes },
+    aviso: temMarca ? "Este vídeo voltou numa entrega nova: as marcações do conferir que você tinha feito aqui saíram (eram da rodada anterior)." + (temNota ? " As notas continuam: confira se ainda valem antes de mandar." : "")
+      : "Este vídeo voltou numa entrega nova: confira se as notas que você tinha escrito aqui ainda valem antes de mandar." };
+}
