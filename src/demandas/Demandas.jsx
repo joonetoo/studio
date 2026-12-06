@@ -219,7 +219,7 @@ export default function Demandas({ d, av, celular, largo = false, acordado, aoAt
     const quando = new Date();
     const aparelho = celular ? "celular" : "Mac";
     // avulsos pela lista de agora (o que foi corrigido em "Ver e editar" depois de escolher vai junto)
-    const cards = selecaoParaMandar(selecao, itensAv, av?.ok === true);
+    const cards = selecaoParaMandar(selecao, itensAv, av?.ok === true && !av?.estranho); // linha em formato estranho não é "fresca"
     if (!cards.length && !fala.trim()) { setSelecao(cards); setAviso({ texto: "O avulso escolhido foi concluído ou apagado. Escolha outro vídeo ou diga o que é para fazer.", tom: "neutro" }); return; }
     if (cards.length !== selecao.length) setSelecao(cards);
     const pedido = { id: `p${quando.getTime()}`, criado: quando.toISOString(), aparelho, cards, fala: fala.trim(), texto: textoPedido({ cards, fala, quando, aparelho }) };
