@@ -1535,3 +1535,73 @@ html.escuro .trilho { background: var(--wash); color: var(--ink); }
 }
 /* fechar a leitura: botão neutro (o coral parecia "apagar") */
 .cel .leitura .fechar { background: var(--wash); color: var(--ink); }
+
+/* ============================================================================================================
+   LATERAL DO MAC 2 (Joel, 05/12/2026; mockup em design/lateral-mac/, leitura A com a conversa mais alta).
+   SÓ no formato "mac" (classe .mac na casca): no toque (pe, largo) nada daqui vale.
+   · topo: logo e data · limites do Claude num botão pequeno · engrenagem
+   · as três abas numa fileira, do mesmo tamanho, com o selo no canto do ícone
+   · o Jota sobe (o desenho fica do mesmo tamanho) e a conversa com ele ganha a maior parte do espaço
+   · no Ritmo, o trilho fino mostra o nome embaixo de cada ícone (nada de bolinha sem nome)
+   ============================================================================================================ */
+.mac .com-lateral:not(.fina) .lat-marca { gap: 9px; }
+.mac .com-lateral:not(.fina) .lat-titulo { flex: 1 1 auto; gap: 2px; }
+.mac .com-lateral .lat-data { display: flex; flex-direction: column; gap: 1px; line-height: 1.3; }
+.mac .com-lateral .lat-marca .cfg-ancora { margin-left: 0; }
+.mac .lim-mac.no-topo { position: static; flex: 0 0 auto; width: auto; } /* o menu abre ao lado da lateral, como antes */
+.mac .lim-mac.no-topo .lim-indic { width: auto; gap: 7px; min-height: 36px; height: 36px; padding: 0 11px 0 10px; font-size: 13px; }
+.mac .lim-mac.no-topo .lim-mini { width: 26px; gap: 2.5px; }
+.mac .lim-mac.no-topo .lim-mini-b { height: 4px; }
+
+.mac .com-lateral:not(.fina) .nav { flex-direction: row; gap: 2px; padding: 4px; border-radius: 999px; background: var(--wash); }
+.mac .com-lateral:not(.fina) .nav button { flex: 1 1 0; min-width: 0; justify-content: center; gap: 6px; height: 40px; padding: 0 4px; font-size: 13px; }
+.mac .com-lateral .nav .nav-ic { position: relative; }
+.mac .com-lateral:not(.fina) .nav .nav-ic svg { width: 17px; height: 17px; }
+.mac .com-lateral:not(.fina) .nav .nav-nome { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mac .com-lateral:not(.fina) .nav .conta { position: absolute; top: -9px; right: calc(100% - 6px); min-width: 18px; height: 18px; padding: 0 5px; font-size: 10.5px; }
+.mac .com-lateral:not(.fina) .nav .alerta { position: absolute; top: -4px; right: calc(100% - 2px); margin: 0; }
+.mac .com-lateral:not(.fina) .nav button.ativa .conta { box-shadow: 0 0 0 2px var(--oliva); }
+
+/* a conversa com o Jota fica mais alta; a lista "O que ele está fazendo" fica com o resto */
+.mac .com-lateral .jt > .jt-lista:not(.curta) { flex: 1 1 0; min-height: 96px; }
+.mac .com-lateral .jt > .jt-conversa:not(.curta) { flex: 2 1 0; min-height: 280px; }
+
+/* trilho do Ritmo */
+.mac .corpo.com-lateral.fina { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 14px 0 0 10px; }
+.mac .fina .lat { gap: 6px; }
+.mac .fina .lat-topo { gap: 4px; }
+.mac .fina .lat-marca { display: contents; }
+.mac .fina .lat-marca > svg { order: 0; margin-bottom: 6px; }
+.mac .fina .lim-mac { order: 1; }
+.mac .fina .nav { order: 2; gap: 2px; margin: 4px 0; padding: 6px 0; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+.mac .fina .lat-marca .cfg-ancora { order: 3; }
+.mac .fina .cfg { top: 0; left: 90px; }
+.mac .fina .nav button, .mac .lim-mac.fina .lim-indic, .mac .fina .cfg-ancora .botao, .mac .fina .jt-mini-botao {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; width: 76px; height: auto; min-height: 0;
+  padding: 6px 0 7px; border: 0; border-radius: 18px; background: none; color: var(--ink-soft); font-size: 11.5px; font-weight: 600; box-shadow: none; }
+.mac .fina .nav button:hover, .mac .lim-mac.fina .lim-indic:hover, .mac .fina .cfg-ancora .botao:hover, .mac .fina .jt-mini-botao:hover { background: var(--pilula); color: var(--ink); }
+.mac .fina .nav .nav-ic, .mac .fina .trilho-ic { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; }
+.mac .fina .nav button.ativa { background: none; color: var(--ink); font-weight: 700; }
+.mac .fina .nav button.ativa .nav-ic { background: var(--oliva); color: var(--oliva-tinta); }
+.mac .fina .nav .conta { top: -5px; right: auto; left: calc(100% - 12px); }
+.mac .fina .nav .alerta { top: 0; right: auto; left: calc(100% - 9px); }
+.mac .lim-mac.fina .trilho-ic { display: flex; flex-direction: column; justify-content: center; gap: 3px; background: var(--wash); }
+.mac .lim-mac.fina .lim-indic.aberto .trilho-ic { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.mac .lim-mac.fina .lim-pct { font-size: 11px; line-height: 1; }
+.mac .trilho-nome { line-height: 1.15; white-space: nowrap; }
+.mac .jt-mini-rosto { position: relative; display: block; line-height: 0; }
+.mac .fina .jt-mini-rosto svg { width: 40px; height: 40px; }
+
+/* lateral estreita (janela pequena, lateral com 296 px): sem o ícone das abas, selo no canto do botão, topo mais justo */
+.mac .com-lateral:not(.fina) .lat-topo { container-type: inline-size; }
+@container (max-width: 300px) {
+  .mac .com-lateral:not(.fina) .lat-marca { gap: 7px; }
+  .mac .com-lateral:not(.fina) .lat-marca > svg { width: 34px; height: 34px; }
+  .mac .lim-mac.no-topo .lim-indic { gap: 6px; padding: 0 9px 0 8px; }
+  .mac .lim-mac.no-topo .lim-mini { width: 20px; }
+  .mac .com-lateral:not(.fina) .nav .nav-ic { position: static; }
+  .mac .com-lateral:not(.fina) .nav .nav-ic svg { display: none; }
+  .mac .com-lateral:not(.fina) .nav button { gap: 4px; font-size: 12.5px; }
+  .mac .com-lateral:not(.fina) .nav .conta { top: -8px; right: -3px; }
+  .mac .com-lateral:not(.fina) .nav .alerta { top: -3px; right: 0; }
+}

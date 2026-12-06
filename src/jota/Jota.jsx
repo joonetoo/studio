@@ -243,7 +243,7 @@ function Janela({ titulo, sub, onFechar, onFora = onFechar, rotulo = "Fechar", c
 
 // ---------------------------------------------------------------- Mac: a coluna
 // modo "mini": só o rostinho (trilho fino do Ritmo e barra do editor); tocar nele abre a conversa
-export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "coluna", abrirConversa = 0 }) {
+export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "coluna", abrirConversa = 0, rotulo = false }) {
   // (cabeça menor que no celular: a coluna precisa da altura para a conversa)
   const j = useJota({ d, r, acordado });
   const [janela, setJanela] = useState(null); // null | "lista" | "conversa"
@@ -281,7 +281,8 @@ export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "colu
     return (
       <div className="jt jt-mini">
         <button className="jt-mini-botao" onClick={() => setJanela("conversa")} aria-label={`Jota: ${j.estado.texto}. Abrir a conversa`} title={`Jota · ${j.estado.texto}`}>
-          <AvatarRosto tam={44} fora={j.estado.tom === "fora"} /><span className={`jt-mini-ponto ${j.estado.tom}`} aria-hidden="true" />
+          <span className="jt-mini-rosto"><AvatarRosto tam={44} fora={j.estado.tom === "fora"} /><span className={`jt-mini-ponto ${j.estado.tom}`} aria-hidden="true" /></span>
+          {rotulo && <span className="trilho-nome">Jota</span>}
         </button>
         {janelas}
       </div>

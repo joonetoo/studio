@@ -192,7 +192,7 @@ function useTemaDoRitmo() {
 // Configurações do app (Joel, 04/12/2026): por enquanto o tema. É o MESMO tema do Ritmo (chave "ritmo-tema", só
 // aparência, guardada no aparelho): mudou aqui, o Ritmo de dentro acompanha na hora, e vice-versa.
 const TEMAS = [["claro", "Claro"], ["escuro", "Escuro"], ["auto", "Automático"]];
-function Config({ quadroDoRitmo, icone = Icone.config }) {
+function Config({ quadroDoRitmo, icone = Icone.config, rotulo = null }) {
   const [aberta, setAberta] = useState(false);
   const [tema, setTema] = useState(() => { try { return localStorage.getItem("ritmo-tema") || "auto"; } catch { return "auto"; } });
   const caixa = useRef(null);
@@ -213,7 +213,7 @@ function Config({ quadroDoRitmo, icone = Icone.config }) {
   };
   return (
     <span ref={caixa} className="cfg-ancora">
-      <button className="botao so-icone leve" onClick={() => setAberta((a) => !a)} aria-label="Configurações" aria-expanded={aberta} title="Configurações">{icone}</button>
+      <button className="botao so-icone leve" onClick={() => setAberta((a) => !a)} aria-label="Configurações" aria-expanded={aberta} title="Configurações">{rotulo ? <><span className="trilho-ic">{icone}</span><span className="trilho-nome">{rotulo}</span></> : icone}</button>
       {aberta && (
         <div className="cfg cfg-av" role="dialog" aria-label="Configurações">
           <h3>Configurações</h3>
@@ -399,9 +399,10 @@ function Casca() {
   // ela vira um trilho fino (o Ritmo ganha a largura) e, com um vídeo aberto, some: volta a barra única do editor.
   const lateral = !celular && !compacta;
   const fina = lateral && aba === "ritmo";
-  const botoesDasAbas = (comNome) => ABAS.map((a) => (
-    <button key={a.id} className={aba === a.id ? "ativa" : ""} aria-current={aba === a.id ? "page" : undefined} onClick={() => irPara(a.id)} aria-label={a.nome} title={comNome ? undefined : a.nome}>
-      <span className="nav-ic">{a.icone}</span>{comNome && <span className="nav-nome">{a.nome}</span>}{marca(a.id)}
+  // modo: "nome" (lateral: ícone e nome curto lado a lado), "trilho" (Ritmo: nome embaixo do ícone), "icone" (barra do editor)
+  const botoesDasAbas = (modo) => ABAS.map((a) => (
+    <button key={a.id} className={aba === a.id ? "ativa" : ""} aria-current={aba === a.id ? "page" : undefined} onClick={() => irPara(a.id)} aria-label={a.nome} title={modo === "nome" ? undefined : a.nome}>
+      <span className="nav-ic">{a.icone}{marca(a.id)}</span>{modo !== "icone" && <span className={modo === "nome" ? "nav-nome" : "trilho-nome"}>{a.curto || a.nome}</span>}
     </button>
   ));
 
@@ -411,11 +412,11 @@ function Casca() {
   const trilho = largo && !tela;
   const barra4 = celular && !largo && !tela && !teclado;
   return (
-    <div className={celular ? `casca cel ${formato}${teclado ? " com-teclado" : ""}${tela ? " com-video" : ""}` : "casca"}>
+    <div className={celular ? `casca cel ${formato}${teclado ? " com-teclado" : ""}${tela ? " com-video" : ""}` : "casca mac"}>
       {compacta && (
         <header className="topo compacto">
           <div className="topo-marca"><IconeStudio /></div>
-          <nav className="pilula so-icones" aria-label="Abas do Studio">{botoesDasAbas(false)}</nav>
+          <nav className="pilula so-icones" aria-label="Abas do Studio">{botoesDasAbas("icone")}</nav>
           <div className="barra-editor" ref={setVagaDoEditor} />
           <Rede><ColunaJota modo="mini" d={d} r={r} acordado={acordado} abrirConversa={toque.jota} /></Rede>
         </header>
@@ -428,11 +429,10 @@ function Casca() {
         {lateral && (
           <aside className="lat" aria-label="Studio">
             <div className="lat-topo">
-              <div className="lat-marca"><IconeStudio tam={fina ? 44 : 38} />{!fina && <span className="lat-titulo"><Marca tam={24} /><span className="fraco lat-data">{dataLonga()} · {sinal}</span></span>}<Config quadroDoRitmo={quadro} /></div>
-              <Rede><LimitesMac fina={fina} /></Rede>
-              <nav className="nav" aria-label="Abas do Studio">{botoesDasAbas(!fina)}</nav>
+              <div className="lat-marca"><IconeStudio tam={fina ? 44 : 38} />{!fina && <span className="lat-titulo"><Marca tam={24} /><span className="fraco lat-data"><span>{dataLonga()}</span>{sinal}</span></span>}<Rede><LimitesMac fina={fina} topo={!fina} /></Rede><Config quadroDoRitmo={quadro} rotulo={fina ? "Ajustes" : null} /></div>
+              <nav className="nav" aria-label="Abas do Studio">{botoesDasAbas(fina ? "trilho" : "nome")}</nav>
             </div>
-            <Rede><ColunaJota modo={fina ? "mini" : "coluna"} d={d} r={r} acordado={acordado} vagaPedido={setVagaPedido} comPedido={aba === "demandas" && comPedido} abrirConversa={toque.jota} /></Rede>
+            <Rede><ColunaJota modo={fina ? "mini" : "coluna"} rotulo={fina} d={d} r={r} acordado={acordado} vagaPedido={setVagaPedido} comPedido={aba === "demandas" && comPedido} abrirConversa={toque.jota} /></Rede>
           </aside>
         )}
         {trilho && (

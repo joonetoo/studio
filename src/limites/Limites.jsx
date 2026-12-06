@@ -33,7 +33,7 @@ const Cabeca = ({ m }) => (
 );
 
 // Mac: o indicador na lateral e o menuzinho que abre ao lado
-export function LimitesMac({ fina = false }) {
+export function LimitesMac({ fina = false, topo = false }) {
   const { valor, agora, atualizar } = useLimites();
   const m = montarLimites(valor, agora);
   const [aberto, setAberto] = useState(false);
@@ -49,12 +49,11 @@ export function LimitesMac({ fina = false }) {
   }, [aberto, atualizar]);
   const pct = m.maior ? `${m.maior.pct}%` : "–";
   return (
-    <div className={`lim-mac${fina ? " fina" : ""}`} ref={caixa}>
+    <div className={`lim-mac${fina ? " fina" : ""}${topo ? " no-topo" : ""}`} ref={caixa}>
       <button className={`lim-indic${aberto ? " aberto" : ""}${m.velho ? " velho" : ""} ${m.maior && !m.velho ? m.maior.cor : ""}`} onClick={() => setAberto((a) => !a)}
         aria-expanded={aberto} aria-label={`Limites do Claude${m.maior ? `: o maior está em ${pct}` : ""}`} title={fina ? "Limites do Claude" : undefined}>
-        {!m.nada && <Mini m={m} />}
-        {!fina && <span className="lim-rot">Claude</span>}
-        <span className="lim-pct">{pct}</span>
+        {fina ? <><span className="trilho-ic">{!m.nada && <Mini m={m} />}<span className="lim-pct">{pct}</span></span><span className="trilho-nome">Claude</span></>
+          : <>{!m.nada && <Mini m={m} />}{!topo && <span className="lim-rot">Claude</span>}<span className="lim-pct">{pct}</span></>}
       </button>
       {aberto && (
         <div className="lim-menu" role="dialog" aria-label="Limites do Claude">
