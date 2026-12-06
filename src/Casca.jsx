@@ -57,6 +57,7 @@ function useQuadros() {
   const lendoAgora = useRef(false);
   const filaAgora = useRef(false);
   const filaLidaEm = useRef(0); // quando a fila foi lida com sucesso pela última vez
+  const [, setVoltouFresca] = useState(0); // força um redesenho quando a leitura volta a ficar fresca (ver abaixo)
 
   // auto = a leitura de fundo: não gira o botão nem troca a tela se der erro uma vez
   // (a tela avisa sozinha quando a última leitura boa ficou velha)
@@ -93,7 +94,12 @@ function useQuadros() {
         precisa(LINHA_PEDIDOS) ? lerLinha(LINHA_PEDIDOS) : { ok: true, mesmo: true },
       ]);
       if (m.ok) {
-        filaLidaEm.current = Date.now(); // carimbo igual = o que está na tela é o que está na nuvem agora
+        // carimbo igual = o que está na tela é o que está na nuvem agora. Se a leitura anterior já estava (ou quase)
+        // velha, redesenha: com o Mac desligado a linha não muda, e sem isto "Mac desligado" e o ponto de pedido travado
+        // esperariam o relógio de 1 min da casca (revisão do C19)
+        const antes = filaLidaEm.current;
+        filaLidaEm.current = Date.now();
+        if (filaLidaEm.current - antes > 100000) setVoltouFresca((n) => n + 1);
         if (!m.mesmo) { visto[LINHA_MAC] = m.carimbo ?? null; setMac(m.valor); guardarLocal(CACHE_MAC, m.valor); }
       }
       if (p.ok && !p.mesmo) { visto[LINHA_PEDIDOS] = p.carimbo ?? null; setPedidos(Array.isArray(p.valor?.pedidos) ? p.valor.pedidos : []); }
@@ -400,7 +406,7 @@ function Casca() {
   // o número da aba vem da lista do Studio de revisão; enquanto ela não chegou, da fila do Jota (como antes)
   const nRevisar = useMemo(() => (r.lista ? paraRevisar(r.lista).length : prontosParaRevisar(colunas, d.mac?.jota ?? null).length), [r.lista, colunas, d.mac]);
   const conta = { demandas: nDemandas, revisao: nRevisar, ritmo: 0 };
-  const travado = fresca ? pedidoTravado(d.pedidos, d.mac) : null; // refeito a cada minuto e a cada leitura da fila // refeito a cada minuto (o relógio da casca) e a cada leitura da fila
+  const travado = fresca ? pedidoTravado(d.pedidos, d.mac) : null; // refeito a cada minuto (o relógio da casca) e a cada leitura que muda a fila
   const alerta = { demandas: pedidoParado || !!travado, revisao: false, ritmo: ritmoComErro && aba !== "ritmo" };
   const compacta = !celular && aba === "revisao" && editorAberto;
   const videoNoCelular = celular && aba === "revisao" && editorAberto; // revisando um vídeo no celular: a tela é toda dele

@@ -9,12 +9,19 @@ export function useRitmo(quadro, carregou, origem) {
   const [pronto, setPronto] = useState(false); // o Ritmo já leu os dados dele (sem isso ele não lança nada)
   const espera = useRef(new Map());
   const conta = useRef(0);
+  // (auditoria C24, 2026-12-06) a marca do livro que já temos: o Ritmo só manda o livro (um resumo) quando ela muda
+  const marca = useRef(null);
 
   useEffect(() => {
     const ouvir = (ev) => {
       if (ev.origin !== origem || ev.data?.de !== "ritmo-studio") return;
       const r = ev.data;
-      if (r.livro && typeof r.livro === "object") setLivro(r.livro);
+      if (r.livro && typeof r.livro === "object") {
+        setLivro(r.livro);
+        marca.current = typeof r.livroMarca === "string" ? r.livroMarca : null;
+      } else if (typeof r.livroMarca === "string" && r.livroMarca !== marca.current) {
+        marca.current = null; // não bate com o que temos e não veio o livro: na próxima pergunta ele vem inteiro
+      }
       if (typeof r.pronto === "boolean") setPronto(r.pronto);
       const f = espera.current.get(r.n);
       if (f) { espera.current.delete(r.n); f(r); }
@@ -29,7 +36,7 @@ export function useRitmo(quadro, carregou, origem) {
     const n = ++conta.current;
     const t = setTimeout(() => { espera.current.delete(n); ok({ ok: false, motivo: "o Ritmo não respondeu" }); }, 8000);
     espera.current.set(n, (r) => { clearTimeout(t); ok(r); });
-    try { w.postMessage({ para: "ritmo-studio", n, tipo, ...dados }, origem); } catch { clearTimeout(t); espera.current.delete(n); ok({ ok: false, motivo: "o Ritmo ainda não abriu" }); }
+    try { w.postMessage({ para: "ritmo-studio", n, tipo, ...dados, ...(marca.current ? { livroVisto: marca.current } : {}) }, origem); } catch { clearTimeout(t); espera.current.delete(n); ok({ ok: false, motivo: "o Ritmo ainda não abriu" }); }
   }), [quadro, origem]);
 
   // com o Ritmo aberto: pergunta o estado ao abrir e de tempos em tempos (outro aparelho pode ter lançado)
