@@ -14,7 +14,10 @@ export function lerEnviados(ls = globalThis.localStorage) {
   try { const o = JSON.parse(ls?.getItem(CHAVE_ENVIADOS) ?? "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; }
   catch { return {}; }
 }
-function gravarEnviados(o, ls = globalThis.localStorage) { try { ls?.setItem(CHAVE_ENVIADOS, JSON.stringify(o)); } catch { /* sem lugar: vale só até fechar */ } }
+function gravarEnviados(o, ls = globalThis.localStorage) {
+  try { ls?.setItem(CHAVE_ENVIADOS, JSON.stringify(o)); } catch { /* sem lugar: vale só até fechar */ }
+  try { globalThis.dispatchEvent?.(new Event(CHAVE_ENVIADOS)); } catch { /* fora do navegador */ } // a casca refaz o número da aba
+}
 // desde = a entrega que o Joel estava revisando (v.desde): quando o vídeo volta com outra entrega, a marca deixa de valer
 export function marcarEnviado(slug, { desde = null, id = null, origem = "mac", nome = "" } = {}, agora = new Date(), ls) {
   const o = lerEnviados(ls);

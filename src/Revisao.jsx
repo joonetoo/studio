@@ -8,6 +8,7 @@ import { AGENCIAS } from "./demandas/logica.js";
 import { Icone } from "./marca.jsx";
 import TelaDoVideo from "./revisao/TelaDoVideo.jsx";
 import { CHAVE_ENVIADOS, dividir, lerEnviados, marcarEnviado, recusado, rodadaDeRevisao, tirarEnviado } from "./revisao/comOJota.js";
+import { comRespostas } from "./revisao/celular.js";
 
 // Aba Studio de revisão (tela nova, jeito A aprovado pelo Joel em 04/12/2026): a lista dos vídeos para revisar com a
 // capa de cada um, o que está em edição, os aprovados de hoje e um aviso pequeno de render. Igual no Mac e no celular.
@@ -202,6 +203,24 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
   const reler = useCallback(() => setEnviados(lerEnviados()), []);
   // mandou pelo celular: a tela fecha e o vídeo fica apagado até voltar (o Mac aplica o envio em até um minuto)
   const vCelRef = useRef(null);
+  // (revisão de 06/12) a tela do vídeo fecha ao mandar: o que o Mac CONFIRMOU sai do rascunho daqui mesmo, sem esperar o
+  // Joel reabrir (a resposta só fica na nuvem por um tempo). Recusa e demora continuam só com a tela aberta, que avisa.
+  const revisoesMac = d.mac?.revisoes ?? null;
+  useEffect(() => {
+    if (!celular || !revisoesMac) return;
+    const soOk = Object.fromEntries(Object.entries(revisoesMac).filter(([, x]) => x?.ok === true));
+    try {
+      const chaves = [];
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith("studio-revisao-rascunho:")) chaves.push(k); }
+      for (const k of chaves) {
+        if (noCelular && k === `studio-revisao-rascunho:${noCelular}`) continue; // a tela aberta cuida do dela
+        const r = JSON.parse(localStorage.getItem(k) ?? "null");
+        if (!r || !Array.isArray(r.pendentes) || !r.pendentes.length) continue;
+        const { rasc: n, avisos } = comRespostas(r, soOk, 0);
+        if (avisos.length) localStorage.setItem(k, JSON.stringify(n));
+      }
+    } catch { /* sem lugar ou rascunho estranho: fica para a tela do vídeo */ }
+  }, [celular, revisoesMac, noCelular]);
   const mandadoNoCelular = useCallback((id) => {
     const v = vCelRef.current;
     if (!v) return;
@@ -274,7 +293,11 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
   // o editor conta o modo (Edição/Cor) e o "tudo salvo"; daqui vai a troca de modo
   const quadro = useRef(null);
   const [ed, setEd] = useState({ modo: "edicao", salvo: "", tipo: "" });
-  useEffect(() => { if (temEditor) setEd({ modo: "edicao", salvo: "", tipo: "" }); }, [temEditor, video]);
+  useEffect(() => {
+    if (!temEditor) return;
+    setEd({ modo: "edicao", salvo: "", tipo: "" });
+    try { quadro.current?.contentWindow?.postMessage({ para: "studio-revisao", pedir: "estado" }, ORIGEM_DO_EDITOR); } catch { /* ainda abrindo: o onLoad pede */ }
+  }, [temEditor, video]);
   const abertoRef = useRef(null);
   abertoRef.current = aberto;
   useEffect(() => {
@@ -290,16 +313,16 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
         const nome = detalhe(v).split(" · ")[0] || nomeUnico(v);
         marcarEnviado(v.slug, { desde: v.desde ?? null, id: dd.enviado.id, origem: "mac", nome });
         reler();
-        setSaindo({ slug: v.slug, id: dd.enviado.id, ate });
+        setSaindo({ slug: v.slug, id: dd.enviado.id, ate, escuro: document.documentElement.classList.contains("escuro") });
         setVideo(null);
         setAvisoEnvio({ texto: `Ajustes do ${nome} enviados ao Jota. Ele fica apagado na lista até voltar.`, em: Date.now(), id: dd.enviado.id, ate });
         return;
       }
       if (typeof dd.desfeito === "string") {
-        setSaindo((s) => {
-          if (s?.id === dd.desfeito) { tirarEnviado(s.slug); reler(); }
-          return s?.id === dd.desfeito ? null : s;
-        });
+        // a marca sai pelo id (o "desfeito" pode chegar depois de o quadro ter sido solto)
+        for (const [slug, m] of Object.entries(lerEnviados())) if (m?.id === dd.desfeito) tirarEnviado(slug);
+        reler();
+        setSaindo((s) => (s?.id === dd.desfeito ? null : s));
         setAvisoEnvio((a) => (a?.id === dd.desfeito ? { texto: "Desfeito: nada foi para o Jota.", em: Date.now() } : a));
         return;
       }
@@ -314,8 +337,10 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
   const desfazerEnvio = () => { if (saindo?.id && avisoEnvio?.id === saindo.id) falar({ desfazer: saindo.id }); };
   // o quadro do editor: aberto, ou escondido enquanto o pedido que acabou de sair ainda pode ser desfeito. A raiz e o
   // lugar dele não mudam entre os dois, para o React não recarregar a página do editor.
+  // (revisão de 06/12) trocar o tema durante a contagem não pode recarregar o editor escondido (perderia o Desfazer)
+  const temaQuadro = !aberto && saindo ? saindo.escuro : escuro;
   const quadroEl = slugQuadro ? (
-    <iframe ref={quadro} key={`${slugQuadro}:${escuro}`} className="quadro-revisao" hidden={!aberto} title={`Editor de ${aberto ? nomeUnico(aberto) : "vídeo"}`} src={endereco(slugQuadro)}
+    <iframe ref={quadro} key={`${slugQuadro}:${temaQuadro}`} className="quadro-revisao" hidden={!aberto} title={`Editor de ${aberto ? nomeUnico(aberto) : "vídeo"}`} src={`${NO_MAC}?video=${encodeURIComponent(slugQuadro)}&tema=${temaQuadro ? "escuro" : "claro"}`}
       onLoad={() => falar({ pedir: "estado" })} allow="fullscreen; autoplay; clipboard-write; local-network-access" />
   ) : null;
   const avisoBaixo = avisoEnvio ? <AvisoEnvio key={avisoEnvio.em} aviso={avisoEnvio} podeDesfazer={!celular && !!saindo && saindo.id === avisoEnvio.id} aoDesfazer={desfazerEnvio} aoFechar={fecharAviso} /> : null;

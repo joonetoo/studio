@@ -7,7 +7,7 @@ import { LINHA_MAC, LINHA_PEDIDOS, lerCarimbos, lerLinha, lerQuadros } from "./d
 import { macAcordado, pedidoTravado } from "./demandas/logica.js";
 import { dataLonga, cartoesAbertos, juntarQuadros, prontosParaRevisar } from "./casca-logica.js";
 import { useEspelho } from "./revisao/useEspelho.js";
-import { paraRevisar } from "./revisao/logica.js";
+import { dividir, lerEnviados } from "./revisao/comOJota.js";
 import { useRitmo } from "./revisao/useRitmo.js";
 import { proposta } from "./revisao/lancamento.js";
 import { useLancarNoRitmo } from "./revisao/useLancar.js";
@@ -383,7 +383,15 @@ function Casca() {
   const acordado = fresca ? macAcordado(d.mac) : null;
   const nDemandas = useMemo(() => cartoesAbertos(colunas, d.mac?.jota ?? null), [colunas, d.mac]);
   // o número da aba vem da lista do Studio de revisão; enquanto ela não chegou, da fila do Jota (como antes)
-  const nRevisar = useMemo(() => (r.lista ? paraRevisar(r.lista).length : prontosParaRevisar(colunas, d.mac?.jota ?? null).length), [r.lista, colunas, d.mac]);
+  // (06/12/2026) sem os que estão "com o Jota": o mesmo número da seção "Para revisar"
+  const [marcasJota, setMarcasJota] = useState(0);
+  useEffect(() => {
+    const mudou = () => setMarcasJota((n) => n + 1);
+    window.addEventListener("studio-revisao-enviados", mudou);
+    window.addEventListener("storage", mudou);
+    return () => { window.removeEventListener("studio-revisao-enviados", mudou); window.removeEventListener("storage", mudou); };
+  }, []);
+  const nRevisar = useMemo(() => (r.lista ? dividir(r.lista, { enviados: lerEnviados(), revisoes: d.mac?.revisoes ?? null, render: d.mac?.render ?? null }).revisar.length : prontosParaRevisar(colunas, d.mac?.jota ?? null).length), [r.lista, colunas, d.mac, marcasJota]);
   const conta = { demandas: nDemandas, revisao: nRevisar, ritmo: 0 };
   const travado = fresca ? pedidoTravado(d.pedidos, d.mac) : null; // refeito a cada minuto (o relógio da casca) e a cada leitura que muda a fila
   const alerta = { demandas: pedidoParado || !!travado, revisao: false, ritmo: ritmoComErro && aba !== "ritmo" };

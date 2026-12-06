@@ -840,7 +840,7 @@ html.escuro .barra button.ativa { background: var(--oliva); color: var(--oliva-t
 @keyframes jt-ponto { 0%, 60%, 100% { opacity: .3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
 /* Studio de revisão no Mac: a lista e os aprovados rolam cada um por si (rolar os aprovados não leva a lista embora) */
 @media (min-width: 1041px) {
-  .com-lateral .aba:has(> .rv) { overflow: hidden; }
+  .com-lateral .aba:has(> .rv), .com-lateral .aba:has(> .rv-raiz > .rv) { overflow: hidden; }
   .com-lateral .rv { height: 100%; padding-bottom: 0; }
   .com-lateral .rv-mesa { flex: 1 1 auto; min-height: 0; align-items: stretch; }
   .com-lateral .rv-esq, .com-lateral .rv-dir { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 6px 24px 2px; }

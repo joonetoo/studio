@@ -78,7 +78,8 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, aoMandado = nu
   // Mandou os ajustes: a tela fecha e o vídeo fica apagado na lista, "com o Jota" (Joel, 06/12/2026). Fecha só DEPOIS de
   // o rascunho com o envio ter sido guardado no aparelho (o `mudar` grava ao desenhar; fechar antes perderia a gravação).
   const [fecharApos, setFecharApos] = useState(null);
-  useEffect(() => { if (fecharApos && aoMandado) aoMandado(fecharApos); }, [fecharApos, aoMandado]);
+  // (sem conseguir guardar no aparelho, a tela fica aberta com o aviso: fechar perderia o que ele marcou)
+  useEffect(() => { if (fecharApos && aoMandado && !naoGuardou) aoMandado(fecharApos); }, [fecharApos, aoMandado, naoGuardou]);
 
   // marcações de outra entrega ou rodada não valem (C02): confere quando a lista e o detalhe foram lidos agora
   const rodadaAgora = det?.conferir?.rodada ?? null;
