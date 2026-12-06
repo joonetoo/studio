@@ -13,6 +13,9 @@ export function useLancarNoRitmo({ r, av, ritmo, ritmoAberto, setRitmoAberto, ve
   // quando muda, então sem isto um vídeo recusado no meio podia deixar o seguinte parado por horas)
   const perdeuVez = useRef(false);
   const [volta, setVolta] = useState(0);
+  // a resposta do Ritmo (lançou ou recusou) precisa redesenhar a tela ("Não lancei: …" mora em `recusados`, um ref);
+  // fica fora das dependências do efeito, senão toda resposta faria outra conta (revisão do C31)
+  const [, setRespondeu] = useState(0);
   const [tentativa, setTentativa] = useState(0); // o Ritmo respondeu "depois" (não conferiu a nuvem): tenta de novo
   useEffect(() => {
     // só com a lista lida AGORA (não a guardada no aparelho) e, para avulso, os avulsos lidos agora: a lista guardada
@@ -34,6 +37,7 @@ export function useLancarNoRitmo({ r, av, ritmo, ritmoAberto, setRitmoAberto, ve
       if (res.ok === false) depois = setTimeout(() => setTentativa((n) => n + 1), 20000);
     }).finally(() => {
       lancando.current = false;
+      setRespondeu((n) => n + 1);
       if (perdeuVez.current) { perdeuVez.current = false; setVolta((n) => n + 1); }
     });
     return () => { if (depois) clearTimeout(depois); };

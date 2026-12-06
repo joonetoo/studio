@@ -26,7 +26,8 @@ function ritmoFalso() {
 }
 
 let raiz, div;
-function Sonda(p) { useLancarNoRitmo(p); return null; }
+let ultimo = null;
+function Sonda(p) { ultimo = new Map(useLancarNoRitmo(p).current); return null; }
 async function montar(props) { await act(async () => { raiz.render(React.createElement(Sonda, props)); }); }
 
 describe("lança sozinho no Ritmo (useLancarNoRitmo)", () => {
@@ -98,6 +99,14 @@ describe("lança sozinho no Ritmo (useLancarNoRitmo)", () => {
     await rf.responder({ ok: true, falhas: [{ chave: "a1", motivo: "cliente fora do cadastro" }] });
     expect(rf.pedidos).toHaveLength(2);
     expect(rf.pedidos[1].dados.pedidos.map((x) => x.chave)).toEqual(["b22"]);
+  });
+
+  it("a recusa redesenha a tela na hora (\"Não lancei: …\" não espera o relógio de 1 min)", async () => {
+    const rf = ritmoFalso();
+    await montar(base(rf));
+    expect(ultimo.size).toBe(0);
+    await rf.responder({ ok: true, falhas: [{ chave: "a1", motivo: "cliente fora do cadastro" }] });
+    expect(ultimo.get("a1")).toBe("cliente fora do cadastro");
   });
 
   it("Ritmo não conseguiu conferir a nuvem (ok: false): tenta de novo depois de 20 s, não na hora", async () => {
