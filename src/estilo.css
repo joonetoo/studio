@@ -1610,9 +1610,12 @@ html.escuro .trilho { background: var(--wash); color: var(--ink); }
 .mac .jt-ele, .mac .jt-eu { min-width: 0; overflow-wrap: anywhere; }
 .mac .jt-txt code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
 
+/* o amarelinho mais suave (Joel, 05/12/2026): o ouro misturado com o papel; no escuro, menos papel para a letra escura ler bem */
+.mac { --balao-jota: color-mix(in srgb, var(--ouro) 55%, var(--surface)); }
+html.escuro .mac { --balao-jota: color-mix(in srgb, var(--ouro) 80%, var(--surface)); }
 /* balões coloridos no Mac (Joel, 05/12/2026): o do Jota no amarelinho, o meu em azul-lavanda. Vale na coluna, na janela
    grande da conversa e no espiar. Dentro do amarelo a tinta é escura nos dois temas (como no "Pedido ao Jota"). */
-.mac .jt-ele, .mac .jt > .jt-conversa:not(.curta) .jt-ele, .mac .esp-fio .jt-ele { background: var(--ouro); color: var(--ouro-tinta);
+.mac .jt-ele, .mac .jt > .jt-conversa:not(.curta) .jt-ele, .mac .esp-fio .jt-ele { background: var(--balao-jota); color: var(--ouro-tinta);
   --ink: #14181A; --ink-soft: #4A4326; --ink-faint: #6B6238; --hair: rgba(20, 24, 26, .14); --pilula: rgba(20, 24, 26, .10); }
 .mac .jt-ele small { color: rgba(20, 24, 26, .65); }
 .mac .jt-ele .jt-txt a { color: #14181A; text-decoration-color: rgba(20, 24, 26, .45); }
