@@ -310,9 +310,10 @@ function Casca() {
   const lancamento = useMemo(() => ({
     livro: ritmo.livro, pronto: ritmo.pronto, avulsos: av.itens,
     recusa: (chave) => recusados.current.get(chave) ?? null,
-    lancar: async (v) => {
+    // mesmoAssim: o Joel confirmou depois do aviso "parece já estar no Ritmo, lançado à mão" (vídeo apagado lá e relançado)
+    lancar: async (v, { mesmoAssim = false } = {}) => {
       if (!ritmoAberto) setRitmoAberto(true);
-      const res = await ritmo.pedir("lancar", { pedidos: [proposta(v, av.itens)], forcar: true });
+      const res = await ritmo.pedir("lancar", { pedidos: [proposta(v, av.itens)], forcar: true, ...(mesmoAssim ? { mesmoAssim: true } : {}) });
       const falha = (res.falhas ?? [])[0];
       if (res.ok && !falha) recusados.current.delete(v.slug);
       return res.ok && !falha ? { ok: true } : { ok: false, motivo: falha?.motivo ?? res.motivo ?? "não deu para lançar agora" };

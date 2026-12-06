@@ -112,7 +112,14 @@ function Aprovado({ v, lancamento }) {
   const lancar = () => fazer(() => lancamento.lancar(v));
   const recusa = lancamento?.recusa(v.slug);
   let texto, botao = null;
-  if (reg && !reg.desfeito) {
+  if (reg && !reg.desfeito && reg.sumiu) {
+    // (auditoria C18, 2026-12-06) o livro diz lançado, mas o vídeo foi apagado à mão no Ritmo: sozinho não volta
+    texto = `Foi lançado no Ritmo (${textoDoLivro(reg)}), mas o vídeo foi apagado lá depois. Se foi sem querer, lance de novo.`;
+    // o Ritmo confere se já há um lançado à mão igual (motivo comum de ter apagado): aí pede a confirmação
+    botao = /à mão/.test(erro)
+      ? <button className="botao" disabled={ocupado} onClick={() => fazer(() => lancamento.lancar(v, { mesmoAssim: true }))}>Lançar mesmo assim</button>
+      : <button className="botao" disabled={ocupado} onClick={lancar}>Lançar de novo</button>;
+  } else if (reg && !reg.desfeito) {
     texto = `Lançado no Ritmo: ${textoDoLivro(reg)}${prop.semDuracao ? ". Não consegui medir a duração: se tiver mais de 2 minutos, acerte o valor no Ritmo" : ""}`;
     botao = <button className="botao pequeno" disabled={ocupado} onClick={() => fazer(() => lancamento.desfazer(v.slug))}>Desfazer</button>;
   } else if (reg?.desfeito) {
@@ -133,7 +140,7 @@ function Aprovado({ v, lancamento }) {
   } else texto = "Lançando no Ritmo…";
   return (
     <li className="rv-linha rv-aprovado">
-      <span className={`rv-ok${reg && !reg.desfeito ? "" : " espera"}`} aria-hidden="true">{Icone.ok}</span>
+      <span className={`rv-ok${reg && !reg.desfeito && !reg.sumiu ? "" : " espera"}`} aria-hidden="true">{Icone.ok}</span>
       <span className="rv-nome"><b>{nomeUnico(v)}</b>
         <span className="suave rv-sub solto">{texto}</span>
         {erro && <span className="rv-erro" role="alert">{erro}</span>}
@@ -361,7 +368,7 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
     </section>
   ));
   // quanto entrou no Ritmo hoje por aqui (só soma o que o livro do Ritmo confirma; lançamento desfeito não conta)
-  const lancadoHoje = aprovados.reduce((t, v) => { const reg = lancamento?.livro?.[v.slug]; return reg && !reg.desfeito && Number.isFinite(Number(reg.valor)) ? t + Number(reg.valor) : t; }, 0);
+  const lancadoHoje = aprovados.reduce((t, v) => { const reg = lancamento?.livro?.[v.slug]; return reg && !reg.desfeito && !reg.sumiu && Number.isFinite(Number(reg.valor)) ? t + Number(reg.valor) : t; }, 0);
   const porAgencia = filtro ? [] : Object.keys(AGENCIAS).map((ag) => ({ ag, n: soDaAgencia(paraRevisar(lista), ag).length })).filter((x) => x.n > 0);
   const aprovadosBloco = (
     <section className="cartao rv-bloco">
