@@ -1605,3 +1605,7 @@ html.escuro .trilho { background: var(--wash); color: var(--ink); }
   .mac .com-lateral:not(.fina) .nav .conta { top: -8px; right: -3px; }
   .mac .com-lateral:not(.fina) .nav .alerta { top: -3px; right: 0; }
 }
+
+/* texto do Jota no Mac (Joel, 05/12/2026): link ou código comprido quebra dentro do balão, em vez de sair da janela */
+.mac .jt-ele, .mac .jt-eu { min-width: 0; overflow-wrap: anywhere; }
+.mac .jt-txt code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
