@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { horaCurta } from "./demandas/logica.js";
-import { agenciaDe, aprovadosHoje, detalhe, emEdicao, estaParaRevisar, estadoCurto, etiqueta, nomeUnico, paraRevisar, porMes, quando, rendersAgora, soDaAgencia, textoRender } from "./revisao/logica.js";
+import { agenciaDe, aprovadosHoje, detalhe, emEdicao, estaParaRevisar, estadoCurto, estadoDaCopia, etiqueta, nomeUnico, paraRevisar, porMes, quando, rendersAgora, soDaAgencia, textoRender } from "./revisao/logica.js";
 import { LIGADO_EM, proposta, textoDoLivro } from "./revisao/lancamento.js";
 import { SIGLAS } from "./casca-logica.js";
 import { AGENCIAS } from "./demandas/logica.js";
@@ -266,8 +266,9 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
   // ---------- as linhas ----------
   const linhaRevisar = (v) => {
     const e = etiqueta(v), ag = agenciaDe(v), det = detalhe(v), qd = quando(v.desde);
-    // a cópia leve do vídeo já está na nuvem? (espelho `studio-revisao-detalhe-v1`, só leitura): celular verde ou cinza
-    const pronta = !!r.detalhe?.[v.slug]?.copia?.arq, dica = pronta ? "Cópia no celular pronta" : "Cópia ainda subindo";
+    // a cópia leve do vídeo já está na nuvem, e em dia? (espelho `studio-revisao-detalhe-v1`, só leitura): celular verde
+    // ou cinza (cinza também quando a cópia é de antes do último ajuste)
+    const { pronta, dica } = estadoDaCopia(r.detalhe?.[v.slug]?.copia);
     const copia = <span className={`rv-copia${pronta ? " pronta" : ""}`} role="img" aria-label={dica} title={dica}>{Icone.celular}</span>;
     const etqs = <><span className={`etiqueta tom-${e.tom}`}>{e.texto}</span>{v.notas > 0 && <span className="etiqueta tom-neutro">{v.notas === 1 ? "1 nota sua" : `${v.notas} notas suas`}</span>}</>;
     if (celular) {

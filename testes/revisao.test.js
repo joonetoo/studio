@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { agenciaDe, aprovadosHoje, detalhe, emEdicao, etiqueta, nomeUnico, numeroETitulo, paraRevisar, porMes, quando, rendersAgora, soDaAgencia, textoRender } from "../src/revisao/logica.js";
+import { agenciaDe, aprovadosHoje, detalhe, emEdicao, estadoDaCopia, etiqueta, nomeUnico, numeroETitulo, paraRevisar, porMes, quando, rendersAgora, soDaAgencia, textoRender } from "../src/revisao/logica.js";
 
 const v = (extra) => ({ slug: "x", cliente: "Lívia Prates", video: "353 · jan S02 · Título (Wide)", comp: "Livia353", travado: false, aprovado: null, notas: 0, conferir: null, emoji: "👀", titulo: "👀 WIDE · Lívia Prates (jan S02)", desde: "2026-12-04T03:00:00-03:00", criado: "2026-12-03T10:00:00Z", ...extra });
 
@@ -159,5 +159,15 @@ describe("filtro por agência", () => {
     const edicao = [{ nome: "x", ag: "wad" }, { nome: "y", ag: null }, { nome: "z", ag: "fabio" }];
     expect(soDaAgencia(edicao, "wad").map((c) => c.nome)).toEqual(["x"]);
     expect(soDaAgencia(edicao, "").length).toBe(3);
+  });
+});
+
+describe("celularzinho do cartão (cópia leve)", () => {
+  it("verde só com a cópia na nuvem e em dia; cinza subindo ou de antes do último ajuste", () => {
+    expect(estadoDaCopia({ arq: "x/v-1.mp4" })).toEqual({ pronta: true, dica: "Cópia no celular pronta" });
+    expect(estadoDaCopia({ arq: "x/v-1.mp4", velha: true }).pronta).toBe(false);
+    expect(estadoDaCopia({ arq: "x/v-1.mp4", velha: true }).dica).toMatch(/antes do último ajuste/);
+    expect(estadoDaCopia(null)).toEqual({ pronta: false, dica: "Cópia ainda subindo" });
+    expect(estadoDaCopia({ fazendo: true }).pronta).toBe(false);
   });
 });

@@ -125,3 +125,11 @@ export function estadoCurto(v) {
   if (tem(v.emoji, "✅")) return { texto: "entregue", tom: "ok" };
   return { texto: "em edição", tom: "neutro" };
 }
+
+// O celularzinho do cartão: a cópia leve do vídeo já está na nuvem, e em dia? `copia` vem do espelho
+// `studio-revisao-detalhe-v1` (a ponte marca `velha` quando o código do vídeo mudou depois do render que a cópia usou).
+export function estadoDaCopia(copia) {
+  if (copia?.arq && !copia.velha) return { pronta: true, dica: "Cópia no celular pronta" };
+  if (copia?.arq) return { pronta: false, dica: "A cópia no celular é de antes do último ajuste: a nova está a caminho" };
+  return { pronta: false, dica: "Cópia ainda subindo" };
+}
