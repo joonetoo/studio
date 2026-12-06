@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { blocos, conversaNaTela, emojiDe, enviadasQueFicam, estadoDoJota, horaDaFala, listaDoJota, nomeDaConversa, pedacos } from "../src/jota/logica.js";
+import { aReenviar, blocos, conversaNaTela, emojiDe, enviadasQueFicam, estadoDoJota, horaDaFala, listaDoJota, nomeDaConversa, pedacos } from "../src/jota/logica.js";
 
 const conv = (titulo, desde, emoji = "") => ({ id: titulo, titulo, emoji, desde });
 
@@ -79,4 +79,19 @@ describe("texto do Jota sem HTML", () => {
       { t: "code", v: "javascript:alert(1)" }, { t: "txt", v: " e " }, { t: "code", v: "npm test" },
     ]);
   });
+});
+
+// auditoria C08 (06/12/2026): mensagem presa em "enviando…" ou "falhou" sai sozinha de novo
+it("aReenviar: só as que não chegaram à nuvem, de menos de um dia", () => {
+  const agora = Date.parse("2026-12-06T12:00:00Z");
+  const l = [
+    { id: "p1", criado: "2026-12-06T11:00:00Z", texto: "oi" },                      // enviando… (app fechou)
+    { id: "p2", criado: "2026-12-06T11:00:00Z", texto: "oi", falhou: true },        // sem sinal
+    { id: "p3", criado: "2026-12-06T11:00:00Z", texto: "oi", naNuvem: true },       // já foi
+    { id: "p4", criado: "2026-12-04T11:00:00Z", texto: "velha" },                   // mais de um dia
+    { id: "p5", criado: "2026-12-06T11:00:00Z" },                                   // torta (sem texto)
+    null,
+  ];
+  expect(aReenviar(l, agora).map((p) => p.id)).toEqual(["p1", "p2"]);
+  expect(aReenviar(null, agora)).toEqual([]);
 });

@@ -7,7 +7,7 @@ import { Icone, IconeG, Seta } from "../marca.jsx";
 import Leitura from "./Leitura.jsx";
 import { useDitado } from "../ditado.js";
 import Avulso from "./Avulso.jsx";
-import { colunaAvulsos } from "./avulsos.js";
+import { colunaAvulsos, selecaoParaMandar } from "./avulsos.js";
 
 // Aba Demandas: a mesma tela que nasceu em 04/12/2026 (os três quadros, a ordem dos toques, a fala e
 // "Mandar ao Jota"), agora dentro do Studio. Só lê os quadros; o que ela grava é o pedido, na linha
@@ -218,7 +218,11 @@ export default function Demandas({ d, av, celular, largo = false, acordado, aoAt
     if (ditado.ouvindo) ditado.parar();
     const quando = new Date();
     const aparelho = celular ? "celular" : "Mac";
-    const pedido = { id: `p${quando.getTime()}`, criado: quando.toISOString(), aparelho, cards: selecao, fala: fala.trim(), texto: textoPedido({ cards: selecao, fala, quando, aparelho }) };
+    // avulsos pela lista de agora (o que foi corrigido em "Ver e editar" depois de escolher vai junto)
+    const cards = selecaoParaMandar(selecao, itensAv, av?.ok === true);
+    if (!cards.length && !fala.trim()) { setSelecao(cards); setAviso({ texto: "O avulso escolhido foi concluído ou apagado. Escolha outro vídeo ou diga o que é para fazer.", tom: "neutro" }); return; }
+    if (cards.length !== selecao.length) setSelecao(cards);
+    const pedido = { id: `p${quando.getTime()}`, criado: quando.toISOString(), aparelho, cards, fala: fala.trim(), texto: textoPedido({ cards, fala, quando, aparelho }) };
     setAviso(null);
     setEnvio({ pedido, restam: DESFAZER_S });
   };

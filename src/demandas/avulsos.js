@@ -45,6 +45,7 @@ export function avulsoLimpo(a) {
     id: a.id, criado: typeof a.criado === "string" ? a.criado : new Date().toISOString(), origem, cliente,
     valor: valor === null ? null : Math.round(valor * 100) / 100, oque, material: limpo(a.material, 1000), prazo,
     concluido: typeof a.concluido === "string" ? a.concluido : null, ...(typeof a.editado === "string" ? { editado: a.editado } : {}),
+    ...(typeof a.reaberto === "string" ? { reaberto: a.reaberto } : {}),
   } };
 }
 
@@ -67,6 +68,36 @@ export const cardDoAvulso = (a) => ({
   ...(a.concluido ? { feito: true } : {}),
   av: { id: a.id, origem: a.origem, valor: a.valor, oque: a.oque, material: a.material },
 });
+
+// (auditoria C09, 06/12/2026) Na hora de mandar, os avulsos escolhidos saem da lista ATUAL, não da cópia guardada quando
+// o Joel tocou: senão o que ele corrigiu depois em "Ver e editar" (link, o que fazer, valor) ia ao Jota com o texto antigo,
+// e avulso não tem card para o Jota abrir. Avulso que não está mais na lista ou foi concluído sai do pedido, mas só com a
+// lista lida da nuvem agora (`listaFresca`): com a lista guardada no aparelho, fica a cópia (melhor que sumir).
+export function selecaoParaMandar(selecao, itens, listaFresca) {
+  const porId = new Map((Array.isArray(itens) ? itens : []).filter(Boolean).map((a) => [`avulso:${a.id}`, a]));
+  const out = [];
+  for (const c of Array.isArray(selecao) ? selecao : []) {
+    if (!c || c.ag !== "avulso") { out.push(c); continue; }
+    const a = porId.get(c.id);
+    if (a && !a.concluido) out.push(cardDoAvulso(a));
+    else if (!listaFresca) out.push(c);
+  }
+  return out;
+}
+
+// (auditoria C09) Avulso lançado no Ritmo vira "concluído" sozinho, uma vez por lançamento: se o Joel reabriu DEPOIS do
+// lançamento (cliente pediu mais um ajuste), fica aberto. Lançado de novo depois de reaberto, conclui de novo.
+export function avulsosParaConcluir(itens, livro) {
+  const lancado = new Map(); // código do avulso → hora do último lançamento (ou "" se o livro não tem hora)
+  for (const l of Object.values(livro && typeof livro === "object" ? livro : {})) {
+    if (!l || l.desfeito || l.sumiu || typeof l.avulso !== "string") continue;
+    const horas = (Array.isArray(l.lancadoEm) ? l.lancadoEm : []).filter((h) => typeof h === "string" && Date.parse(h));
+    const ultima = horas.sort().at(-1) ?? "";
+    if (!lancado.has(l.avulso) || ultima > lancado.get(l.avulso)) lancado.set(l.avulso, ultima);
+  }
+  return (Array.isArray(itens) ? itens : []).filter((a) => a && !a.concluido && lancado.has(a.id)
+    && !(a.reaberto && (!lancado.get(a.id) || Date.parse(a.reaberto) >= Date.parse(lancado.get(a.id)))));
+}
 
 // O quarto quadro: "Abertos" e "Concluídos"
 export function colunaAvulsos(itens) {

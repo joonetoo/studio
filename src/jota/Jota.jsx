@@ -11,7 +11,7 @@ import { rendersAgora } from "../revisao/logica.js";
 import { AvatarRosto, CenaJota } from "./Avatar.jsx";
 import { BlocoPassos, FolhaFilha, JanelaFilha, PainelFilha } from "./Espiar.jsx";
 import { agoraNaLista, blocosDoFio, conversaComPassos, podeEspiar, semOPassoDeAgora } from "./espiar.js";
-import { conversaNaTela, enviadasQueFicam, estadoDoJota, horaDaFala, listaDoJota, SITUACAO } from "./logica.js";
+import { aReenviar, conversaNaTela, enviadasQueFicam, estadoDoJota, horaDaFala, listaDoJota, SITUACAO } from "./logica.js";
 import Texto from "./Texto.jsx";
 import { useConversa } from "./useConversa.js";
 import { useAgoraDasConversas } from "./useEspiar.js";
@@ -35,7 +35,10 @@ function useJota({ d, r, acordado }) {
   // a mensagem apareceu na conversa espelhada: o aparelho esquece (e as de mais de um dia também)
   useEffect(() => { guardar((l) => { const f = enviadasQueFicam(l, espelho); return f.length === l.length ? l : f; }); }, [espelho, guardar]);
 
+  const subindo = useRef(new Set()); // um envio por mensagem de cada vez
   const subir = useCallback(async (p) => {
+    if (subindo.current.has(p.id)) return;
+    subindo.current.add(p.id);
     guardar((l) => l.map((x) => (x.id === p.id ? { ...x, falhou: false } : x)));
     try {
       await acrescentarPedido({ id: p.id, criado: p.criado, texto: p.texto, cards: [], conversa: true });
@@ -43,8 +46,23 @@ function useJota({ d, r, acordado }) {
       d.rapidoAte.current = Date.now() + 120000; d.atualizarFila(); // olha o Mac a cada 5 s por 2 min
     } catch {
       guardar((l) => l.map((x) => (x.id === p.id ? { ...x, falhou: true } : x)));
+    } finally {
+      subindo.current.delete(p.id);
     }
   }, [d, guardar]);
+  // (auditoria C08) o que ficou no meio do caminho sai sozinho: ao abrir, ao voltar para a frente e quando a internet volta
+  // (refs: o efeito liga uma vez só; com `subir` nas dependências ele rodaria a cada desenho e insistiria sem parar)
+  const enviadasAgora = useRef(enviadas);
+  enviadasAgora.current = enviadas;
+  const subirAgora = useRef(subir);
+  subirAgora.current = subir;
+  useEffect(() => {
+    const reenviar = () => { if (document.visibilityState === "visible" && navigator.onLine !== false) for (const p of aReenviar(enviadasAgora.current)) subirAgora.current(p); };
+    reenviar();
+    document.addEventListener("visibilitychange", reenviar);
+    window.addEventListener("online", reenviar);
+    return () => { document.removeEventListener("visibilitychange", reenviar); window.removeEventListener("online", reenviar); };
+  }, []);
   const enviar = useCallback((texto) => {
     const t = String(texto ?? "").trim();
     if (!t) return false;

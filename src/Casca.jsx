@@ -13,6 +13,7 @@ import { aLancar, proposta } from "./revisao/lancamento.js";
 import { ColunaJota, TelaJota } from "./jota/Jota.jsx";
 import { LimitesCelular, LimitesMac } from "./limites/Limites.jsx";
 import { useAvulsos } from "./demandas/useAvulsos.js";
+import { avulsosParaConcluir } from "./demandas/avulsos.js";
 import { destinoDoToque } from "./avisos/logica.js";
 import { AvisosAqui } from "./avisos/Avisos.jsx";
 
@@ -302,8 +303,8 @@ function Casca() {
   // avulso lançado no Ritmo = avulso concluído (sai de "Abertos" sozinho; o Joel pode reabrir)
   useEffect(() => {
     if (av.ok !== true || !ritmo.livro) return;
-    const lancados = new Set(Object.values(ritmo.livro).filter((l) => l && !l.desfeito && l.avulso).map((l) => l.avulso));
-    const fechar = av.itens.filter((a) => !a.concluido && lancados.has(a.id));
+    // uma vez por lançamento: reaberto pelo Joel depois de lançado fica aberto (auditoria C09)
+    const fechar = avulsosParaConcluir(av.itens, ritmo.livro);
     for (const a of fechar) av.concluir(a.id).catch(() => { /* tenta de novo na próxima leitura */ });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [av.ok, av.itens, ritmo.livro]);

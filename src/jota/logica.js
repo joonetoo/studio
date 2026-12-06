@@ -64,6 +64,13 @@ export function enviadasQueFicam(enviadas, espelho, agora = Date.now()) {
   return (enviadas ?? []).filter((p) => p && !vistos.has(p.id) && agora - (Date.parse(p.criado) || 0) < 24 * 3600 * 1000);
 }
 
+// (auditoria C08, 06/12/2026) as que ainda não chegaram à nuvem: o app fechou no meio do envio ("enviando…" para
+// sempre) ou não havia sinal ("falhou"). Reenviar é seguro: o id é o mesmo e a nuvem ignora id repetido.
+export function aReenviar(enviadas, agora = Date.now()) {
+  return (Array.isArray(enviadas) ? enviadas : []).filter((p) => p && p.id && typeof p.texto === "string" && !p.naNuvem
+    && agora - (Date.parse(p.criado) || 0) < 24 * 3600 * 1000);
+}
+
 export const SITUACAO = { saindo: "enviando…", "na-nuvem": "a caminho do Mac", "no-mac": "chegou no Mac, entregando", entregue: "entregue ✓", falhou: "não foi: toque para tentar de novo" };
 
 // "19:41" hoje, "ontem 19:41", "03/12 19:41"

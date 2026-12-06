@@ -58,7 +58,7 @@ export function useAvulsos() {
     });
   }, [mudar]);
 
-  const concluir = useCallback((id, sim = true) => mudar((itens) => itens.map((x) => (x && x.id === id ? { ...x, concluido: sim ? (x.concluido ?? new Date().toISOString()) : null } : x))), [mudar]);
+  const concluir = useCallback((id, sim = true) => mudar((itens) => itens.map((x) => (x && x.id === id ? { ...x, concluido: sim ? (x.concluido ?? new Date().toISOString()) : null, ...(sim ? {} : { reaberto: new Date().toISOString() }) } : x))), [mudar]);
 
   // apagar devolve o item como estava, para o Desfazer pôr de volta
   const apagar = useCallback(async (id) => {

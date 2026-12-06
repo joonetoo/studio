@@ -109,3 +109,41 @@ describe("avulsos: gravação na nuvem", () => {
     expect(await naNuvem()).toEqual([{ id: "coisa-do-futuro", x: 1 }, av()]);
   });
 });
+
+// ---- auditoria C09 (06/12/2026)
+import { avulsosParaConcluir, selecaoParaMandar } from "../src/demandas/avulsos.js";
+describe("C09: avulso editado depois de escolhido e reabrir que segura", () => {
+  const av = (extra = {}) => ({ id: "av-abc123", criado: "2026-12-05T10:00:00Z", origem: "cliente", cliente: "Ana", valor: 150, oque: "Cortar o vídeo", material: "link-velho", prazo: null, concluido: null, ...extra });
+  it("manda o texto de agora, não a cópia de quando tocou", () => {
+    const escolhido = cardDoAvulso(av());
+    const sel = [{ id: "trello:1", ag: "wide", tit: "card" }, escolhido];
+    const agora = [av({ oque: "Cortar e legendar", material: "link-novo", valor: 180 })];
+    const out = selecaoParaMandar(sel, agora, true);
+    expect(out[0]).toEqual(sel[0]);
+    expect(out[1].av).toMatchObject({ oque: "Cortar e legendar", material: "link-novo", valor: 180 });
+    expect(linhaDoPedido(out[1], 1, (d) => d)).toContain("link-novo");
+  });
+  it("avulso concluído ou apagado sai do pedido só com a lista lida agora", () => {
+    const sel = [cardDoAvulso(av())];
+    expect(selecaoParaMandar(sel, [av({ concluido: "2026-12-06T10:00:00Z" })], true)).toEqual([]);
+    expect(selecaoParaMandar(sel, [], true)).toEqual([]);
+    expect(selecaoParaMandar(sel, [], false)).toEqual(sel); // lista guardada no aparelho: fica a cópia
+    expect(selecaoParaMandar(null, null, true)).toEqual([]);
+  });
+  it("lançado no Ritmo conclui sozinho uma vez; reaberto depois do lançamento fica aberto", () => {
+    const livro = { "slug-1": { avulso: "av-abc123", lancadoEm: ["2026-12-06T10:00:00Z"] } };
+    expect(avulsosParaConcluir([av()], livro).map((a) => a.id)).toEqual(["av-abc123"]);
+    expect(avulsosParaConcluir([av({ reaberto: "2026-12-06T11:00:00Z" })], livro)).toEqual([]);
+    // relançado depois de reaberto: conclui de novo
+    const relancado = { "slug-1": { avulso: "av-abc123", lancadoEm: ["2026-12-06T12:00:00Z"] } };
+    expect(avulsosParaConcluir([av({ reaberto: "2026-12-06T11:00:00Z" })], relancado).length).toBe(1);
+    // desfeito, apagado no Ritmo ou livro sem hora com reaberto: não conclui
+    expect(avulsosParaConcluir([av()], { s: { avulso: "av-abc123", desfeito: true } })).toEqual([]);
+    expect(avulsosParaConcluir([av()], { s: { avulso: "av-abc123", sumiu: true } })).toEqual([]);
+    expect(avulsosParaConcluir([av({ reaberto: "2026-12-06T11:00:00Z" })], { s: { avulso: "av-abc123" } })).toEqual([]);
+    expect(avulsosParaConcluir([av({ concluido: "2026-12-06T10:00:00Z" })], livro)).toEqual([]);
+  });
+  it("o campo reaberto passa pela conferência", () => {
+    expect(avulsoLimpo(av({ reaberto: "2026-12-06T11:00:00Z" })).avulso.reaberto).toBe("2026-12-06T11:00:00Z");
+  });
+});
