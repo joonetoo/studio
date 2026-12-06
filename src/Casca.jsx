@@ -9,7 +9,8 @@ import { dataLonga, cartoesAbertos, juntarQuadros, prontosParaRevisar } from "./
 import { useEspelho } from "./revisao/useEspelho.js";
 import { paraRevisar } from "./revisao/logica.js";
 import { useRitmo } from "./revisao/useRitmo.js";
-import { aLancar, proposta } from "./revisao/lancamento.js";
+import { proposta } from "./revisao/lancamento.js";
+import { useLancarNoRitmo } from "./revisao/useLancar.js";
 import { ColunaJota, TelaJota } from "./jota/Jota.jsx";
 import { LimitesCelular, LimitesMac } from "./limites/Limites.jsx";
 import { useAvulsos } from "./demandas/useAvulsos.js";
@@ -301,30 +302,8 @@ function Casca() {
   // foi lançado (por isso não lança duas vezes, nem com dois aparelhos abertos). Sem o Ritmo pronto, nada sai.
   const ritmoOrigem = useMemo(() => new URL(RITMO_URL, window.location.href).origin, []);
   const ritmo = useRitmo(quadro, ritmoAberto && ritmoCarregou, ritmoOrigem);
-  const recusados = useRef(new Map()); // pedidos que o Ritmo recusou nesta abertura (não fica insistindo)
-  const lancando = useRef(false);
-  const [, setVolta] = useState(0);
-  const [tentativa, setTentativa] = useState(0); // o Ritmo respondeu "depois" (não conferiu a nuvem): tenta de novo
-  useEffect(() => {
-    // só com a lista lida AGORA (não a guardada no aparelho) e, para avulso, os avulsos lidos agora: a lista guardada
-    // pode ter uma aprovação que já caiu ou um valor que outro aparelho corrigiu (auditoria 06/12/2026, C06)
-    if (r.ok !== true) return;
-    const ps = aLancar(r.lista, ritmo.livro ?? {}, undefined, av.itens)
-      .filter((p) => !recusados.current.has(p.chave) && (p.cliente !== "avulso" || av.ok === true));
-    if (!ps.length) return;
-    // só com este app na versão publicada (um app antigo guardado no aparelho lançaria com as regras velhas)
-    if (!versaoConferida || versaoNova) return;
-    if (!ritmoAberto) { setRitmoAberto(true); return; } // tem vídeo aprovado para lançar: acorda o Ritmo
-    if (!ritmo.pronto || !ritmo.livro || lancando.current) return;
-    lancando.current = true;
-    let depois = null;
-    ritmo.pedir("lancar", { pedidos: ps }).then((res) => {
-      for (const f of res.falhas ?? []) recusados.current.set(f.chave, f.motivo);
-      // o Ritmo não conseguiu conferir a nuvem (sinal ruim, edição subindo): nada foi lançado; tenta de novo em 20 s
-      if (res.ok === false) depois = setTimeout(() => setTentativa((n) => n + 1), 20000);
-    }).finally(() => { lancando.current = false; setVolta((n) => n + 1); });
-    return () => { if (depois) clearTimeout(depois); };
-  }, [r.lista, r.ok, ritmo.livro, ritmo.pronto, ritmo.pedir, ritmoAberto, versaoConferida, versaoNova, tentativa, av.itens, av.ok]);
+  // o efeito que lança sozinho mora em revisao/useLancar.js (C31: com teste); `recusados` é o que o Ritmo recusou
+  const recusados = useLancarNoRitmo({ r, av, ritmo, ritmoAberto, setRitmoAberto, versaoConferida, versaoNova });
   // avulso lançado no Ritmo = avulso concluído (sai de "Abertos" sozinho; o Joel pode reabrir)
   useEffect(() => {
     if (av.ok !== true || !ritmo.livro) return;

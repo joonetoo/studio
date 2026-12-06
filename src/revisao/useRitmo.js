@@ -11,6 +11,7 @@ export function useRitmo(quadro, carregou, origem) {
   const conta = useRef(0);
   // (auditoria C24, 2026-12-06) a marca do livro que já temos: o Ritmo só manda o livro (um resumo) quando ela muda
   const marca = useRef(null);
+  const pedirRef = useRef(null);
 
   useEffect(() => {
     const ouvir = (ev) => {
@@ -20,7 +21,10 @@ export function useRitmo(quadro, carregou, origem) {
         setLivro(r.livro);
         marca.current = typeof r.livroMarca === "string" ? r.livroMarca : null;
       } else if (typeof r.livroMarca === "string" && r.livroMarca !== marca.current) {
-        marca.current = null; // não bate com o que temos e não veio o livro: na próxima pergunta ele vem inteiro
+        // não bate com o que temos e não veio o livro (a resposta saiu antes de outra mudar o livro): pergunta de novo
+        // já, sem marca, e o livro vem inteiro (sem esperar os 20 s com a tela mostrando um livro que não é o atual)
+        marca.current = null;
+        setTimeout(() => pedirRef.current?.("estado"), 0);
       }
       if (typeof r.pronto === "boolean") setPronto(r.pronto);
       const f = espera.current.get(r.n);
@@ -38,6 +42,7 @@ export function useRitmo(quadro, carregou, origem) {
     espera.current.set(n, (r) => { clearTimeout(t); ok(r); });
     try { w.postMessage({ para: "ritmo-studio", n, tipo, ...dados, ...(marca.current ? { livroVisto: marca.current } : {}) }, origem); } catch { clearTimeout(t); espera.current.delete(n); ok({ ok: false, motivo: "o Ritmo ainda não abriu" }); }
   }), [quadro, origem]);
+  pedirRef.current = pedir;
 
   // com o Ritmo aberto: pergunta o estado ao abrir e de tempos em tempos (outro aparelho pode ter lançado)
   useEffect(() => {
