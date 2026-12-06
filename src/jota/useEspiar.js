@@ -62,15 +62,24 @@ export function useEspiar(sessao) {
     };
     setPedido("pedindo");
     pedir();
-    const t = setInterval(pedir, RENOVA_MS);
+    // C19 (06/12/2026): com a tela escondida não renova (o pedido vence sozinho em 2 min e a ponte para de espelhar);
+    // ao voltar para a frente, pede na hora
+    let ultimo = Date.now();
+    const renovar = () => { if (document.visibilityState === "visible") { ultimo = Date.now(); pedir(); } };
+    const t = setInterval(renovar, RENOVA_MS);
+    const vis = () => { if (document.visibilityState === "visible" && Date.now() - ultimo > RENOVA_MS / 2) renovar(); };
+    document.addEventListener("visibilitychange", vis);
     return () => {
-      vivo = false; clearInterval(t);
+      vivo = false; clearInterval(t); document.removeEventListener("visibilitychange", vis);
       mudarEspiar((aps) => (aps[ap.current]?.sessao === sessao ? semMeuPedido(aps, ap.current) : aps)).catch(() => { /* vence sozinho em 2 min */ });
     };
   }, [sessao]);
 
   // lê o espelho: pergunta o carimbo a cada 1,5 s com a janela aberta e a tela visível; a linha só quando muda
+  const andando = useRef(false); // C19: uma leitura por vez (com sinal ruim elas se empilhavam, cada uma esperando até 20 s)
   const ler = useCallback(async () => {
+    if (andando.current) return;
+    andando.current = true;
     try {
       const c = (await lerCarimbos([LINHA_FILHA]))[LINHA_FILHA];
       if (!c || c === visto.current) return;
@@ -78,7 +87,7 @@ export function useEspiar(sessao) {
       if (!l.ok || !l.valor) return;
       visto.current = l.carimbo;
       setLinha({ valor: l.valor, carimbo: l.carimbo });
-    } catch { /* sem sinal: fica a última leitura */ }
+    } catch { /* sem sinal: fica a última leitura */ } finally { andando.current = false; }
   }, []);
   useEffect(() => {
     if (!podeEspiar(sessao)) return undefined;

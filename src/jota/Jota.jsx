@@ -13,7 +13,7 @@ import { BlocoPassos, FolhaFilha, JanelaFilha, PainelFilha } from "./Espiar.jsx"
 import { agoraNaLista, blocosDoFio, conversaComPassos, podeEspiar, semOPassoDeAgora } from "./espiar.js";
 import { aReenviar, conversaNaTela, enviadasQueFicam, estadoDoJota, horaDaFala, listaDoJota, SITUACAO } from "./logica.js";
 import Texto from "./Texto.jsx";
-import { useConversa } from "./useConversa.js";
+import { ESPERA_MS, useConversa } from "./useConversa.js";
 import { useAgoraDasConversas } from "./useEspiar.js";
 
 const GUARDADAS = "studio-jota-enviadas";
@@ -28,7 +28,7 @@ const cenaDe = (j) => (j.estado.tom === "fora" ? "fora" : j.estado.tom === "nao-
 
 // ---------------------------------------------------------------- o que manda e recebe (uma vez, para Mac e celular)
 function useJota({ d, r, acordado }) {
-  const esperando = useRef(false); // acabei de escrever e ele ainda não respondeu: o app pergunta mais vezes
+  const esperando = useRef(0); // acabei de escrever e ele ainda não respondeu: até quando o app pergunta mais vezes
   const { espelho } = useConversa(esperando);
   const [enviadas, setEnviadas] = useState(lerEnviadas);
   const guardar = useCallback((f) => setEnviadas((l) => { const n = f(l); try { localStorage.setItem(GUARDADAS, JSON.stringify(n)); } catch { /* cheio */ } return n; }), []);
@@ -81,8 +81,8 @@ function useJota({ d, r, acordado }) {
   const agoras = useAgoraDasConversas(true);
   // "ele ouviu e está pensando": a última fala é minha e é recente (até 10 min) → três pontinhos até a resposta chegar
   const ultima = falas.filter((m) => m.q !== "p").at(-1);
-  const fresca = ultima?.q === "e" && Date.now() - (Date.parse(ultima.t) || 0) < 10 * 60 * 1000;
-  esperando.current = !!fresca;
+  const fresca = ultima?.q === "e" && Date.now() - (Date.parse(ultima.t) || 0) < ESPERA_MS;
+  esperando.current = fresca ? (Date.parse(ultima.t) || 0) + ESPERA_MS : 0; // até quando ele pergunta mais vezes
   const pensando = !fresca || acordado === false ? null
     : ultima.situacao === "falhou" ? null
       : ultima.situacao === "saindo" || ultima.situacao === "na-nuvem" ? "mandando para o Mac"

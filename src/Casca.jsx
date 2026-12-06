@@ -3,7 +3,7 @@ import Demandas from "./demandas/Demandas.jsx";
 import Revisao from "./Revisao.jsx";
 import { IconeStudio, Marca, Icone, IconeG } from "./marca.jsx";
 import { useFormato } from "./formato.js";
-import { LINHA_MAC, LINHA_PEDIDOS, lerLinha, lerQuadros } from "./demandas/nuvem.js";
+import { LINHA_MAC, LINHA_PEDIDOS, lerCarimbos, lerLinha, lerQuadros } from "./demandas/nuvem.js";
 import { macAcordado, pedidoTravado } from "./demandas/logica.js";
 import { dataLonga, cartoesAbertos, juntarQuadros, prontosParaRevisar } from "./casca-logica.js";
 import { useEspelho } from "./revisao/useEspelho.js";
@@ -50,6 +50,8 @@ function useQuadros() {
   const [pedidos, setPedidos] = useState([]);
   const quadrosAgora = useRef(quadros);
   quadrosAgora.current = quadros;
+  const quadrosTxt = useRef(null);
+  const carimbosFila = useRef({}); // C19: o carimbo de cada linha da fila na última leitura boa
   const ultimaLeitura = useRef(0);
   const rapidoAte = useRef(0); // depois de mandar um pedido, olha a fila a cada 5 s por 2 min
   const lendoAgora = useRef(false);
@@ -64,7 +66,11 @@ function useQuadros() {
     if (!auto) { setLendo(true); setErroQuadros(""); }
     try {
       const q = juntarQuadros(await lerQuadros(), quadrosAgora.current);
-      setQuadros(q); guardarLocal(CACHE_QUADROS, q); setErroQuadros("");
+      // C19 (06/12/2026): só troca e regrava no aparelho quando os quadros mudaram (antes regravava a cada 30 s,
+      // com a descrição de cada card, e redesenhava a casca inteira)
+      const txt = JSON.stringify(q);
+      if (txt !== quadrosTxt.current) { quadrosTxt.current = txt; setQuadros(q); guardarLocal(CACHE_QUADROS, q); }
+      setErroQuadros("");
       ultimaLeitura.current = Date.now();
     } catch (e) {
       if (!auto) setErroQuadros(navigator.onLine ? "Não consegui ler os quadros agora. Mostrando a última leitura." : "Sem internet. Mostrando a última leitura.");
@@ -75,9 +81,22 @@ function useQuadros() {
     if (filaAgora.current) return; // uma leitura da fila por vez (com sinal ruim elas não se empilham)
     filaAgora.current = true;
     try {
-      const [m, p] = await Promise.all([lerLinha(LINHA_MAC), lerLinha(LINHA_PEDIDOS)]);
-      if (m.ok) { filaLidaEm.current = Date.now(); setMac(m.valor); guardarLocal(CACHE_MAC, m.valor); }
-      if (p.ok) setPedidos(Array.isArray(p.valor?.pedidos) ? p.valor.pedidos : []);
+      // C19 (06/12/2026): pergunta antes só o carimbo das duas linhas e lê inteira só a que mudou (a de pedidos guarda 60
+      // pedidos com o texto inteiro e era relida a cada 30 s, e a cada 5 s depois de cada mensagem ao Jota)
+      let c = null;
+      try { c = await lerCarimbos([LINHA_MAC, LINHA_PEDIDOS]); } catch { c = null; }
+      const visto = carimbosFila.current;
+      // lê se não conseguiu o carimbo, se nunca leu, ou se mudou (linha que não existe tem carimbo null: não relê)
+      const precisa = (id) => !c || !(id in visto) || (c[id] ?? null) !== visto[id];
+      const [m, p] = await Promise.all([
+        precisa(LINHA_MAC) ? lerLinha(LINHA_MAC) : { ok: true, mesmo: true },
+        precisa(LINHA_PEDIDOS) ? lerLinha(LINHA_PEDIDOS) : { ok: true, mesmo: true },
+      ]);
+      if (m.ok) {
+        filaLidaEm.current = Date.now(); // carimbo igual = o que está na tela é o que está na nuvem agora
+        if (!m.mesmo) { visto[LINHA_MAC] = m.carimbo ?? null; setMac(m.valor); guardarLocal(CACHE_MAC, m.valor); }
+      }
+      if (p.ok && !p.mesmo) { visto[LINHA_PEDIDOS] = p.carimbo ?? null; setPedidos(Array.isArray(p.valor?.pedidos) ? p.valor.pedidos : []); }
       setFilaOk(m.ok);
     } finally { filaAgora.current = false; }
   }, []);
