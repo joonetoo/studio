@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { horaCurta } from "./demandas/logica.js";
-import { agenciaDe, aprovadosHoje, detalhe, emEdicao, estaParaRevisar, estadoCurto, estadoDaCopia, etiqueta, nomeUnico, paraRevisar, porMes, quando, soDaAgencia } from "./revisao/logica.js";
+import { agenciaDe, aprovadosHoje, detalhe, emEdicao, estaParaRevisar, estadoCurto, estadoDaCopia, etiqueta, nomeUnico, porMes, quando, soDaAgencia } from "./revisao/logica.js";
 import { LIGADO_EM, proposta, textoDoLivro } from "./revisao/lancamento.js";
 import { SIGLAS } from "./casca-logica.js";
 import { AGENCIAS } from "./demandas/logica.js";
 import { Icone } from "./marca.jsx";
 import TelaDoVideo from "./revisao/TelaDoVideo.jsx";
+import { CHAVE_ENVIADOS, dividir, lerEnviados, marcarEnviado, recusado, rodadaDeRevisao, tirarEnviado } from "./revisao/comOJota.js";
 
 // Aba Studio de revisão (tela nova, jeito A aprovado pelo Joel em 04/12/2026): a lista dos vídeos para revisar com a
 // capa de cada um, o que está em edição, os aprovados de hoje e um aviso pequeno de render. Igual no Mac e no celular.
@@ -17,8 +18,11 @@ import TelaDoVideo from "./revisao/TelaDoVideo.jsx";
 //     "tudo salvo". Esses dois últimos vêm do editor por recado entre as duas páginas (só com o endereço dele);
 //   · no celular, sem o Mac por perto: a tela `revisao/TelaDoVideo.jsx` toca a cópia leve que a ponte pôs na nuvem e
 //     manda conferir, notas, "mandar ao Jota" e "aprovar" por uma fila que a ponte do Mac aplica (sem Tailscale).
-const NO_MAC = "http://localhost:3200/";
-const ORIGEM_DO_EDITOR = "http://localhost:3200";
+// (só no servidor de teste: localStorage "editor-teste" = "http://localhost:3299/" aponta para um Studio de revisão de
+// mentira, para testar "Mandar ao Jota" sem recado de verdade. Na montagem publicada isto nem existe.)
+const EDITOR_TESTE = import.meta.env.DEV ? (() => { try { return localStorage.getItem("editor-teste"); } catch { return null; } })() : null;
+const NO_MAC = EDITOR_TESTE || "http://localhost:3200/";
+const ORIGEM_DO_EDITOR = new URL(NO_MAC).origin;
 
 // O Studio de revisão está respondendo neste computador? (a resposta vem "opaca": só interessa se chegou)
 async function responde(prazo) {
@@ -124,6 +128,48 @@ function Aprovado({ v, lancamento }) {
   );
 }
 
+// O aviso de baixo depois de mandar os ajustes ao Jota. No Mac, com o tempo de desfazer contando (o Desfazer volta ao
+// editor escondido, que é quem fala com o Studio de revisão); no celular, só o aviso.
+function AvisoEnvio({ aviso, podeDesfazer, aoDesfazer, aoFechar }) {
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setAgora(Date.now()), 250); return () => clearInterval(t); }, []);
+  const resta = aviso.ate ? Math.ceil((aviso.ate - agora) / 1000) : 0;
+  const fim = aviso.ate ? aviso.ate + 4000 : aviso.em + 6000; // some sozinho
+  useEffect(() => { if (agora > fim) aoFechar(); }, [agora, fim, aoFechar]);
+  const desfaz = podeDesfazer && resta > 0;
+  return (
+    <div className="rv-aviso" role="status">
+      <span>{aviso.texto}</span>
+      {desfaz && <span className="rv-aviso-seg">{resta} s</span>}
+      {desfaz && <button className="botao" onClick={aoDesfazer}>Desfazer</button>}
+    </div>
+  );
+}
+
+const PASSOS = ["Enviado ao Jota", "Em ajuste", "Renderizando"];
+function Etapas({ passo, nome }) {
+  return (
+    <span className="rv-etapas" aria-label={`Etapa: ${nome}`}>
+      {PASSOS.map((p, i) => (
+        <React.Fragment key={p}>
+          {i > 0 && <span className="rv-traco" aria-hidden="true" />}
+          <span className={`rv-etapa${i < passo ? " feita" : i === passo ? " agora" : ""}`}><i aria-hidden="true" />{i === passo ? nome : ""}</span>
+        </React.Fragment>
+      ))}
+    </span>
+  );
+}
+// o que dizer em cada etapa do card apagado
+function textoDaEtapa(x) {
+  if (x.etapa === "enviado") return { nome: "Enviado ao Jota", estado: x.celular ? "o Mac recebe em até um minuto" : "agora há pouco; o Jota ainda não pegou" };
+  if (x.etapa === "fila") return { nome: "Esperando a vez", estado: "o Jota recebeu; outro ajuste está rodando" };
+  if (x.etapa === "render") {
+    const falta = /falta ~\d+ min/.exec(x.linha ?? "")?.[0];
+    return { nome: "Renderizando", estado: [Number.isFinite(x.pct) ? `${Math.round(x.pct)}%` : "preparando", falta].filter(Boolean).join(" · ") };
+  }
+  return { nome: "Em ajuste", estado: "o Jota está ajustando" };
+}
+
 export default function Revisao({ d, r, celular, largo = false, acordado, ativa, aoEditor, vagaNaBarra, lancamento, abrirVideo = null }) {
   const { lista, capas } = r;
   const [vista, setVista] = useState("agora"); // agora | todos
@@ -151,10 +197,43 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
   const mac = useEditorDoMac(!celular && jaAbriu && ativa);
   const querAbrir = useRef(null);
 
+  // "Com o Jota" (06/12/2026): o vídeo que acabou de ir ao Jota fica marcado NESTE aparelho até ele voltar
+  const [enviados, setEnviados] = useState(lerEnviados);
+  const reler = useCallback(() => setEnviados(lerEnviados()), []);
+  // mandou pelo celular: a tela fecha e o vídeo fica apagado até voltar (o Mac aplica o envio em até um minuto)
+  const vCelRef = useRef(null);
+  const mandadoNoCelular = useCallback((id) => {
+    const v = vCelRef.current;
+    if (!v) return;
+    const nome = detalhe(v).split(" · ")[0] || nomeUnico(v);
+    marcarEnviado(v.slug, { desde: v.desde ?? null, id, origem: "cel", nome });
+    reler();
+    fecharNoCelular();
+    setAvisoEnvio({ texto: `Ajustes do ${nome} enviados ao Jota. O Mac recebe em até um minuto.`, em: Date.now() });
+  }, [reler, fecharNoCelular]);
+  const [agoraT, setAgoraT] = useState(() => Date.now()); // a marca vence sozinha (6 h): o relógio refaz a conta
+  useEffect(() => {
+    const t = setInterval(() => setAgoraT(Date.now()), 60000);
+    const st = (e) => { if (e.key === CHAVE_ENVIADOS) reler(); }; // outra aba deste aparelho mandou
+    window.addEventListener("storage", st);
+    return () => { clearInterval(t); window.removeEventListener("storage", st); };
+  }, [reler]);
+  const [avisoEnvio, setAvisoEnvio] = useState(null); // { texto, em, id?, ate? } o aviso de baixo depois de mandar
+  const fecharAviso = useCallback(() => setAvisoEnvio(null), []);
+  const [saindo, setSaindo] = useState(null); // { slug, id, ate } o editor que fechou fica escondido até o pedido sair
+  // plano B: o editor escondido não avisou que o pedido saiu (fechou, travou): solta depois do tempo de desfazer
+  useEffect(() => {
+    if (!saindo) return undefined;
+    const t = setTimeout(() => setSaindo(null), Math.max(0, (saindo.ate || Date.now()) - Date.now()) + 20000);
+    return () => clearTimeout(t);
+  }, [saindo]);
+
   const [filtro, setFiltro] = useState(filtroGuardado); // "" = todas as agências
   const filtrar = (ag) => { setFiltro(ag); try { ag ? localStorage.setItem(CHAVE_FILTRO, ag) : localStorage.removeItem(CHAVE_FILTRO); } catch { /* sem lugar para guardar: vale só agora */ } };
   const de = DE_QUEM[filtro] ?? "";
-  const revisar = useMemo(() => soDaAgencia(paraRevisar(lista), filtro), [lista, filtro]);
+  const divididos = useMemo(() => dividir(lista, { enviados, revisoes: d.mac?.revisoes ?? null, render: d.mac?.render ?? null, agora: new Date(agoraT) }), [lista, enviados, d.mac, agoraT]);
+  const revisar = useMemo(() => soDaAgencia(divididos.revisar, filtro), [divididos, filtro]);
+  const comJota = useMemo(() => divididos.comJota.filter((x) => !filtro || soDaAgencia([x.v], filtro).length), [divididos, filtro]);
   const edicao = useMemo(() => soDaAgencia(emEdicao(lista), filtro), [lista, filtro]);
   const aprovados = useMemo(() => soDaAgencia(aprovadosHoje(lista), filtro), [lista, filtro]);
   const meses = useMemo(() => (vista === "todos" ? porMes(lista).map((g) => ({ ...g, videos: soDaAgencia(g.videos, filtro) })).filter((g) => g.videos.length) : []), [lista, vista, filtro]);
@@ -183,25 +262,69 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
   // ---------- o editor aberto dentro da aba (Mac) ----------
   const aberto = !celular && video && mac.fase === "pronto" ? (lista?.videos ?? []).find((v) => v.slug === video) ?? { slug: video } : null;
   const temEditor = !!aberto;
+  // abriu outro vídeo enquanto o anterior saía: o quadro do anterior fecha (o pedido segue no Mac; só não dá mais para desfazer)
+  useEffect(() => { if (aberto && saindo && aberto.slug !== saindo.slug) setSaindo(null); }, [aberto, saindo]);
+  const slugQuadro = aberto?.slug ?? (!celular ? saindo?.slug : null) ?? null;
   // editor aberto (Mac) ou vídeo aberto (celular): a casca encolhe a barra de cima; no celular some também a de baixo
   // (celular: só quando o vídeo já está na lista; antes disso a lista comum aparece COM as barras e um aviso)
   const vCel = celular && noCelular ? (lista?.videos ?? []).find((x) => x.slug === noCelular) ?? null : null;
+  vCelRef.current = vCel;
   const telaCheia = temEditor || !!vCel;
   useEffect(() => { aoEditor?.(telaCheia); return () => aoEditor?.(false); }, [telaCheia, aoEditor]);
   // o editor conta o modo (Edição/Cor) e o "tudo salvo"; daqui vai a troca de modo
   const quadro = useRef(null);
   const [ed, setEd] = useState({ modo: "edicao", salvo: "", tipo: "" });
+  useEffect(() => { if (temEditor) setEd({ modo: "edicao", salvo: "", tipo: "" }); }, [temEditor, video]);
+  const abertoRef = useRef(null);
+  abertoRef.current = aberto;
   useEffect(() => {
-    if (!temEditor) return undefined;
-    setEd({ modo: "edicao", salvo: "", tipo: "" });
+    if (!slugQuadro) return undefined;
     const ouvir = (ev) => {
       if (ev.origin !== ORIGEM_DO_EDITOR || ev.data?.de !== "studio-revisao") return;
-      setEd({ modo: ev.data.modo === "cor" ? "cor" : "edicao", salvo: String(ev.data.salvo ?? "").slice(0, 60), tipo: String(ev.data.tipo ?? "") });
+      const dd = ev.data;
+      // "Com o Jota" (06/12/2026): mandou os ajustes → o vídeo fecha, fica apagado na lista e o aviso dá para desfazer
+      if (dd.enviado && typeof dd.enviado.id === "string") {
+        const v = abertoRef.current;
+        if (!v) return;
+        const ate = Date.parse(dd.enviado.soltar) || Date.now() + 10000;
+        const nome = detalhe(v).split(" · ")[0] || nomeUnico(v);
+        marcarEnviado(v.slug, { desde: v.desde ?? null, id: dd.enviado.id, origem: "mac", nome });
+        reler();
+        setSaindo({ slug: v.slug, id: dd.enviado.id, ate });
+        setVideo(null);
+        setAvisoEnvio({ texto: `Ajustes do ${nome} enviados ao Jota. Ele fica apagado na lista até voltar.`, em: Date.now(), id: dd.enviado.id, ate });
+        return;
+      }
+      if (typeof dd.desfeito === "string") {
+        setSaindo((s) => {
+          if (s?.id === dd.desfeito) { tirarEnviado(s.slug); reler(); }
+          return s?.id === dd.desfeito ? null : s;
+        });
+        setAvisoEnvio((a) => (a?.id === dd.desfeito ? { texto: "Desfeito: nada foi para o Jota.", em: Date.now() } : a));
+        return;
+      }
+      if (typeof dd.solto === "string") { setSaindo((s) => (s?.id === dd.solto ? null : s)); return; }
+      if (!abertoRef.current) return;
+      setEd({ modo: dd.modo === "cor" ? "cor" : "edicao", salvo: String(dd.salvo ?? "").slice(0, 60), tipo: String(dd.tipo ?? "") });
     };
     window.addEventListener("message", ouvir);
     return () => window.removeEventListener("message", ouvir);
-  }, [temEditor, video]);
+  }, [slugQuadro, reler]);
   const falar = (recado) => { try { quadro.current?.contentWindow?.postMessage({ para: "studio-revisao", ...recado }, ORIGEM_DO_EDITOR); } catch { /* o quadro ainda não abriu */ } };
+  const desfazerEnvio = () => { if (saindo?.id && avisoEnvio?.id === saindo.id) falar({ desfazer: saindo.id }); };
+  // o quadro do editor: aberto, ou escondido enquanto o pedido que acabou de sair ainda pode ser desfeito. A raiz e o
+  // lugar dele não mudam entre os dois, para o React não recarregar a página do editor.
+  const quadroEl = slugQuadro ? (
+    <iframe ref={quadro} key={`${slugQuadro}:${escuro}`} className="quadro-revisao" hidden={!aberto} title={`Editor de ${aberto ? nomeUnico(aberto) : "vídeo"}`} src={endereco(slugQuadro)}
+      onLoad={() => falar({ pedir: "estado" })} allow="fullscreen; autoplay; clipboard-write; local-network-access" />
+  ) : null;
+  const avisoBaixo = avisoEnvio ? <AvisoEnvio key={avisoEnvio.em} aviso={avisoEnvio} podeDesfazer={!celular && !!saindo && saindo.id === avisoEnvio.id} aoDesfazer={desfazerEnvio} aoFechar={fecharAviso} /> : null;
+  const raiz = (conteudo) => (
+    <div className={aberto ? "rv-editor" : "rv-raiz"}>
+      <React.Fragment key="conteudo">{conteudo}</React.Fragment>
+      {quadroEl}
+    </div>
+  );
   if (aberto) {
     const e = estaParaRevisar(aberto) ? etiqueta(aberto) : null;
     const barra = (
@@ -222,17 +345,11 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
         </span>
       </>
     );
-    return (
-      <div className="rv-editor">
-        {vagaNaBarra ? createPortal(barra, vagaNaBarra) : <div className="rv-editor-topo">{barra}</div>}
-        <iframe ref={quadro} key={`${aberto.slug}:${escuro}`} className="quadro-revisao" title={`Editor de ${nomeUnico(aberto)}`} src={endereco(aberto.slug)}
-          onLoad={() => falar({ pedir: "estado" })} allow="fullscreen; autoplay; clipboard-write; local-network-access" />
-      </div>
-    );
+    return raiz(vagaNaBarra ? createPortal(barra, vagaNaBarra) : <div className="rv-editor-topo">{barra}</div>);
   }
 
   // ---------- o vídeo aberto no celular ----------
-  if (vCel) return <TelaDoVideo key={vCel.slug} v={vCel} det={r.detalhe?.[vCel.slug] ?? null} enviados={d.mac?.revisoes ?? null} fresco={r.ok === true} aoFechar={fecharNoCelular} largo={largo} capa={capas?.[vCel.slug] ?? null} />;
+  if (vCel) return <TelaDoVideo key={vCel.slug} v={vCel} det={r.detalhe?.[vCel.slug] ?? null} enviados={d.mac?.revisoes ?? null} fresco={r.ok === true} aoFechar={fecharNoCelular} aoMandado={mandadoNoCelular} largo={largo} capa={capas?.[vCel.slug] ?? null} />;
 
   // ---------- avisos ----------
   const avisos = (
@@ -265,7 +382,9 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
     // ou cinza (cinza também quando a cópia é de antes do último ajuste)
     const { pronta, dica } = estadoDaCopia(r.detalhe?.[v.slug]?.copia);
     const copia = <span className={`rv-copia${pronta ? " pronta" : ""}`} role="img" aria-label={dica} title={dica}>{Icone.celular}</span>;
-    const etqs = <><span className={`etiqueta tom-${e.tom}`}>{e.texto}</span>{v.notas > 0 && <span className="etiqueta tom-neutro">{v.notas === 1 ? "1 nota sua" : `${v.notas} notas suas`}</span>}</>;
+    const rod = rodadaDeRevisao(v);
+    const recusa = recusado(enviados[v.slug], v, d.mac?.revisoes); // o Mac não aplicou o envio do celular: volta com o motivo
+    const etqs = <>{rod && <span className="etiqueta tom-rodada">↻ {rod}ª rodada</span>}<span className={`etiqueta tom-${e.tom}`}>{e.texto}</span>{v.notas > 0 && <span className="etiqueta tom-neutro">{v.notas === 1 ? "1 nota sua" : `${v.notas} notas suas`}</span>}{recusa && <span className="etiqueta tom-recusa" title={recusa}>o Mac não aplicou: {recusa}</span>}</>;
     if (celular) {
       return (
         <li key={v.slug}>
@@ -284,10 +403,27 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
         <span className="rv-nome"><span className="rv-titulo"><Bolinha ag={ag} /><b title={nomeUnico(v)}>{nomeUnico(v)}</b>{copia}</span>
           {det && <span className="suave rv-sub duas">{det}</span>}
           <span className="rv-etqs">{etqs}</span>
-          <span className="rv-pe"><span className="fraco">{qd ? `entregue ${qd}` : ""}</span>
+          <span className="rv-pe"><span className="fraco">{qd ? `${rod ? "voltou" : "entregue"} ${qd}` : ""}</span>
             <a className="botao tinta" href={endereco(v.slug)} target="_blank" rel="noreferrer" onClick={(ev) => abrir(ev, v.slug)}>{Icone.tocar}Revisar</a></span></span>
       </li>
     );
+  };
+  // o card apagado: foi ao Jota e ainda não voltou (mockup aprovado em 06/12/2026)
+  const linhaComJota = (x) => {
+    const { v } = x, ag = agenciaDe(v), det = detalhe(v), t = textoDaEtapa(x);
+    const barraRender = x.etapa === "render" && Number.isFinite(x.pct)
+      ? <span className="rv-barra-jota" role="img" aria-label={`${Math.round(x.pct)}% renderizado`}><span style={{ width: `${x.pct}%` }} /></span> : null;
+    const miolo = (
+      <span className="rv-nome"><span className="rv-titulo"><Bolinha ag={ag} /><b title={nomeUnico(v)}>{nomeUnico(v)}</b></span>
+        {det && <span className={`suave rv-sub${celular ? "" : " duas"}`}>{det}</span>}
+        <Etapas passo={x.passo} nome={t.nome} />
+        <span className="rv-estado">{t.estado}</span>
+        {barraRender}
+        {!celular && <span className="rv-pe"><span /><a className="botao leve rv-mesmo-assim" href={endereco(v.slug)} target="_blank" rel="noreferrer" onClick={(ev) => abrir(ev, v.slug)}>abrir mesmo assim</a></span>}</span>
+    );
+    return celular
+      ? <li key={v.slug}><div className={`cartao rv-video-cel rv-foi${x.etapa === "enviado" ? " chegou" : ""}`}><Capa src={capas[v.slug]} classe="grande" />{miolo}</div></li>
+      : <li className={`cartao rv-cartao rv-foi${x.etapa === "enviado" ? " chegou" : ""}`} key={v.slug}><Capa src={capas[v.slug]} classe="alta" />{miolo}</li>;
   };
   const linhaTodos = (v) => {
     const e = estadoCurto(v), det = detalhe(v);
@@ -324,6 +460,10 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
       <section className="rv-secao">
         <h2>Para revisar<span className="conta">{revisar.length}</span>{!celular && revisar.length > 1 && <span className="fraco rv-ordem">do mais novo para o mais antigo</span>}</h2>
         {revisar.length ? <ul className={celular ? "rv-cartoes" : "rv-grade"}>{revisar.map(linhaRevisar)}</ul> : <p className="vazio">Nada{de} esperando revisão agora.</p>}
+        {comJota.length > 0 && <>
+          <h3 className="rv-divisa">Com o Jota · {comJota.length}</h3>
+          <ul className={celular ? "rv-cartoes" : "rv-grade"}>{comJota.map(linhaComJota)}</ul>
+        </>}
       </section>
       {/* "Em edição" saiu daqui (04/12/2026): o que o Jota está fazendo fica na coluna dele, à esquerda */}
     </>
@@ -336,7 +476,7 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
   ));
   // quanto entrou no Ritmo hoje por aqui (só soma o que o livro do Ritmo confirma; lançamento desfeito não conta)
   const lancadoHoje = aprovados.reduce((t, v) => { const reg = lancamento?.livro?.[v.slug]; return reg && !reg.desfeito && !reg.sumiu && Number.isFinite(Number(reg.valor)) ? t + Number(reg.valor) : t; }, 0);
-  const porAgencia = filtro ? [] : Object.keys(AGENCIAS).map((ag) => ({ ag, n: soDaAgencia(paraRevisar(lista), ag).length })).filter((x) => x.n > 0);
+  const porAgencia = filtro ? [] : Object.keys(AGENCIAS).map((ag) => ({ ag, n: soDaAgencia(divididos.revisar, ag).length })).filter((x) => x.n > 0);
   const aprovadosBloco = (
     <section className="cartao rv-bloco">
       <h2>Aprovados hoje{aprovados.length > 0 && <span className="conta apagada">{aprovados.length}</span>}{lancadoHoje > 0 && <span className="rv-total">{lancadoHoje.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>}</h2>
@@ -352,10 +492,11 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
         {avisos}
         {escolha}
         {vista === "agora" ? <>{agora}{aprovadosBloco}</> : todos}
+        {avisoBaixo}
       </div>
     );
   }
-  return (
+  return raiz(
     <div className="rv">
       {avisos}
       <div className="rv-mesa">
@@ -365,6 +506,7 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
             <div className="rv-tijolos">{porAgencia.map((x) => <div key={x.ag} className={`rv-tijolo fundo-${x.ag}`}><b>{x.n}</b><span>{(DE_QUEM[x.ag] ?? ` de ${AGENCIAS[x.ag]?.nome ?? x.ag}`).trim()} para revisar</span></div>)}</div>
           )}</aside>
       </div>
+      {avisoBaixo}
     </div>
   );
 }

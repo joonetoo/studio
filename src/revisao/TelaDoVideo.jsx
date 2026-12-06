@@ -57,7 +57,7 @@ function TelaEscrever({ titulo, ctxTitulo, ctxTexto, tempo, capa, valor, dica, a
   );
 }
 
-export default function TelaDoVideo({ v, det, enviados, aoFechar, largo = false, capa = null, fresco = false }) {
+export default function TelaDoVideo({ v, det, enviados, aoFechar, aoMandado = null, largo = false, capa = null, fresco = false }) {
   const fps = det?.copia?.fps || 30;
   // o rascunho de um envio antigo não vale para uma entrega nova do mesmo vídeo (o Jota devolveu: começa limpo)
   // (sem nada esperando o Mac e sem nada novo escrito aqui; o que espera o Mac nunca some sozinho)
@@ -75,6 +75,10 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, largo = false,
   const [confirma, setConfirma] = useState(null); // "mandar" | "aprovar"
   const [mandando, setMandando] = useState(false);
   const [aviso, setAviso] = useState(null); // { texto, tom }
+  // Mandou os ajustes: a tela fecha e o vídeo fica apagado na lista, "com o Jota" (Joel, 06/12/2026). Fecha só DEPOIS de
+  // o rascunho com o envio ter sido guardado no aparelho (o `mudar` grava ao desenhar; fechar antes perderia a gravação).
+  const [fecharApos, setFecharApos] = useState(null);
+  useEffect(() => { if (fecharApos && aoMandado) aoMandado(fecharApos); }, [fecharApos, aoMandado]);
 
   // marcações de outra entrega ou rodada não valem (C02): confere quando a lista e o detalhe foram lidos agora
   const rodadaAgora = det?.conferir?.rodada ?? null;
@@ -163,6 +167,7 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, largo = false,
     try {
       await mandarRevisao(envio);
       mudar((r) => envioAceito(r, envio, v.desde ?? null));
+      if (tipo === "mandar") setFecharApos(envio.id);
       setAviso({ texto: tipo === "aprovar" ? "Aprovação enviada. O Mac recebe em até um minuto e o Jota exporta. O que você marcou fica guardado aqui até ele confirmar." : "Enviado ao Jota. O Mac recebe em até um minuto. As notas ficam guardadas aqui até ele confirmar.", tom: "ok" });
     } catch {
       setAviso({ texto: "Não saiu: sem conexão com a nuvem. O que você marcou continua guardado aqui; tente de novo (vai o mesmo envio, sem repetir).", tom: "erro" });

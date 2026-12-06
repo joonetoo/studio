@@ -1567,3 +1567,50 @@ html.escuro .mac { --balao-jota: color-mix(in srgb, var(--ouro) 80%, var(--surfa
 .mac .jt-eu small { color: var(--lav-deep); }
 .mac .jt-eu .jt-txt code, .mac .jt-eu .jt-txt pre { background: var(--pilula); }
 .mac .jt-eu .jt-txt a { color: var(--lav-deep); }
+
+/* ---------- COM O JOTA (06/12/2026, mockup aprovado: design/revisao-rodadas): mandou os ajustes, o vídeo fecha e fica
+   apagado na lista andando de etapa; volta normal com o selo da rodada. Só classes novas: nada do que existe muda. */
+.rv-raiz { display: contents; }
+.quadro-revisao[hidden] { display: none; }
+.tom-rodada { background: var(--oliva); color: var(--oliva-tinta); font-weight: 700; }
+.tom-recusa { background: var(--danger-wash); color: var(--danger-texto); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.rv-divisa { display: flex; align-items: center; gap: 10px; margin: 18px 2px 10px; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+.rv-divisa::after { content: ""; flex: 1; height: 1px; background: var(--hair); }
+.rv-foi { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--hair) !important; }
+.rv-cartao.rv-foi:hover { transform: none; }
+.rv-foi .rv-capa { filter: grayscale(1); opacity: .45; }
+.rv-foi .rv-titulo b, .rv-foi .rv-sub { color: var(--ink-faint); }
+.rv-foi .bolinha { filter: grayscale(1); opacity: .6; }
+.rv-etapas { display: flex; align-items: center; margin-top: 4px; }
+.rv-etapa { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink-faint); white-space: nowrap; }
+.rv-etapa i { flex: none; width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ink-faint); }
+.rv-etapa.feita { color: var(--ink-soft); }
+.rv-etapa.feita i { background: var(--ink-soft); box-shadow: none; }
+.rv-etapa.agora { color: var(--ink); font-weight: 700; }
+.rv-etapa.agora i { background: var(--ouro); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ouro) 35%, transparent); }
+.rv-traco { flex: 1; min-width: 10px; max-width: 26px; height: 1.5px; margin: 0 6px; background: var(--hair); }
+.rv-estado { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.rv-barra-jota { position: relative; display: block; height: 8px; margin-top: 2px; border-radius: 6px; background: var(--pilula); overflow: hidden; }
+.rv-barra-jota > span { display: block; height: 100%; border-radius: 6px; background: repeating-linear-gradient(-45deg, var(--oliva) 0 7px, color-mix(in srgb, var(--oliva) 72%, var(--surface)) 7px 14px); background-size: 20px 20px; transition: width 1s linear; }
+.botao.leve.rv-mesmo-assim { height: auto; padding: 0 4px; border: 0; background: none; color: var(--ink-faint); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.botao.leve.rv-mesmo-assim:hover { color: var(--ink); background: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .rv-etapa.agora i { animation: rv-pulso 1.8s var(--ease) infinite; }
+  .rv-barra-jota > span { animation: rv-listras 1.2s linear infinite; }
+  .rv-foi.chegou { animation: rv-apaga .9s var(--ease) both; }
+  .rv-aviso { animation: rv-sobe .35s var(--ease) both; }
+}
+@keyframes rv-pulso { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--ouro) 0%, transparent); } }
+@keyframes rv-listras { to { background-position: 20px 0; } }
+@keyframes rv-apaga { from { background: var(--surface); box-shadow: var(--sombra); } }
+@keyframes rv-sobe { from { opacity: 0; transform: translate(-50%, 12px); } }
+/* o aviso depois de mandar */
+.rv-aviso { position: fixed; left: 50%; bottom: 28px; z-index: 40; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: min(640px, calc(100vw - 32px)); padding: 10px 10px 10px 16px; border-radius: 999px; background: var(--oliva); color: var(--oliva-tinta); font-size: 13.5px; font-weight: 600; box-shadow: 0 14px 30px -16px rgba(0, 0, 0, .5); }
+.rv-aviso > span:first-child { min-width: 0; }
+.rv-aviso-seg { flex: none; font-variant-numeric: tabular-nums; font-weight: 500; opacity: .7; }
+.rv-aviso .botao { flex: none; height: 30px; border: 0; background: color-mix(in srgb, var(--oliva-tinta) 16%, transparent); color: var(--oliva-tinta); }
+.cel .rv-aviso { left: 12px; right: 12px; bottom: calc(92px + env(safe-area-inset-bottom)); max-width: none; transform: none; border-radius: 22px; padding: 12px 10px 12px 16px; font-size: 14px; }
+.cel.largo .rv-aviso { bottom: calc(16px + env(safe-area-inset-bottom)); }
+@media (prefers-reduced-motion: no-preference) { .cel .rv-aviso { animation-name: rv-sobe-cel; } }
+@keyframes rv-sobe-cel { from { opacity: 0; transform: translateY(12px); } }
+.cel .rv-foi .rv-nome { gap: 4px; }
