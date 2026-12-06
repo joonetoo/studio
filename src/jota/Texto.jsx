@@ -5,7 +5,7 @@ function Linha({ texto }) {
   return pedacos(texto).map((p, i) => (
     p.t === "b" ? <b key={i}>{p.v}</b>
       : p.t === "code" ? <code key={i}>{p.v}</code>
-        : p.t === "a" ? <a key={i} href={p.href} target="_blank" rel="noreferrer noopener">{p.v}</a>
+        : p.t === "a" ? <a key={i} href={p.href} target="_blank" rel="noreferrer noopener">{p.code ? <code>{p.v}</code> : p.v}</a>
           : <span key={i}>{p.v}</span>
   ));
 }

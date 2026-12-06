@@ -124,9 +124,18 @@ export function pedacos(linha) {
     if (m.index > ult) out.push({ t: "txt", v: linha.slice(ult, m.index) });
     const x = m[0];
     if (x.startsWith("**")) out.push({ t: "b", v: x.slice(2, -2) });
-    else if (x.startsWith("`")) out.push({ t: "code", v: x.slice(1, -1) });
-    else if (x.startsWith("[")) { const k = /^\[([^\]]+)\]\((.+)\)$/.exec(x); out.push({ t: "a", v: k[1], href: k[2] }); }
-    else out.push({ t: "a", v: x, href: x });
+    else if (x.startsWith("`")) {
+      // código que é só um endereço (o Jota costuma mandar o link do Drive assim) vira link clicável, com a cara de código
+      const v = x.slice(1, -1);
+      out.push(/^https?:\/\/\S+$/.test(v) ? { t: "a", v, href: v, code: true } : { t: "code", v });
+    } else if (x.startsWith("[")) { const k = /^\[([^\]]+)\]\((.+)\)$/.exec(x); out.push({ t: "a", v: k[1], href: k[2] }); }
+    else {
+      // o ponto (ou vírgula etc.) do fim da frase não faz parte do endereço
+      const fim = /[.,;:!?]+$/.exec(x)?.[0] ?? "";
+      const url = fim ? x.slice(0, -fim.length) : x;
+      out.push({ t: "a", v: url, href: url });
+      if (fim) out.push({ t: "txt", v: fim });
+    }
     ult = m.index + x.length;
   }
   if (ult < linha.length) out.push({ t: "txt", v: linha.slice(ult) });

@@ -69,4 +69,14 @@ describe("texto do Jota sem HTML", () => {
       { t: "txt", v: " javascript:alert(1)" },
     ]);
   });
+  it("endereço dentro de código vira link; o ponto do fim da frase fica fora do link", () => {
+    expect(pedacos("a pasta: `https://drive.google.com/drive/folders/1Iyt`.")).toEqual([
+      { t: "txt", v: "a pasta: " }, { t: "a", v: "https://drive.google.com/drive/folders/1Iyt", href: "https://drive.google.com/drive/folders/1Iyt", code: true },
+      { t: "txt", v: "." },
+    ]);
+    expect(pedacos("veja https://x.com/a.")).toEqual([{ t: "txt", v: "veja " }, { t: "a", v: "https://x.com/a", href: "https://x.com/a" }, { t: "txt", v: "." }]);
+    expect(pedacos("`javascript:alert(1)` e `npm test`")).toEqual([
+      { t: "code", v: "javascript:alert(1)" }, { t: "txt", v: " e " }, { t: "code", v: "npm test" },
+    ]);
+  });
 });
