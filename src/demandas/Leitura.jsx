@@ -9,11 +9,13 @@ import { Icone } from "../marca.jsx";
 // tem (nome, prazo, descrição) e busca o resto (links, anexos, comentários, movimentos) no porteiro da nuvem.
 // O que já foi lido fica guardado enquanto o app está aberto: reabrir mostra na hora e atualiza por trás.
 const lidos = new Map();
+// C34 (06/12/2026): só endereço http(s) vira link (o que vem do ClickUp e do Trello não passa direto para o href)
+const linkSeguro = (u) => (typeof u === "string" && /^https?:\/\//i.test(u) ? u : null);
 
 const Texto = ({ children }) => (
   <p className="lt-texto">
-    {partesComLinks(children).map((p, i) => (p.url
-      ? <a key={i} href={p.url} target="_blank" rel="noreferrer" title={p.url}>{p.texto}</a>
+    {partesComLinks(children).map((p, i) => (linkSeguro(p.url)
+      ? <a key={i} href={linkSeguro(p.url)} target="_blank" rel="noreferrer" title={p.url}>{p.texto}</a>
       : <React.Fragment key={i}>{p.texto}</React.Fragment>))}
   </p>
 );
@@ -88,7 +90,7 @@ export default function Leitura({ card, secao, estadoJota, aoFechar, embutida = 
               <span className={`prazo solto${pz.urgente && !card.feito ? " urgente" : ""}`}>{card.feito ? "concluído" : pz.texto}</span>
             </div>
           </div>
-          <a className="botao" href={card.url} target="_blank" rel="noreferrer">Abrir no {fonte} {Icone.abrir}</a>
+          {linkSeguro(card.url) && <a className="botao" href={linkSeguro(card.url)} target="_blank" rel="noreferrer">Abrir no {fonte} {Icone.abrir}</a>}
           <button ref={fechar} className="botao so-icone fechar" onClick={aoFechar} aria-label="Fechar" title="Fechar (Esc)">{Icone.x}</button>
         </header>
 
@@ -111,7 +113,7 @@ export default function Leitura({ card, secao, estadoJota, aoFechar, embutida = 
                 <ul className="lt-anexos">
                   {det.anexos.map((a, i) => (
                     <li key={i}>
-                      {a.url ? <a href={a.url} target="_blank" rel="noreferrer">{a.nome}</a> : <span>{a.nome}</span>}
+                      {linkSeguro(a.url) ? <a href={linkSeguro(a.url)} target="_blank" rel="noreferrer">{a.nome}</a> : <span>{a.nome}</span>}
                       {a.quando && <span className="fraco"> · {quandoCurto(a.quando)}</span>}
                     </li>
                   ))}

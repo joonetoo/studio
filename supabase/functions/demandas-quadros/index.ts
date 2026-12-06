@@ -262,11 +262,12 @@ Deno.serve(async (req) => {
     const corpo = await req.json().catch(() => null);
     if (corpo && typeof corpo.card === "string" && corpo.card) {
       try { return resp(200, { card: await detalhe(corpo.card) }); }
-      catch (e) { return resp(200, { erro: `Não consegui ler esse card agora (${String((e as Error)?.message ?? e).slice(0, 80)}).` }); }
+      // C34 (06/12/2026): o motivo de verdade fica só no registro da função; o app recebe uma frase fixa
+      catch (e) { console.error("card", e); return resp(200, { erro: "Não consegui ler esse card agora." }); }
     }
   }
   const tentar = async (f: () => Promise<Coluna>, vazio: Coluna): Promise<Coluna> => {
-    try { return await f(); } catch (e) { return { ...vazio, erro: `Não consegui ler agora (${String((e as Error)?.message ?? e).slice(0, 80)}).` }; }
+    try { return await f(); } catch (e) { console.error(vazio.ag, e); return { ...vazio, erro: "Não consegui ler agora." }; }
   };
   const [w, f, d] = await Promise.all([
     tentar(wide, { ag: "wide", nome: "WIDE", fonte: "ClickUp", url: "https://app.clickup.com/", secoes: [], recolhidas: [] }),
