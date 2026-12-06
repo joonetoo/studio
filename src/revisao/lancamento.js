@@ -18,7 +18,13 @@ const p2 = (n) => String(n).padStart(2, "0");
 const MES_CURTO = "jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez";
 // Alteração de vídeo já entregue: "alteração", "alterações" (o plural passava e lançou de novo os vídeos 08 e 16 do
 // João Cunha em 05/12/2026), sem acento, "v02", "versão 2". O "· ajustes" NÃO entra: é a rodada antes da 1ª aprovação.
+// Regra de nomes do Joel (06/12/2026): "V2"/"v02" é SEMPRE versão (alteração), no título da conversa ou no nome do
+// vídeo. Dois vídeos na mesma semana se chamam "vid01", "vid02" ("jan S03 vid02"): NÃO é alteração, lança normal e o
+// vidNN vai no texto do lançamento. Vídeo sozinho da WAD continua "Vídeo 0X".
 export const ALTERACAO = /altera[çc](?:[ãa]o|[õo]es)|\bv\s?0?[2-9]\b|\bvers[ãa]o\s*[2-9]\b/i;
+const VID = /(?:\b|(?<=\d))vid\s?0*(\d{1,2})\b/i;
+export const vidDe = (...textos) => { for (const t of textos) { const m = VID.exec(String(t ?? "")); if (m) return `vid${p2(Number(m[1]))}`; } return null; };
+const ehAlteracao = (nome, v) => ALTERACAO.test(nome) || ALTERACAO.test(String(v.video ?? ""));
 
 export function proposta(v, avulsos = []) {
   const cliente = agenciaDe(v);
@@ -36,7 +42,7 @@ export function proposta(v, avulsos = []) {
     // Avulso (05/12/2026): vai para a aba esporádica "Avulsos" do Ritmo com o valor que o Joel digitou no avulso.
     const a = acharAvulso(v, avulsos ?? []);
     if (!a) return { ...base, headline: final, subcliente: "", semAuto: "não achei qual avulso é este vídeo (falta o código av-… no nome)" };
-    const alteracao = ALTERACAO.test(nome);
+    const alteracao = ehAlteracao(nome, v);
     return { ...base, headline: `${a.cliente} · ${tituloDe(a)}`.slice(0, 120), subcliente: "", valor: a.valor, avulso: a.id,
       semAuto: alteracao ? "é alteração de um vídeo já entregue e cobrado: não entra de novo no Ritmo"
         : !(Number(a.valor) > 0) ? "avulso sem valor (TikTok ou sem preço): não entra no Ritmo" : null };
@@ -46,8 +52,8 @@ export function proposta(v, avulsos = []) {
   if (cliente === "wide") {
     // O mesmo nome do Studio, com o mês do lote, para dezembro e janeiro não se confundirem (Joel, 04/12/2026):
     // "jan S03", "dez S01 V2". Vem do nome do vídeo ("357 · jan S03 (…)"); sem ele, do parêntese do título.
-    const doVideo = new RegExp(`^(?:\\d{2,4}\\s*·\\s*)?((?:${MES_CURTO})\\s*S\\s?\\d{1,2}(?:\\s*V\\s?\\d{1,2})?)\\b`, "i").exec(String(v.video ?? "").trim())?.[1];
-    const doTitulo = new RegExp(`((?:${MES_CURTO})\\s*S\\s?\\d{1,2}(?:\\s*V\\s?\\d{1,2})?)\\b`, "i").exec(par)?.[1];
+    const doVideo = new RegExp(`^(?:\\d{2,4}\\s*·\\s*)?((?:${MES_CURTO})\\s*S\\s?\\d{1,2}(?:\\s*(?:vid|V)\\s?\\d{1,2})?)\\b`, "i").exec(String(v.video ?? "").trim())?.[1];
+    const doTitulo = new RegExp(`((?:${MES_CURTO})\\s*S\\s?\\d{1,2}(?:\\s*(?:vid|V)\\s?\\d{1,2})?)\\b`, "i").exec(par)?.[1];
     const s = /\bS\s?(\d{1,2})\b/i.exec(par) ?? /\bS\s?(\d{1,2})\b/i.exec(String(v.video ?? ""));
     headline = (doVideo || doTitulo)?.replace(/\s+/g, " ").trim()
       ?? (s ? `semana ${p2(Number(s[1]))}` : (par || numeroETitulo(v.video).titulo || "vídeo"));
@@ -71,11 +77,14 @@ export function proposta(v, avulsos = []) {
     const semAjuste = par.replace(/\s*·?\s*ajustes?\s*$/i, "").replace(/^ajustes?$/i, "").trim();
     headline = n ? `Vídeo ${p2(Number(n[1]))}` : (doNome || semAjuste || numeroETitulo(v.video).titulo || "vídeo");
   }
+  // dois vídeos na mesma semana: o vidNN entra no texto do lançamento, sempre como "vid02" (06/12/2026)
+  const vid = vidDe(v.video, nome);
+  if (vid) headline = (VID.test(headline) ? headline.replace(VID, ` ${vid}`) : `${headline} ${vid}`).replace(/\s+/g, " ").trim();
   // Alteração de um vídeo já entregue não lança de novo sozinha (o Joel pode lançar pelo botão, se for o caso).
   // Só conta como alteração o que o Jota chama assim DEPOIS da entrega: "alteração 2", "(v02)". O "· ajustes" é a
   // rodada de ajuste ANTES da primeira aprovação: é a primeira entrega e lança (Joel, 04/12/2026: o jan S03 da OM Spa
   // ficou sem lançar por causa disso). O livro do Ritmo continua impedindo o mesmo vídeo de entrar duas vezes.
-  const alteracao = ALTERACAO.test(nome);
+  const alteracao = ehAlteracao(nome, v);
   return { ...base, headline, subcliente, semAuto: alteracao ? "é alteração de um vídeo já entregue e cobrado: não entra de novo no Ritmo" : null,
     ...(cliente === "wide" && !Number.isFinite(Number(v.dur)) ? { semDuracao: true } : {}) };
 }

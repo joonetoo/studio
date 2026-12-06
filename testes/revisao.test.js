@@ -90,7 +90,8 @@ import { aLancar, proposta, textoDoLivro } from "../src/revisao/lancamento.js";
 describe("Lançar no Ritmo ao aprovar: o texto segue o padrão do Joel", () => {
   const ap = "2026-12-04T15:00:00-03:00";
   it("Wide: o nome do Studio com o mês do lote (jan S02, dez S01 V2) + cliente final", () => {
-    expect(proposta(v({ aprovado: ap, video: "340 · dez S01 V2 (uma tarde só de vocês)", titulo: "✅ WIDE · OM Medical Spa (dez S01 · ajustes)" })).headline).toBe("dez S01 V2");
+    // "V2" é versão (Joel, 06/12/2026): o texto fica, mas não lança sozinho, nem com o V2 só no nome do vídeo
+    expect(proposta(v({ aprovado: ap, video: "340 · dez S01 V2 (uma tarde só de vocês)", titulo: "✅ WIDE · OM Medical Spa (dez S01 · ajustes)" }))).toMatchObject({ headline: "dez S01 V2", semAuto: expect.stringMatching(/alteração/) });
     expect(proposta(v({ aprovado: ap, video: "357 · jan S03 (o avesso de um dia)", titulo: "✅ WIDE · OM Medical Spa (jan S03 · ajustes)" })).headline).toBe("jan S03");
     expect(proposta(v({ aprovado: ap, video: "360 · Janeiro Roxo", titulo: "✅ WIDE · Clínica Aurora (jan S04)" })).headline).toBe("jan S04");
     expect(proposta(v({ aprovado: ap, video: "361 · institucional", titulo: "✅ WIDE · Clínica Aurora (S05)" })).headline).toBe("semana 05");
@@ -114,6 +115,20 @@ describe("Lançar no Ritmo ao aprovar: o texto segue o padrão do Joel", () => {
     expect(proposta(v({ aprovado: ap, titulo: "✅ WAD · Isabella Vaz (vídeo 12)", video: "366 · Dicas (WAD)" })).headline).toBe("Vídeo 12");
     expect(proposta(v({ aprovado: ap, titulo: "✅ WAD · Ferlin (Momentos · ajustes)", video: "367 · institucional" })).headline).toBe("Momentos");
     expect(proposta(v({ aprovado: ap, titulo: "✅ WAD · Dr. Pedro", video: "340 · Tv clínica" }))).toMatchObject({ headline: "Tv clínica", subcliente: "Dr. Pedro" });
+  });
+  it("regra de nomes de 06/12/2026: vid01/vid02 = dois vídeos na mesma semana (lança, com o vid no texto); V2/v02 = versão", () => {
+    const w = (video, par) => proposta(v({ aprovado: ap, video, titulo: `✅ WIDE · OM Medical Spa (${par})` }));
+    expect(w("362 · jan S03 vid02 (o outro lado)", "jan S03 vid02")).toMatchObject({ headline: "jan S03 vid02", semAuto: null });
+    expect(w("361 · jan S03 vid1 (um lado)", "jan S03 · ajustes")).toMatchObject({ headline: "jan S03 vid01", semAuto: null });
+    expect(w("363 · institucional", "S05 vid02")).toMatchObject({ headline: "semana 05 vid02", semAuto: null });
+    expect(w("364 · jan S03vid02", "jan S03")).toMatchObject({ headline: "jan S03 vid02", semAuto: null });
+    expect(w("365 · jan S03 vid02", "jan S03 vid02 v02").semAuto).toMatch(/alteração/); // versão 2 do vid02
+    expect(w("366 · jan S03 V2", "jan S03").semAuto).toMatch(/alteração/);
+    expect(proposta(v({ aprovado: ap, titulo: "✅ FÁBIO · Alice Moura 1 (03/12 vid02)" }))).toMatchObject({ headline: "03 12 vid02", subcliente: "Alice Moura", semAuto: null });
+    expect(proposta(v({ aprovado: ap, titulo: "✅ WAD · João Cunha (vídeo 4)", video: "364 · VIDEO 4 · x" }))).toMatchObject({ headline: "Vídeo 04", semAuto: null });
+    expect(proposta(v({ aprovado: ap, titulo: "✅ WAD · João Cunha (vídeo 4 vid02)", video: "364 · VIDEO 4 · x" }))).toMatchObject({ headline: "Vídeo 04 vid02", semAuto: null });
+    // "vídeo" e "vid" não se confundem: "Vídeo 04" sozinho não ganha vid
+    expect(proposta(v({ aprovado: ap, titulo: "✅ WAD · X (Vídeo 02)" })).headline).toBe("Vídeo 02");
   });
   it("alteração de vídeo já entregue e agência desconhecida não lançam sozinhas", () => {
     expect(proposta(v({ aprovado: ap, titulo: "✅ FÁBIO · Alice Moura 1 (v02)" })).semAuto).toMatch(/alteração/);

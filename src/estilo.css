@@ -1003,6 +1003,7 @@ html.escuro { --av: #BBADE3; }
 .av-campo.curto { flex: 0 0 150px; }
 .av-campo input, .av-campo textarea { width: 100%; min-height: 42px; padding: 10px 13px; border: 1.5px solid transparent; border-radius: 14px; background: var(--wash); font-size: 15px; line-height: 1.4; resize: vertical; }
 .av-campo input:focus, .av-campo textarea:focus { outline: none; border-color: var(--ink); }
+.av-campo > .av-valor-lido { font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink-soft); } /* "= R$ 150,50": o que vai ser gravado (06/12/2026) */
 .av-dois { display: flex; gap: 12px; }
 .av-pilulas { display: flex; flex-wrap: wrap; gap: 6px; }
 .av-pilulas .botao.ativa { background: var(--ink); color: var(--surface); }

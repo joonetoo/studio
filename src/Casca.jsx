@@ -280,7 +280,11 @@ function Casca() {
   const [, setVolta] = useState(0);
   const [tentativa, setTentativa] = useState(0); // o Ritmo respondeu "depois" (não conferiu a nuvem): tenta de novo
   useEffect(() => {
-    const ps = aLancar(r.lista, ritmo.livro ?? {}, undefined, av.itens).filter((p) => !recusados.current.has(p.chave));
+    // só com a lista lida AGORA (não a guardada no aparelho) e, para avulso, os avulsos lidos agora: a lista guardada
+    // pode ter uma aprovação que já caiu ou um valor que outro aparelho corrigiu (auditoria 06/12/2026, C06)
+    if (r.ok !== true) return;
+    const ps = aLancar(r.lista, ritmo.livro ?? {}, undefined, av.itens)
+      .filter((p) => !recusados.current.has(p.chave) && (p.cliente !== "avulso" || av.ok === true));
     if (!ps.length) return;
     // só com este app na versão publicada (um app antigo guardado no aparelho lançaria com as regras velhas)
     if (!versaoConferida || versaoNova) return;
@@ -294,7 +298,7 @@ function Casca() {
       if (res.ok === false) depois = setTimeout(() => setTentativa((n) => n + 1), 20000);
     }).finally(() => { lancando.current = false; setVolta((n) => n + 1); });
     return () => { if (depois) clearTimeout(depois); };
-  }, [r.lista, ritmo.livro, ritmo.pronto, ritmo.pedir, ritmoAberto, versaoConferida, versaoNova, tentativa, av.itens]);
+  }, [r.lista, r.ok, ritmo.livro, ritmo.pronto, ritmo.pedir, ritmoAberto, versaoConferida, versaoNova, tentativa, av.itens, av.ok]);
   // avulso lançado no Ritmo = avulso concluído (sai de "Abertos" sozinho; o Joel pode reabrir)
   useEffect(() => {
     if (av.ok !== true || !ritmo.livro) return;

@@ -14,10 +14,15 @@ const DATA_OK = /^\d{4}-\d{2}-\d{2}$/;
 const limpo = (t, max) => String(t ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, " ").replace(/[ \t]+/g, " ").trim().slice(0, max);
 
 // "1.500", "150,50", "R$ 150" → número; vazio → null; texto estranho → NaN (a tela avisa)
+// "150.50" (teclado com ponto): sem vírgula e com 1 ou 2 algarismos depois do último ponto, o ponto é a vírgula
+// (antes virava 15.050,00; auditoria 06/12/2026, C06). "1.500" continua mil e quinhentos.
 export function lerValor(txt) {
   const t = String(txt ?? "").replace(/R\$\s*/i, "").trim();
   if (!t) return null;
-  const n = Number(t.replace(/\./g, "").replace(",", "."));
+  const decimalComPonto = !t.includes(",") && /\.\d{1,2}$/.test(t);
+  const n = decimalComPonto
+    ? Number(t.slice(0, t.lastIndexOf(".")).replace(/\./g, "") + "." + t.slice(t.lastIndexOf(".") + 1))
+    : Number(t.replace(/\./g, "").replace(",", "."));
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : NaN;
 }
 

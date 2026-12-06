@@ -13,6 +13,8 @@ const naNuvem = async () => (await lerLinha(LINHA_AVULSOS)).valor?.itens ?? null
 describe("avulsos: contas", () => {
   it("valor: aceita 150, 150,50, 1.500 e R$; vazio é sem valor; texto é erro", () => {
     expect([lerValor("150"), lerValor("150,50"), lerValor("1.500"), lerValor("R$ 80"), lerValor(""), lerValor("abc")]).toEqual([150, 150.5, 1500, 80, null, NaN]);
+    // teclado com ponto (auditoria 06/12/2026): "150.50" é 150,50, não 15.050
+    expect([lerValor("150.50"), lerValor("150.5"), lerValor("1.500.50"), lerValor("1.500,50"), lerValor("12.000"), lerValor("R$ 99.90")]).toEqual([150.5, 150.5, 1500.5, 1500.5, 12000, 99.9]);
   });
   it("código novo tem o formato que o Ritmo aceita", () => {
     for (let i = 0; i < 50; i++) expect(novoId()).toMatch(/^av-[a-z0-9]{4,12}$/);

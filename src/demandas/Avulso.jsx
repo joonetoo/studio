@@ -81,7 +81,9 @@ export default function Avulso({ avulso, aoFechar, salvar, concluir, apagar, aoP
             </fieldset>
             <div className="av-dois">
               <label className="av-campo"><span>Cliente</span><input ref={primeiro} value={f.cliente} onChange={muda("cliente")} placeholder="Nome do cliente" maxLength={80} /></label>
-              <label className="av-campo curto"><span>Valor</span><input value={f.valor} onChange={muda("valor")} inputMode="decimal" placeholder={f.origem === "tiktok" ? "sem valor" : "R$ 0,00"} /></label>
+              <label className="av-campo curto"><span>Valor</span><input value={f.valor} onChange={muda("valor")} inputMode="decimal" placeholder={f.origem === "tiktok" ? "sem valor" : "R$ 0,00"} />
+                {/* o que vai ser gravado, antes de gravar (auditoria 06/12/2026, C06: "150.50" virava R$ 15.050,00) */}
+                {(() => { const v = lerValor(f.valor); return v === null || Number.isNaN(v) ? null : <span className="fraco pequeno av-valor-lido" aria-live="polite">= {valorTexto(v)}</span>; })()}</label>
             </div>
             <label className="av-campo"><span>O que é para fazer</span>
               <textarea value={f.oque} onChange={(e) => { if (ditado?.ouvindo) ditado.parar(); muda("oque")(e); }} rows={4} maxLength={2000}
