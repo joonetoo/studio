@@ -11,6 +11,16 @@ export function relogio(seg) {
   return `${m}:${r.toFixed(2).padStart(5, "0")}`;
 }
 
+// Os itens do conferir na ordem do vídeo, do começo ao fim (Joel, 06/12/2026: "organizar os ajustes do início pro fim").
+// SÓ para mostrar: o arquivo não muda e cada marca continua presa ao id do item. Empate de tempo mantém a ordem do arquivo.
+export function emOrdemDeTempo(itens) {
+  const q = (i) => (Number.isFinite(i?.quadro) ? i.quadro : Number.POSITIVE_INFINITY);
+  return (itens ?? []).map((i, k) => [i, k]).sort((a, b) => q(a[0]) - q(b[0]) || a[1] - b[1]).map(([i]) => i);
+}
+// Ir para um item põe a agulha um pouco antes (6 s), para dar tempo de dar play e ver o ajuste chegando (Joel, 06/12/2026)
+export const FOLGA_ANTES = 6;
+export const antesDoItem = (seg) => Math.max(0, (Number.isFinite(seg) ? seg : 0) - FOLGA_ANTES);
+
 // O que o botão de baixo faz agora, igual ao celular do Studio de revisão:
 //   item do conferir sem resposta → "falta" (botão apagado)
 //   alguma nota (daqui, ou que já estava no vídeo e o Jota ainda não aplicou) ou algum "ainda não" → "mandar"

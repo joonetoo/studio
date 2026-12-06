@@ -19,10 +19,36 @@ function gravarEnviados(o, ls = globalThis.localStorage) {
   try { globalThis.dispatchEvent?.(new Event(CHAVE_ENVIADOS)); } catch { /* fora do navegador */ } // a casca refaz o número da aba
 }
 // desde = a entrega que o Joel estava revisando (v.desde): quando o vídeo volta com outra entrega, a marca deixa de valer
-export function marcarEnviado(slug, { desde = null, id = null, origem = "mac", nome = "" } = {}, agora = new Date(), ls) {
+// tipo: "mandar" (ajustes) ou "aprovar" (aprovação pelo celular: fica apagado até o Mac aplicar e a lista dizer aprovado)
+export function marcarEnviado(slug, { desde = null, id = null, origem = "mac", nome = "", tipo = "mandar" } = {}, agora = new Date(), ls) {
   const o = lerEnviados(ls);
-  o[slug] = { em: agora.toISOString(), desde, id, origem, nome };
+  o[slug] = { em: agora.toISOString(), desde, id, origem, nome, tipo };
   gravarEnviados(limpos(o, agora), ls);
+}
+// O que o Mac respondeu fica guardado NA MARCA (a ponte só publica as respostas com o Studio de revisão ligado; sem isso
+// uma recusa sumiria e o vídeo voltaria a ficar apagado). Devolve true se mudou alguma.
+export function anotarRespostas(revisoes, ls) {
+  if (!revisoes || typeof revisoes !== "object") return false;
+  const o = lerEnviados(ls);
+  let mudou = false;
+  for (const m of Object.values(o)) {
+    const r = m?.id ? revisoes[m.id] : null;
+    if (r?.ok === false && !m.recusa) { m.recusa = String(r.erro || "o Mac não conseguiu aplicar"); mudou = true; }
+    if (r?.ok === true && !m.recebido) { m.recebido = true; mudou = true; }
+  }
+  if (mudou) gravarEnviados(o, ls);
+  return mudou;
+}
+// As respostas do Mac que valem neste aparelho: as guardadas nas marcas (ficam mesmo quando a nuvem já não as mostra) e,
+// por cima, as que a nuvem mostra agora.
+export function respostasDoMac(revisoes, enviados) {
+  const o = {};
+  for (const m of Object.values(enviados ?? {})) {
+    if (!m?.id) continue;
+    if (m.recusa) o[m.id] = { ok: false, erro: m.recusa };
+    else if (m.recebido) o[m.id] = { ok: true };
+  }
+  return { ...o, ...(revisoes && typeof revisoes === "object" ? revisoes : {}) };
 }
 export function tirarEnviado(slug, ls) { const o = lerEnviados(ls); if (o[slug]) { delete o[slug]; gravarEnviados(o, ls); } }
 const limpos = (o, agora = new Date()) => Object.fromEntries(Object.entries(o).filter(([, m]) => m && agora - Date.parse(m.em) < VALIDADE_MS));
@@ -32,12 +58,13 @@ export function marcaVale(m, v, revisoes, agora = new Date()) {
   if (!m || !v) return false;
   if (!(agora - Date.parse(m.em) < VALIDADE_MS)) return false;
   if ((m.desde ?? null) !== (v.desde ?? null)) return false; // voltou com entrega nova
-  if (m.id && revisoes?.[m.id]?.ok === false) return false; // o Mac recusou o envio do celular: volta a ser "para revisar"
+  if (m.recusa || (m.id && revisoes?.[m.id]?.ok === false)) return false; // o Mac recusou o envio do celular: volta a ser "para revisar"
   return true;
 }
 // o envio do celular que o Mac recusou (para a etiqueta no card que voltou a "para revisar")
 export function recusado(m, v, revisoes) {
   if (!m?.id || (m.desde ?? null) !== (v?.desde ?? null)) return null;
+  if (m.recusa) return m.recusa;
   const r = revisoes?.[m.id];
   return r && r.ok === false ? (r.erro || "o Mac não conseguiu aplicar") : null;
 }
@@ -53,8 +80,11 @@ export function etapaDoVideo(v, { marca = null, revisoes = null, render = null, 
     return { etapa: "ajuste", passo: 1 };
   }
   if (!marca || !(agora - Date.parse(marca.em) < VALIDADE_MS) || recusado(marca, { desde: marca.desde }, revisoes)) return null;
+  const semResposta = !marca.recebido && !revisoes?.[marca.id];
+  // aprovação mandada pelo celular: apagada até a lista dizer "aprovado" (aí vai para "Aprovados hoje")
+  if (marca.tipo === "aprovar") return estaParaRevisar(v) && marcaVale(marca, v, revisoes, agora) ? { etapa: "aprovacao", passo: 0, celular: semResposta } : null;
   // ainda na entrega que ele estava vendo: o pedido saiu e o Jota não pegou
-  if (estaParaRevisar(v)) return marcaVale(marca, v, revisoes, agora) ? { etapa: "enviado", passo: 0, celular: marca.origem === "cel" && !revisoes?.[marca.id] } : null;
+  if (estaParaRevisar(v)) return marcaVale(marca, v, revisoes, agora) ? { etapa: "enviado", passo: 0, celular: marca.origem === "cel" && semResposta } : null;
   // o Jota já mexeu na conversa (arquivou a de edição, a de ajustes ainda não se ligou ao vídeo): continua "com o Jota"
   if (!tem(v.emoji, "✅") && !tem(v.emoji, "📤")) return { etapa: "ajuste", passo: 1 };
   return null;

@@ -1,7 +1,7 @@
 // "Com o Jota" (Joel, 06/12/2026): o vídeo que foi ao Jota sai de "Para revisar", fica apagado andando de etapa e volta
 // normal com o selo da rodada.
 import { describe, it, expect, beforeEach } from "vitest";
-import { dividir, etapaDoVideo, lerEnviados, marcarEnviado, rodadaDeRevisao, tirarEnviado, CHAVE_ENVIADOS } from "../src/revisao/comOJota.js";
+import { anotarRespostas, dividir, respostasDoMac, etapaDoVideo, lerEnviados, marcarEnviado, rodadaDeRevisao, tirarEnviado, CHAVE_ENVIADOS } from "../src/revisao/comOJota.js";
 
 const AGORA = new Date("2026-12-06T17:00:00Z");
 const v = (slug, extra = {}) => ({ slug, comp: `Comp${slug}`, emoji: "👀", desde: "2026-12-06T16:00:00Z", titulo: `👀 WIDE · ${slug}`, aprovado: null, travado: false, conferir: null, ...extra });
@@ -67,5 +67,42 @@ describe("a marca no aparelho", () => {
     expect(lerEnviados()).toEqual({});
     localStorage.setItem(CHAVE_ENVIADOS, "[1,2]");
     expect(lerEnviados()).toEqual({});
+  });
+});
+
+describe("aprovação mandada pelo celular (06/12/2026)", () => {
+  it("fica apagada como 'aprovação enviada' até a lista dizer aprovado; recusada volta", () => {
+    const m = marca({ id: "rv-9", origem: "cel", tipo: "aprovar" });
+    expect(etapaDoVideo(v("a"), { marca: m, agora: AGORA })).toMatchObject({ etapa: "aprovacao", passo: 0, celular: true });
+    expect(etapaDoVideo(v("a"), { marca: m, revisoes: { "rv-9": { ok: true } }, agora: AGORA })).toMatchObject({ etapa: "aprovacao", celular: false });
+    expect(etapaDoVideo(v("a", { aprovado: "2026-12-06T16:59:50Z" }), { marca: m, agora: AGORA })).toBe(null);
+    expect(etapaDoVideo(v("a"), { marca: m, revisoes: { "rv-9": { ok: false, erro: "x" } }, agora: AGORA })).toBe(null);
+    // não vira "em ajuste" se a conversa mudar de emoji (📤 exportando etc.)
+    expect(etapaDoVideo(v("a", { emoji: "🗄️", desde: "2026-12-06T16:59:30Z" }), { marca: m, agora: AGORA })).toBe(null);
+  });
+});
+
+describe("a resposta do Mac fica na marca (06/12/2026)", () => {
+  beforeEach(() => localStorage.clear());
+  it("recusa guardada continua valendo quando a ponte para de publicar as respostas", () => {
+    marcarEnviado("a", { desde: "2026-12-06T16:00:00Z", id: "rv-5", origem: "cel" }, AGORA);
+    expect(anotarRespostas({ "rv-5": { ok: false, erro: "vídeo travado" } })).toBe(true);
+    expect(anotarRespostas({ "rv-5": { ok: false, erro: "vídeo travado" } })).toBe(false); // não regrava à toa
+    const m = lerEnviados().a;
+    expect(m.recusa).toBe("vídeo travado");
+    expect(etapaDoVideo(v("a"), { marca: m, revisoes: null, agora: AGORA })).toBe(null);
+  });
+  it("recebido guardado: deixa de dizer 'o Mac recebe em até um minuto'", () => {
+    marcarEnviado("a", { desde: "2026-12-06T16:00:00Z", id: "rv-6", origem: "cel", tipo: "aprovar" }, AGORA);
+    anotarRespostas({ "rv-6": { ok: true } });
+    expect(etapaDoVideo(v("a"), { marca: lerEnviados().a, revisoes: null, agora: AGORA })).toMatchObject({ etapa: "aprovacao", celular: false });
+  });
+});
+
+describe("as respostas que valem neste aparelho", () => {
+  it("guardadas nas marcas e, por cima, as da nuvem", () => {
+    const env = { a: { id: "r1", recusa: "travado" }, b: { id: "r2", recebido: true }, c: { id: null }, d: { id: "r4" } };
+    expect(respostasDoMac(null, env)).toEqual({ r1: { ok: false, erro: "travado" }, r2: { ok: true } });
+    expect(respostasDoMac({ r4: { ok: true } }, env).r4).toEqual({ ok: true });
   });
 });

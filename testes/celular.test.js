@@ -92,3 +92,20 @@ describe("envio confirmado pelo Mac", () => {
     expect(conferirCarimbo(envioAceito(r0, e), "B", 2).aviso).toBeNull();
   });
 });
+
+describe("itens em ordem de tempo e a agulha antes (06/12/2026)", () => {
+  it("ordena pelo quadro sem mexer no arquivo; empate mantém a ordem; sem quadro vai para o fim", async () => {
+    const { emOrdemDeTempo } = await import("../src/revisao/celular.js");
+    const arq = [{ id: 1, quadro: 693 }, { id: 4, quadro: 90 }, { id: 5, quadro: 300 }, { id: 2 }, { id: 6, quadro: 300 }, { id: 3, quadro: 450 }];
+    const copia = JSON.stringify(arq);
+    expect(emOrdemDeTempo(arq).map((i) => i.id)).toEqual([4, 5, 6, 3, 1, 2]);
+    expect(JSON.stringify(arq)).toBe(copia);
+    expect(emOrdemDeTempo(null)).toEqual([]);
+  });
+  it("6 s antes, nunca antes do zero", async () => {
+    const { antesDoItem } = await import("../src/revisao/celular.js");
+    expect(antesDoItem(23.1)).toBeCloseTo(17.1);
+    expect(antesDoItem(4)).toBe(0);
+    expect(antesDoItem(NaN)).toBe(0);
+  });
+});

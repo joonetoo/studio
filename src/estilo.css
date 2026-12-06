@@ -1610,7 +1610,7 @@ html.escuro .mac { --balao-jota: color-mix(in srgb, var(--ouro) 80%, var(--surfa
 .rv-aviso-seg { flex: none; font-variant-numeric: tabular-nums; font-weight: 500; opacity: .7; }
 .rv-aviso .botao { flex: none; height: 30px; border: 0; background: color-mix(in srgb, var(--oliva-tinta) 16%, transparent); color: var(--oliva-tinta); }
 .cel .rv-aviso { left: 12px; right: 12px; bottom: calc(92px + env(safe-area-inset-bottom)); max-width: none; transform: none; border-radius: 22px; padding: 12px 10px 12px 16px; font-size: 14px; }
-.cel.largo .rv-aviso { bottom: calc(16px + env(safe-area-inset-bottom)); }
+.cel.largo .rv-aviso { left: calc(96px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); } /* ao lado do trilho, a mesma conta do .trilho .cfg */
 @media (prefers-reduced-motion: no-preference) { .cel .rv-aviso { animation-name: rv-sobe-cel; } }
 @keyframes rv-sobe-cel { from { opacity: 0; transform: translateY(12px); } }
 .cel .rv-foi .rv-nome { gap: 4px; }

@@ -7,7 +7,7 @@ import { SIGLAS } from "./casca-logica.js";
 import { AGENCIAS } from "./demandas/logica.js";
 import { Icone } from "./marca.jsx";
 import TelaDoVideo from "./revisao/TelaDoVideo.jsx";
-import { CHAVE_ENVIADOS, dividir, lerEnviados, marcarEnviado, recusado, rodadaDeRevisao, tirarEnviado } from "./revisao/comOJota.js";
+import { CHAVE_ENVIADOS, anotarRespostas, dividir, respostasDoMac, lerEnviados, marcarEnviado, recusado, rodadaDeRevisao, tirarEnviado } from "./revisao/comOJota.js";
 import { comRespostas } from "./revisao/celular.js";
 
 // Aba Studio de revisão (tela nova, jeito A aprovado pelo Joel em 04/12/2026): a lista dos vídeos para revisar com a
@@ -148,10 +148,10 @@ function AvisoEnvio({ aviso, podeDesfazer, aoDesfazer, aoFechar }) {
 }
 
 const PASSOS = ["Enviado ao Jota", "Em ajuste", "Renderizando"];
-function Etapas({ passo, nome }) {
+function Etapas({ passo, nome, passos = PASSOS }) {
   return (
     <span className="rv-etapas" aria-label={`Etapa: ${nome}`}>
-      {PASSOS.map((p, i) => (
+      {passos.map((p, i) => (
         <React.Fragment key={p}>
           {i > 0 && <span className="rv-traco" aria-hidden="true" />}
           <span className={`rv-etapa${i < passo ? " feita" : i === passo ? " agora" : ""}`}><i aria-hidden="true" />{i === passo ? nome : ""}</span>
@@ -162,6 +162,7 @@ function Etapas({ passo, nome }) {
 }
 // o que dizer em cada etapa do card apagado
 function textoDaEtapa(x) {
+  if (x.etapa === "aprovacao") return { nome: "Aprovação enviada", estado: x.celular ? "o Mac recebe em até um minuto" : "o Mac recebeu; o Jota vai exportar", passos: ["Aprovação enviada"] };
   if (x.etapa === "enviado") return { nome: "Enviado ao Jota", estado: x.celular ? "o Mac recebe em até um minuto" : "agora há pouco; o Jota ainda não pegou" };
   if (x.etapa === "fila") return { nome: "Esperando a vez", estado: "o Jota recebeu; outro ajuste está rodando" };
   if (x.etapa === "render") {
@@ -206,9 +207,11 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
   // (revisão de 06/12) a tela do vídeo fecha ao mandar: o que o Mac CONFIRMOU sai do rascunho daqui mesmo, sem esperar o
   // Joel reabrir (a resposta só fica na nuvem por um tempo). Recusa e demora continuam só com a tela aberta, que avisa.
   const revisoesMac = d.mac?.revisoes ?? null;
+  useEffect(() => { if (anotarRespostas(revisoesMac)) reler(); }, [revisoesMac, reler]); // a resposta do Mac fica na marca
+  const respostas = useMemo(() => respostasDoMac(revisoesMac, enviados), [revisoesMac, enviados]);
   useEffect(() => {
-    if (!celular || !revisoesMac) return;
-    const soOk = Object.fromEntries(Object.entries(revisoesMac).filter(([, x]) => x?.ok === true));
+    if (!celular || !Object.keys(respostas).length) return;
+    const soOk = Object.fromEntries(Object.entries(respostas).filter(([, x]) => x?.ok === true));
     try {
       const chaves = [];
       for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith("studio-revisao-rascunho:")) chaves.push(k); }
@@ -220,15 +223,15 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
         if (avisos.length) localStorage.setItem(k, JSON.stringify(n));
       }
     } catch { /* sem lugar ou rascunho estranho: fica para a tela do vídeo */ }
-  }, [celular, revisoesMac, noCelular]);
-  const mandadoNoCelular = useCallback((id) => {
+  }, [celular, respostas, noCelular]);
+  const mandadoNoCelular = useCallback((id, tipo = "mandar") => {
     const v = vCelRef.current;
     if (!v) return;
     const nome = detalhe(v).split(" · ")[0] || nomeUnico(v);
-    marcarEnviado(v.slug, { desde: v.desde ?? null, id, origem: "cel", nome });
+    marcarEnviado(v.slug, { desde: v.desde ?? null, id, origem: "cel", nome, tipo });
     reler();
     fecharNoCelular();
-    setAvisoEnvio({ texto: `Ajustes do ${nome} enviados ao Jota. O Mac recebe em até um minuto.`, em: Date.now() });
+    setAvisoEnvio({ texto: tipo === "aprovar" ? `Aprovação do ${nome} enviada. O Mac recebe em até um minuto e o Jota exporta.` : `Ajustes do ${nome} enviados ao Jota. O Mac recebe em até um minuto.`, em: Date.now() });
   }, [reler, fecharNoCelular]);
   const [agoraT, setAgoraT] = useState(() => Date.now()); // a marca vence sozinha (6 h): o relógio refaz a conta
   useEffect(() => {
@@ -374,7 +377,7 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
   }
 
   // ---------- o vídeo aberto no celular ----------
-  if (vCel) return <TelaDoVideo key={vCel.slug} v={vCel} det={r.detalhe?.[vCel.slug] ?? null} enviados={d.mac?.revisoes ?? null} fresco={r.ok === true} aoFechar={fecharNoCelular} aoMandado={mandadoNoCelular} largo={largo} capa={capas?.[vCel.slug] ?? null} />;
+  if (vCel) return <TelaDoVideo key={vCel.slug} v={vCel} det={r.detalhe?.[vCel.slug] ?? null} enviados={respostas} fresco={r.ok === true} aoFechar={fecharNoCelular} aoMandado={mandadoNoCelular} largo={largo} capa={capas?.[vCel.slug] ?? null} />;
 
   // ---------- avisos ----------
   const avisos = (
@@ -441,7 +444,7 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
     const miolo = (
       <span className="rv-nome"><span className="rv-titulo"><Bolinha ag={ag} /><b title={nomeUnico(v)}>{nomeUnico(v)}</b></span>
         {det && <span className={`suave rv-sub${celular ? "" : " duas"}`}>{det}</span>}
-        <Etapas passo={x.passo} nome={t.nome} />
+        <Etapas passo={x.passo} nome={t.nome} passos={t.passos} />
         <span className="rv-estado">{t.estado}</span>
         {barraRender}
         {!celular && <span className="rv-pe"><span /><a className="botao leve rv-mesmo-assim" href={endereco(v.slug)} target="_blank" rel="noreferrer" onClick={(ev) => abrir(ev, v.slug)}>abrir mesmo assim</a></span>}</span>
