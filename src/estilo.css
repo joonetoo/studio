@@ -1564,7 +1564,7 @@ html.escuro .trilho { background: var(--wash); color: var(--ink); }
 
 /* a conversa com o Jota fica mais alta; a lista "O que ele está fazendo" fica com o resto */
 .mac .com-lateral .jt > .jt-lista:not(.curta) { flex: 1 1 0; min-height: 96px; }
-.mac .com-lateral .jt > .jt-conversa:not(.curta) { flex: 2 1 0; min-height: 280px; }
+.mac .com-lateral .jt > .jt-conversa:not(.curta) { flex: 1.45 1 0; min-height: 240px; } /* um pouco menor (Joel, 05/12: "1 ou 2 cm") */
 
 /* trilho do Ritmo */
 .mac .corpo.com-lateral.fina { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 14px 0 0 10px; }
@@ -1609,3 +1609,14 @@ html.escuro .trilho { background: var(--wash); color: var(--ink); }
 /* texto do Jota no Mac (Joel, 05/12/2026): link ou código comprido quebra dentro do balão, em vez de sair da janela */
 .mac .jt-ele, .mac .jt-eu { min-width: 0; overflow-wrap: anywhere; }
 .mac .jt-txt code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+
+/* balões coloridos no Mac (Joel, 05/12/2026): o do Jota no amarelinho, o meu em azul-lavanda. Vale na coluna, na janela
+   grande da conversa e no espiar. Dentro do amarelo a tinta é escura nos dois temas (como no "Pedido ao Jota"). */
+.mac .jt-ele, .mac .jt > .jt-conversa:not(.curta) .jt-ele, .mac .esp-fio .jt-ele { background: var(--ouro); color: var(--ouro-tinta);
+  --ink: #14181A; --ink-soft: #4A4326; --ink-faint: #6B6238; --hair: rgba(20, 24, 26, .14); --pilula: rgba(20, 24, 26, .10); }
+.mac .jt-ele small { color: rgba(20, 24, 26, .65); }
+.mac .jt-ele .jt-txt a { color: #14181A; text-decoration-color: rgba(20, 24, 26, .45); }
+.mac .jt-eu { background: var(--lav-wash); color: var(--ink); }
+.mac .jt-eu small { color: var(--lav-deep); }
+.mac .jt-eu .jt-txt code, .mac .jt-eu .jt-txt pre { background: var(--pilula); }
+.mac .jt-eu .jt-txt a { color: var(--lav-deep); }
