@@ -436,7 +436,7 @@ export default function Demandas({ d, av, celular, largo = false, acordado, aoAt
   // A janela mostra sempre a versão mais nova do avulso (depois de Concluir/Salvar, ou se outro aparelho mudou).
   const avAberto = janelaAv?.avulso ? ((itensAv ?? []).find((a) => a.id === janelaAv.avulso.id) ?? janelaAv.avulso) : null;
   const janelaAvulso = janelaAv && (
-    <Avulso key={janelaAv.avulso?.id ?? "novo"} avulso={avAberto} usarDitado={useDitado}
+    <Avulso key={janelaAv.avulso?.id ?? "novo"} avulso={avAberto} usarDitado={useDitado} rascunho={!!celular}
       aoFechar={(r) => { fecharAvulso(); if (r?.criado) setAviso({ texto: "Avulso criado. Toque nele para pôr no Pedido ao Jota.", tom: "ok" }); }}
       salvar={av.salvar} concluir={av.concluir} apagar={apagarAvulso}
       noPedido={!!janelaAv.avulso && selecao.some((c) => c.id === `avulso:${janelaAv.avulso.id}`)}

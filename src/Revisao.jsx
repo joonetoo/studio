@@ -19,7 +19,6 @@ import TelaDoVideo from "./revisao/TelaDoVideo.jsx";
 //     manda conferir, notas, "mandar ao Jota" e "aprovar" por uma fila que a ponte do Mac aplica (sem Tailscale).
 const NO_MAC = "http://localhost:3200/";
 const ORIGEM_DO_EDITOR = "http://localhost:3200";
-const NO_CELULAR = "http://macbook-pro-de-joel:3200/";
 
 // O Studio de revisão está respondendo neste computador? (a resposta vem "opaca": só interessa se chegou)
 async function responde(prazo) {
@@ -156,6 +155,15 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
   useEffect(() => { if (!celular && noCelular) fecharNoCelular(); }, [celular, noCelular, fecharNoCelular]); // a janela alargou: essa tela é só do celular
   // tocou num aviso de um vídeo (pronto para revisar, o Mac recebeu): no celular, abre a tela daquele vídeo
   useEffect(() => { if (abrirVideo?.slug && celular && noCelular !== abrirVideo.slug) abrirNoCelular(abrirVideo.slug); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [abrirVideo]);
+  // tocou num aviso de um vídeo que a lista do aparelho ainda não tem: espera a lista chegar (até 12 s) e desiste com aviso
+  const [chegando, setChegando] = useState(false);
+  const esperaVideo = celular && !!noCelular && !(lista?.videos ?? []).some((x) => x.slug === noCelular);
+  useEffect(() => {
+    if (!esperaVideo) return undefined;
+    const t = setTimeout(() => { setChegando(true); fecharNoCelular(); }, 12000);
+    return () => clearTimeout(t);
+  }, [esperaVideo, fecharNoCelular]);
+  useEffect(() => { if (!chegando) return undefined; const t = setTimeout(() => setChegando(false), 15000); return () => clearTimeout(t); }, [chegando]);
   const [jaAbriu, setJaAbriu] = useState(false); // a aba já foi aberta alguma vez (só então o editor do Mac é procurado)
   useEffect(() => { if (ativa) setJaAbriu(true); }, [ativa]);
   const mac = useEditorDoMac(!celular && jaAbriu && ativa);
@@ -181,7 +189,8 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
     o.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     return () => o.disconnect();
   }, []);
-  const endereco = (slug) => `${celular ? NO_CELULAR : NO_MAC}?video=${encodeURIComponent(slug)}&tema=${escuro ? "escuro" : "claro"}`;
+  // no celular não há endereço do Mac (o Tailscale saiu): o toque abre a tela do vídeo do próprio app (abrirNoCelular)
+  const endereco = (slug) => (celular ? "#" : `${NO_MAC}?video=${encodeURIComponent(slug)}&tema=${escuro ? "escuro" : "claro"}`);
   const abrir = (e, slug) => {
     if (celular || e.metaKey || e.ctrlKey) return; // celular (Tailscale) e Cmd+clique: o link abre numa aba nova
     if (mac.fase === "pronto") { e.preventDefault(); setVideo(slug); }
@@ -193,7 +202,9 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
   const aberto = !celular && video && mac.fase === "pronto" ? (lista?.videos ?? []).find((v) => v.slug === video) ?? { slug: video } : null;
   const temEditor = !!aberto;
   // editor aberto (Mac) ou vídeo aberto (celular): a casca encolhe a barra de cima; no celular some também a de baixo
-  const telaCheia = temEditor || !!(celular && noCelular);
+  // (celular: só quando o vídeo já está na lista; antes disso a lista comum aparece COM as barras e um aviso)
+  const vCel = celular && noCelular ? (lista?.videos ?? []).find((x) => x.slug === noCelular) ?? null : null;
+  const telaCheia = temEditor || !!vCel;
   useEffect(() => { aoEditor?.(telaCheia); return () => aoEditor?.(false); }, [telaCheia, aoEditor]);
   // o editor conta o modo (Edição/Cor) e o "tudo salvo"; daqui vai a troca de modo
   const quadro = useRef(null);
@@ -239,12 +250,13 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
   }
 
   // ---------- o vídeo aberto no celular ----------
-  const vCel = celular && noCelular ? (lista?.videos ?? []).find((x) => x.slug === noCelular) : null;
   if (vCel) return <TelaDoVideo key={vCel.slug} v={vCel} det={r.detalhe?.[vCel.slug] ?? null} enviados={d.mac?.revisoes ?? null} fresco={r.ok === true} aoFechar={fecharNoCelular} largo={largo} capa={capas?.[vCel.slug] ?? null} />;
 
   // ---------- avisos ----------
   const avisos = (
     <>
+      {esperaVideo && <p className="faixa neutro" role="status"><span>O vídeo ainda está chegando… abre assim que a lista atualizar.</span></p>}
+      {chegando && <p className="faixa neutro" role="status"><span>Esse vídeo ainda não chegou à lista. Puxe de novo daqui a pouco e toque nele.</span></p>}
       {r.ok === false && <p className="faixa neutro"><span>Não consegui atualizar a lista agora{lista?.atualizado ? `: esta é a das ${horaCurta(lista.atualizado)}` : ""}.</span><button className="botao" onClick={r.atualizar} disabled={r.lendo}>{r.lendo ? "Lendo…" : "Tentar de novo"}</button></p>}
       {r.ok !== false && d.filaOk === true && acordado === false && <p className="faixa neutro"><span>O Mac está desligado ou dormindo. A lista é a última que ele mandou{d.mac?.visto ? `, às ${horaCurta(d.mac.visto)}` : ""}.</span></p>}
       {r.ok !== false && acordado === true && d.mac?.revisao === false && <p className="faixa neutro"><span>O Studio de revisão está desligado no Mac. A lista é a última que ele mandou{lista?.atualizado ? `, às ${horaCurta(lista.atualizado)}` : ""}, e o editor não abre até ele ligar.</span></p>}
@@ -310,7 +322,9 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
         <Capa src={capas[v.slug]} classe="mini" />
         <span className="rv-nome"><span className="rv-titulo"><Bolinha ag={agenciaDe(v)} /><b>{nomeUnico(v)}</b></span>{det && <span className="suave rv-sub">{det}</span>}</span>
         <span className={`etiqueta tom-${e.tom}`}>{e.texto}</span>
-        <a className="botao" href={endereco(v.slug)} target="_blank" rel="noreferrer" onClick={(ev) => abrir(ev, v.slug)}>Abrir</a>
+        {celular
+          ? (r.detalhe?.[v.slug]?.copia?.arq ? <button className="botao" onClick={() => abrirNoCelular(v.slug)}>Abrir</button> : null) // sem cópia leve na nuvem não há o que tocar no celular
+          : <a className="botao" href={endereco(v.slug)} target="_blank" rel="noreferrer" onClick={(ev) => abrir(ev, v.slug)}>Abrir</a>}
       </li>
     );
   };

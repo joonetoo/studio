@@ -22,16 +22,22 @@ const VELOCIDADES = [1, 1.5, 2, 0.5];
 
 // A tela de escrever: contexto em cima, campo grande no meio, Guardar no alto e o microfone embaixo. Nada fica atrás
 // do teclado (a tela encolhe junto com ele). Guarda só ao tocar em Guardar.
-function TelaEscrever({ titulo, ctxTitulo, ctxTexto, tempo, capa, valor, dica, aoGuardar, aoFechar }) {
-  const [t, setT] = useState(valor ?? "");
+// Texto em andamento (auditoria 06/12/2026, C15): fica no aparelho a cada letra e volta ao reabrir, para o voltar do
+// Android ou o app descartado pelo sistema não perderem a nota. Só some ao Guardar ou no X ("Fechar sem guardar").
+const lerEscrita = (k) => { try { return k ? localStorage.getItem(k) || "" : ""; } catch { return ""; } };
+const guardarEscrita = (k, t) => { try { if (!k) return; if (t) localStorage.setItem(k, t); else localStorage.removeItem(k); } catch { /* sem lugar: vale só agora */ } };
+function TelaEscrever({ titulo, ctxTitulo, ctxTexto, tempo, capa, valor, dica, aoGuardar, aoFechar, chaveEscrita = null }) {
+  const [recuperou] = useState(() => !!lerEscrita(chaveEscrita));
+  const [t, setT0] = useState(() => lerEscrita(chaveEscrita) || (valor ?? ""));
+  const setT = useCallback((x) => setT0((a) => { const n = typeof x === "function" ? x(a) : x; guardarEscrita(chaveEscrita, n); return n; }), [chaveEscrita]);
   const ditado = useDitado(setT);
   const ref = useRef(null);
   useEffect(() => { const el = ref.current; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, []);
-  const guardar = () => { if (ditado.ouvindo) ditado.parar(); aoGuardar(t); };
+  const guardar = () => { if (ditado.ouvindo) ditado.parar(); guardarEscrita(chaveEscrita, ""); aoGuardar(t); };
   return (
     <div className="tv-esc" role="dialog" aria-modal="true" aria-label={titulo}>
       <header className="tv-esc-topo">
-        <button className="tv-redondo leve" onClick={() => { ditado.parar(); aoFechar(); }} aria-label="Fechar sem guardar">{IconeG("x", 26)}</button>
+        <button className="tv-redondo leve" onClick={() => { ditado.parar(); guardarEscrita(chaveEscrita, ""); aoFechar(); }} aria-label="Fechar sem guardar">{IconeG("x", 26)}</button>
         <h2>{titulo}</h2>
         <button className="botao ouro tv-guardar" onClick={guardar}>Guardar</button>
       </header>
@@ -39,6 +45,7 @@ function TelaEscrever({ titulo, ctxTitulo, ctxTexto, tempo, capa, valor, dica, a
         <span className="tv-esc-mini" style={capa ? { backgroundImage: `url("${capa}")` } : undefined} aria-hidden="true">{tempo != null && <span>{relogio(tempo)}</span>}</span>
         <span className="tv-esc-ctx-tx"><b>{ctxTitulo}</b>{ctxTexto && <span>{ctxTexto}</span>}</span>
       </div>
+      {recuperou && <p className="fraco tv-esc-erro" role="status">Voltei o que você tinha escrito antes de sair.</p>}
       <textarea ref={ref} className="tv-esc-area" value={t} maxLength={2000} placeholder="O que é para fazer?" aria-label="Texto"
         onChange={(e) => { if (ditado.ouvindo) ditado.parar(); setT(e.target.value); }} />
       {ditado.erro && <p className="aviso-erro tv-esc-erro" role="alert">{ditado.erro}</p>}
@@ -310,13 +317,13 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, largo = false,
     <>
       {escrever?.tipo === "falta" && itemEsc && (
         <TelaEscrever titulo={`O que ainda falta · item ${itens.indexOf(itemEsc) + 1}`} ctxTitulo={itemEsc.titulo} ctxTexto={itemEsc.agora} tempo={itemEsc.quadro / fps} capa={capa}
-          valor={faltaDe(itemEsc)} dica="fica guardado no aparelho" aoFechar={fecharEscrever} aoGuardar={(t) => { escreverFalta(itemEsc, t.trim()); fecharEscrever(); }} />
+          valor={faltaDe(itemEsc)} chaveEscrita={`studio-revisao-escrita:${v.slug}:falta:${itemEsc.id}`} dica="fica guardado no aparelho" aoFechar={fecharEscrever} aoGuardar={(t) => { escreverFalta(itemEsc, t.trim()); fecharEscrever(); }} />
       )}
       {escrever?.tipo === "nota" && (
         <TelaEscrever titulo={escrever.geral ? "Nota geral" : `Nota em ${relogio(escrever.seg ?? agora)}`}
           ctxTitulo={escrever.geral ? "Vale para o vídeo todo" : "O vídeo pausou aqui"}
           ctxTexto={escrever.geral ? "Sem tempo marcado. Vai ao Jota junto com as outras notas." : "A nota vai ao Jota com este tempo. Para nota do vídeo todo, use “Nota geral” na aba Notas."}
-          tempo={escrever.geral ? null : escrever.seg ?? agora} capa={capa} valor="" dica="fica guardado no aparelho" aoFechar={fecharEscrever} aoGuardar={guardarNota} />
+          tempo={escrever.geral ? null : escrever.seg ?? agora} capa={capa} valor="" chaveEscrita={`studio-revisao-escrita:${v.slug}:${escrever.geral ? "geral" : "nota"}`} dica="fica guardado no aparelho" aoFechar={fecharEscrever} aoGuardar={guardarNota} />
       )}
       {lerTudo && foco && (
         <div className="folha-fundo" onClick={(e) => e.target === e.currentTarget && setLerTudo(false)}>

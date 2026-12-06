@@ -7,13 +7,26 @@ import { Icone } from "../marca.jsx";
 // Nada grava sozinho: só "Criar", "Salvar", "Concluir", "Reabrir" e "Apagar" (este com Desfazer de 10 s, na tela de fora).
 const valorNaCaixa = (v) => (v === null || v === undefined ? "" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
-export default function Avulso({ avulso, aoFechar, salvar, concluir, apagar, aoPedido, noPedido, usarDitado }) {
+// Rascunho do avulso NOVO (só no celular; auditoria 06/12/2026, C15): o voltar do Android ou um toque fora fechavam a
+// janela e o que estava escrito sumia. Fica no aparelho a cada mudança e volta ao reabrir; some ao Criar ou em "Descartar".
+const CHAVE_RASC = "studio-avulso-rascunho-v1";
+const lerRasc = () => { try { const r = JSON.parse(localStorage.getItem(CHAVE_RASC)); return r && typeof r === "object" ? r : null; } catch { return null; } };
+const limparRasc = () => { try { localStorage.removeItem(CHAVE_RASC); } catch { /* ok */ } };
+const temTexto = (f) => !!(f.cliente || f.valor || f.oque || f.material || f.prazo);
+
+export default function Avulso({ avulso, aoFechar, salvar, concluir, apagar, aoPedido, noPedido, usarDitado, rascunho = false }) {
   const novo = !avulso;
+  const guarda = novo && rascunho;
   const [editando, setEditando] = useState(novo);
-  const [f, setF] = useState(() => ({
-    origem: avulso?.origem ?? "cliente", cliente: avulso?.cliente ?? "", valor: valorNaCaixa(avulso?.valor),
-    oque: avulso?.oque ?? "", material: avulso?.material ?? "", prazo: avulso?.prazo ?? "",
-  }));
+  const [recuperou, setRecuperou] = useState(false);
+  const [f, setF] = useState(() => {
+    const base = { origem: avulso?.origem ?? "cliente", cliente: avulso?.cliente ?? "", valor: valorNaCaixa(avulso?.valor),
+      oque: avulso?.oque ?? "", material: avulso?.material ?? "", prazo: avulso?.prazo ?? "" };
+    const r = guarda ? lerRasc() : null;
+    return r && temTexto(r) ? { ...base, ...Object.fromEntries(Object.keys(base).filter((k) => typeof r[k] === "string").map((k) => [k, r[k]])) } : base;
+  });
+  useEffect(() => { if (guarda && temTexto(f) && lerRasc()) setRecuperou(true); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  useEffect(() => { if (!guarda) return; try { if (temTexto(f)) localStorage.setItem(CHAVE_RASC, JSON.stringify(f)); else localStorage.removeItem(CHAVE_RASC); } catch { /* ok */ } }, [guarda, f]);
   const [erro, setErro] = useState("");
   const [gravando, setGravando] = useState(false);
   const fechar = useRef(null);
@@ -44,6 +57,7 @@ export default function Avulso({ avulso, aoFechar, salvar, concluir, apagar, aoP
       valor, oque: f.oque, material: f.material, prazo: f.prazo || null };
     tentar(async () => {
       await salvar(dados);
+      if (guarda) limparRasc();
       if (novo) aoFechar({ criado: dados.id }); else setEditando(false);
     });
   };
@@ -101,6 +115,7 @@ export default function Avulso({ avulso, aoFechar, salvar, concluir, apagar, aoP
               <label className="av-campo"><span>Material</span><input value={f.material} onChange={muda("material")} placeholder="Link do Drive, WeTransfer ou pasta do Mac" maxLength={1000} /></label>
               <label className="av-campo curto"><span>Prazo</span><input type="date" value={f.prazo} onChange={muda("prazo")} /></label>
             </div>
+            {recuperou && <p className="fraco pequeno" role="status">Voltei o que você tinha escrito antes de sair. <button type="button" className="link" onClick={() => { limparRasc(); setRecuperou(false); setF({ origem: "cliente", cliente: "", valor: "", oque: "", material: "", prazo: "" }); }}>Descartar</button></p>}
             {erro && <p className="aviso-erro" role="alert">{erro}</p>}
             <div className="av-acoes">
               {!novo && <button type="button" className="botao" onClick={() => setEditando(false)} disabled={gravando}>Cancelar</button>}
