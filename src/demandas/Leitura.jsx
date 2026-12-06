@@ -31,7 +31,7 @@ function Eventos({ lista }) {
   );
 }
 
-export default function Leitura({ card, secao, estadoJota, aoFechar }) {
+export default function Leitura({ card, secao, estadoJota, aoFechar, embutida = false }) {
   const [det, setDet] = useState(() => lidos.get(card.id) ?? null);
   const [estado, setEstado] = useState("lendo"); // lendo | ok | erro
   const [erro, setErro] = useState("");
@@ -69,9 +69,12 @@ export default function Leitura({ card, secao, estadoJota, aoFechar }) {
   const comentarios = eventos.filter((e) => e.tipo === "comentario").length;
   const lendo = estado === "lendo";
 
+  // embutida (toque largo, 05/12/2026): a leitura mora no painel da direita, sem o fundo escuro por cima
+  const Fundo = embutida ? React.Fragment : "div";
+  const fundo = embutida ? {} : { className: "leitura-fundo", onClick: (e) => e.target === e.currentTarget && aoFechar() };
   return (
-    <div className="leitura-fundo" onClick={(e) => e.target === e.currentTarget && aoFechar()}>
-      <div className="leitura" role="dialog" aria-modal="true" aria-label={`Card ${card.cli}`}>
+    <Fundo {...fundo}>
+      <div className={`leitura${embutida ? " embutida" : ""}`} role={embutida ? "region" : "dialog"} aria-modal={embutida ? undefined : "true"} aria-label={`Card ${card.cli}`}>
         <header className="lt-cabeca">
           <span className={`bolinha ag-${card.ag}`} aria-hidden="true">{SIGLAS[card.ag] ?? ""}</span>
           <div className="lt-titulo">
@@ -129,6 +132,6 @@ export default function Leitura({ card, secao, estadoJota, aoFechar }) {
           </div>
         </div>
       </div>
-    </div>
+    </Fundo>
   );
 }

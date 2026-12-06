@@ -143,7 +143,7 @@ function Aprovado({ v, lancamento }) {
   );
 }
 
-export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vagaNaBarra, lancamento, abrirVideo = null }) {
+export default function Revisao({ d, r, celular, largo = false, acordado, ativa, aoEditor, vagaNaBarra, lancamento, abrirVideo = null }) {
   const { lista, capas } = r;
   const [vista, setVista] = useState("agora"); // agora | todos
   const [video, setVideo] = useState(null); // slug do vídeo aberto no editor (só no Mac)
@@ -151,7 +151,8 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
   const [noCelular, setNoCelular] = useState(null);
   const abrirNoCelular = useCallback((slug) => { try { window.history.pushState({ videoDaRevisao: 1 }, ""); } catch { /* ok */ } setNoCelular(slug); }, []);
   const fecharNoCelular = useCallback(() => { setNoCelular(null); try { if (window.history.state?.videoDaRevisao) window.history.back(); } catch { /* ok */ } }, []);
-  useEffect(() => { const voltou = () => setNoCelular(null); window.addEventListener("popstate", voltou); return () => window.removeEventListener("popstate", voltou); }, []);
+  // (só fecha quando o histórico saiu do vídeo: a tela de escrever é um passo a mais dentro dele)
+  useEffect(() => { const voltou = () => { if (!window.history.state?.videoDaRevisao) setNoCelular(null); }; window.addEventListener("popstate", voltou); return () => window.removeEventListener("popstate", voltou); }, []);
   useEffect(() => { if (!celular && noCelular) fecharNoCelular(); }, [celular, noCelular, fecharNoCelular]); // a janela alargou: essa tela é só do celular
   // tocou num aviso de um vídeo (pronto para revisar, o Mac recebeu): no celular, abre a tela daquele vídeo
   useEffect(() => { if (abrirVideo?.slug && celular && noCelular !== abrirVideo.slug) abrirNoCelular(abrirVideo.slug); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [abrirVideo]);
@@ -239,7 +240,7 @@ export default function Revisao({ d, r, celular, acordado, ativa, aoEditor, vaga
 
   // ---------- o vídeo aberto no celular ----------
   const vCel = celular && noCelular ? (lista?.videos ?? []).find((x) => x.slug === noCelular) : null;
-  if (vCel) return <TelaDoVideo key={vCel.slug} v={vCel} det={r.detalhe?.[vCel.slug] ?? null} enviados={d.mac?.revisoes ?? null} aoFechar={fecharNoCelular} />;
+  if (vCel) return <TelaDoVideo key={vCel.slug} v={vCel} det={r.detalhe?.[vCel.slug] ?? null} enviados={d.mac?.revisoes ?? null} aoFechar={fecharNoCelular} largo={largo} capa={capas?.[vCel.slug] ?? null} />;
 
   // ---------- avisos ----------
   const avisos = (

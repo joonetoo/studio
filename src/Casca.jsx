@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Demandas from "./demandas/Demandas.jsx";
 import Revisao from "./Revisao.jsx";
-import { IconeStudio, Marca, Icone } from "./marca.jsx";
+import { IconeStudio, Marca, Icone, IconeG } from "./marca.jsx";
+import { useFormato } from "./formato.js";
 import { LINHA_MAC, LINHA_PEDIDOS, lerLinha, lerQuadros } from "./demandas/nuvem.js";
 import { macAcordado, pedidoTravado } from "./demandas/logica.js";
 import { dataLonga, cartoesAbertos, juntarQuadros, prontosParaRevisar } from "./casca-logica.js";
@@ -9,7 +10,7 @@ import { useEspelho } from "./revisao/useEspelho.js";
 import { paraRevisar } from "./revisao/logica.js";
 import { useRitmo } from "./revisao/useRitmo.js";
 import { aLancar, proposta } from "./revisao/lancamento.js";
-import { ColunaJota, FaixaJota } from "./jota/Jota.jsx";
+import { ColunaJota, TelaJota } from "./jota/Jota.jsx";
 import { LimitesCelular, LimitesMac } from "./limites/Limites.jsx";
 import { useAvulsos } from "./demandas/useAvulsos.js";
 import { destinoDoToque } from "./avisos/logica.js";
@@ -26,22 +27,17 @@ const ABAS = [
   { id: "revisao", nome: "Studio de revisão", curto: "Revisão", icone: Icone.filme },
   { id: "ritmo", nome: "Ritmo", icone: Icone.nota },
 ];
+// Celular 2 (05/12/2026): no toque são quatro lugares; o Jota ganha o dele (no Mac ele fica na lateral)
+const LUGARES_CEL = [
+  { id: "jota", nome: "Jota", icone: "jota" },
+  { id: "revisao", nome: "Revisar", icone: "revisao" },
+  { id: "demandas", nome: "Demandas", icone: "demandas" },
+  { id: "ritmo", nome: "Ritmo", icone: "ritmo" },
+];
 const CACHE_QUADROS = "demandas-quadros-cache";
 const CACHE_MAC = "studio-mac-cache"; // a última fila do Mac lida (para abrir já com as listas, mesmo sem sinal)
 const lerLocal = (k, padrao) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : padrao; } catch { return padrao; } };
 const guardarLocal = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ok */ } };
-
-function useCelular() {
-  const consulta = "(max-width: 760px)"; // o mesmo corte do Ritmo, para a casca e o quadro dele mudarem juntos
-  const [c, setC] = useState(() => window.matchMedia(consulta).matches);
-  useEffect(() => {
-    const m = window.matchMedia(consulta);
-    const f = () => setC(m.matches);
-    m.addEventListener("change", f);
-    return () => m.removeEventListener("change", f);
-  }, []);
-  return c;
-}
 
 // Os quadros (ClickUp e Trello, pelo porteiro) e a fila do Mac: só leitura, relidos a cada 30 s com a tela na frente.
 function useQuadros() {
@@ -196,7 +192,7 @@ function useTemaDoRitmo() {
 // Configurações do app (Joel, 04/12/2026): por enquanto o tema. É o MESMO tema do Ritmo (chave "ritmo-tema", só
 // aparência, guardada no aparelho): mudou aqui, o Ritmo de dentro acompanha na hora, e vice-versa.
 const TEMAS = [["claro", "Claro"], ["escuro", "Escuro"], ["auto", "Automático"]];
-function Config({ quadroDoRitmo }) {
+function Config({ quadroDoRitmo, icone = Icone.config }) {
   const [aberta, setAberta] = useState(false);
   const [tema, setTema] = useState(() => { try { return localStorage.getItem("ritmo-tema") || "auto"; } catch { return "auto"; } });
   const caixa = useRef(null);
@@ -217,7 +213,7 @@ function Config({ quadroDoRitmo }) {
   };
   return (
     <span ref={caixa} className="cfg-ancora">
-      <button className="botao so-icone leve" onClick={() => setAberta((a) => !a)} aria-label="Configurações" aria-expanded={aberta} title="Configurações">{Icone.config}</button>
+      <button className="botao so-icone leve" onClick={() => setAberta((a) => !a)} aria-label="Configurações" aria-expanded={aberta} title="Configurações">{icone}</button>
       {aberta && (
         <div className="cfg cfg-av" role="dialog" aria-label="Configurações">
           <h3>Configurações</h3>
@@ -238,10 +234,16 @@ function Config({ quadroDoRitmo }) {
 export default function CascaSegura() { return <Rede><Casca /></Rede>; }
 
 function Casca() {
-  const celular = useCelular();
+  const { formato, teclado } = useFormato();
+  const celular = formato !== "mac";
+  const largo = formato === "largo";
+  const celularRef = useRef(celular);
+  celularRef.current = celular;
   const d = useQuadros();
   useTemaDoRitmo();
-  const [aba, setAba] = useState(() => { const a = lerLocal("studio-aba", "demandas"); return ABAS.some((x) => x.id === a) ? a : "demandas"; });
+  const [aba, setAba] = useState(() => { const a = lerLocal("studio-aba", "demandas"); return ABAS.some((x) => x.id === a) || (celular && a === "jota") ? a : "demandas"; });
+  // o Jota só é um lugar no toque: virou Mac (janela alargou) com ele aberto, vai para Demandas
+  useEffect(() => { if (!celular && aba === "jota") setAba("demandas"); }, [celular, aba]);
   // o Ritmo carrega na primeira vez que a aba abre, ou já na abertura se ficou edição guardada no aparelho
   const r = useEspelho(aba === "revisao"); // a lista e as capas do Studio de revisão (espelho que o Mac publica)
   const av = useAvulsos(); // demandas avulsas (05/12/2026): o quarto quadro da Demandas e o lançamento delas no Ritmo
@@ -317,6 +319,10 @@ function Casca() {
 
   useEffect(() => { const t = setInterval(() => setMinuto((n) => n + 1), 60000); return () => clearInterval(t); }, []);
 
+  // o Ritmo de dentro se arruma pelo formato (em pé, largo ou Mac): a casca conta quando ele abre e quando muda.
+  // Só aparência: o recado não leva nem pede dado nenhum.
+  useEffect(() => { if (ritmoCarregou) ritmo.pedir("formato", { formato }); }, [formato, ritmoCarregou, ritmo.pedir]);
+
   // Toque numa notificação (avisos, 05/12/2026): o sw.js abre o Studio com ?abrir=… ou, se ele já está aberto, manda
   // um recado. A casca vai para a aba certa e abre a conversa do Jota ou o vídeo. Só navega: não lê nem grava nada.
   const [toque, setToque] = useState({ jota: 0, video: null });
@@ -325,7 +331,7 @@ function Casca() {
     const seguir = (busca) => {
       const d = destinoDoToque(busca);
       if (!d) return;
-      irParaRef.current?.(d.aba);
+      irParaRef.current?.(d.jota && celularRef.current ? "jota" : d.aba); // no toque a conversa do Jota é um lugar
       setToque((t) => ({ jota: d.jota ? t.jota + 1 : t.jota, video: d.video ? { slug: d.video, n: (t.video?.n ?? 0) + 1 } : t.video }));
     };
     if (window.location.search.includes("abrir=")) {
@@ -351,7 +357,7 @@ function Casca() {
   }, [ritmoAberto]);
 
   const irPara = (id) => {
-    if (!ABAS.some((x) => x.id === id)) return;
+    if (!ABAS.some((x) => x.id === id) && !(id === "jota" && celular)) return;
     setAba(id); guardarLocal("studio-aba", id);
     if (id !== "ritmo") return;
     setRitmoAberto(true);
@@ -375,7 +381,18 @@ function Casca() {
   const videoNoCelular = celular && aba === "revisao" && editorAberto; // revisando um vídeo no celular: a tela é toda dele
   const marca = (id) => (alerta[id] ? <span className="alerta" role="img" aria-label="precisa de atenção" /> : conta[id] > 0 ? <span className="conta">{conta[id]}</span> : null);
   const comJota = !celular && aba !== "ritmo" && !compacta; // Mac: o Jota à esquerda em Demandas e no Studio de revisão
-  const faixaJota = celular && aba !== "ritmo" && !videoNoCelular;
+  const textoSinal = d.filaOk === false ? "sem contato com a nuvem" : acordado === null ? "conferindo o Mac…" : acordado ? "Jota no ar" : "Mac desligado";
+  // no toque: só "Mac" com a bolinha (o texto inteiro fica no nome para leitor de tela e no toque longo)
+  const sinalCel = <span className="sinal-cel" role="status" aria-label={textoSinal} title={textoSinal}><span className={`ponto ${acordado ? "verde" : "cinza"}`} aria-hidden="true" />{acordado === false ? "Mac desligado" : d.filaOk === false ? "sem nuvem" : "Mac"}</span>;
+  const topoCel = (titulo, extra = null) => (
+    <header className="topo-aba"><h1>{titulo}</h1><span className="vao" />{extra}{sinalCel}<Rede><LimitesCelular /></Rede></header>
+  );
+  const marcaCel = (id) => (alerta[id] ? <span className="alerta" role="img" aria-label="precisa de atenção" /> : conta[id] > 0 ? <span className="conta">{conta[id]}</span> : null);
+  const botoesCel = LUGARES_CEL.map((a) => (
+    <button key={a.id} className={aba === a.id ? "ativa" : ""} aria-current={aba === a.id ? "page" : undefined} onClick={() => irPara(a.id)} aria-label={a.nome}>
+      <span className="lugar-ic">{IconeG(a.icone, 24)}{aba !== a.id && marcaCel(a.id)}</span><span className="lugar-nome">{a.nome}</span>
+    </button>
+  ));
   const sinal = <span className="sinal"><span className={`ponto ${acordado ? "verde" : "cinza"}`} aria-hidden="true" />{d.filaOk === false ? "sem contato com a nuvem" : acordado === null ? "conferindo o Mac…" : acordado ? "Jota no ar" : "Mac desligado"}</span>;
 
   // Studio 2.0 (04/12/2026): no Mac a barra de cima saiu. Logo, as três abas e o Jota ficam numa lateral só; no Ritmo
@@ -388,9 +405,14 @@ function Casca() {
     </button>
   ));
 
+  // Uma montagem só para Mac e toque (Celular 2, 05/12/2026): cada pedaço fica sempre no mesmo lugar da árvore, então
+  // girar o aparelho, abrir o Fold ou estreitar a janela só troca o arranjo. Nada remonta (o Ritmo não recarrega).
+  const tela = videoNoCelular; // revisando um vídeo no toque: a tela é toda dele
+  const trilho = largo && !tela;
+  const barra4 = celular && !largo && !tela && !teclado;
   return (
-    <div className={`casca${celular ? " cel" : ""}`}>
-      {!celular && compacta && (
+    <div className={celular ? `casca cel ${formato}${teclado ? " com-teclado" : ""}${tela ? " com-video" : ""}` : "casca"}>
+      {compacta && (
         <header className="topo compacto">
           <div className="topo-marca"><IconeStudio /></div>
           <nav className="pilula so-icones" aria-label="Abas do Studio">{botoesDasAbas(false)}</nav>
@@ -398,15 +420,11 @@ function Casca() {
           <Rede><ColunaJota modo="mini" d={d} r={r} acordado={acordado} abrirConversa={toque.jota} /></Rede>
         </header>
       )}
-      {celular && aba !== "ritmo" && !videoNoCelular && (
-        <header className="topo-cel"><IconeStudio /><Marca tam={24} />{sinal}<Rede><LimitesCelular /></Rede><Config quadroDoRitmo={quadro} /></header>
-      )}
       {versaoNova && (
         <div className="faixa ok faixa-versao" role="status"><span>Saiu uma versão nova do Studio.</span>
           <button className="botao" onClick={() => location.reload()}>Atualizar</button></div>
       )}
-      {faixaJota && <Rede><FaixaJota d={d} r={r} acordado={acordado} abrirConversa={toque.jota} /></Rede>}
-      <div className={`corpo${lateral ? " com-lateral" : ""}${fina ? " fina" : ""}`}>
+      <div className={celular ? "corpo corpo-cel" : `corpo${lateral ? " com-lateral" : ""}${fina ? " fina" : ""}`}>
         {lateral && (
           <aside className="lat" aria-label="Studio">
             <div className="lat-topo">
@@ -417,24 +435,33 @@ function Casca() {
             <Rede><ColunaJota modo={fina ? "mini" : "coluna"} d={d} r={r} acordado={acordado} vagaPedido={setVagaPedido} comPedido={aba === "demandas" && comPedido} abrirConversa={toque.jota} /></Rede>
           </aside>
         )}
+        {trilho && (
+          <nav className="trilho" aria-label="Lugares do Studio">
+            <span className="trilho-logo"><IconeStudio tam={42} /></span>
+            {botoesCel}
+            <span className="trilho-fim"><Config quadroDoRitmo={quadro} icone={IconeG("config", 24)} /></span>
+          </nav>
+        )}
         <main className="palco">
-          <section className="aba" hidden={aba !== "demandas"}><Rede><Demandas d={d} av={av} celular={celular} acordado={acordado} aoAtencao={setPedidoParado} travado={travado} vaga={comJota ? vagaPedido : null} aoPedido={setComPedido} /></Rede></section>
-          <section className="aba" hidden={aba !== "revisao"}><Rede><Revisao d={d} r={r} celular={celular} acordado={acordado} ativa={aba === "revisao"} aoEditor={setEditorAberto} vagaNaBarra={vagaDoEditor} lancamento={lancamento} abrirVideo={toque.video} /></Rede></section>
+          {celular && (
+            <section className="aba aba-jota" hidden={aba !== "jota"}>
+              <Rede><TelaJota d={d} r={r} acordado={acordado} largo={largo} abrirConversa={toque.jota}
+                extras={<><Rede><LimitesCelular /></Rede>{!largo && <Config quadroDoRitmo={quadro} icone={IconeG("config", 24)} />}</>} /></Rede>
+            </section>
+          )}
+          <section className="aba" hidden={aba !== "demandas"}>
+            {celular && topoCel("Demandas")}
+            <Rede><Demandas d={d} av={av} celular={celular} largo={largo} acordado={acordado} aoAtencao={setPedidoParado} travado={travado} vaga={comJota ? vagaPedido : null} aoPedido={setComPedido} /></Rede>
+          </section>
+          <section className="aba" hidden={aba !== "revisao"}>
+            {celular && !tela && topoCel("Revisar")}
+            <Rede><Revisao d={d} r={r} celular={celular} largo={largo} acordado={acordado} ativa={aba === "revisao"} aoEditor={setEditorAberto} vagaNaBarra={celular ? null : vagaDoEditor} lancamento={lancamento} abrirVideo={toque.video} /></Rede>
+          </section>
           {aba === "ritmo" && !ritmoCarregou && <p className="suave abrindo-ritmo" role="status">Abrindo o Ritmo…</p>}
           {ritmoAberto && <iframe ref={quadro} className="quadro-ritmo" title="Ritmo" src={RITMO_URL} hidden={aba !== "ritmo"} onLoad={() => setRitmoCarregou(true)} />}
         </main>
       </div>
-      {celular && !videoNoCelular && (
-        <nav className="barra" aria-label="Abas do Studio">
-          <div className="barra-pilula">
-            {ABAS.map((a) => (
-              <button key={a.id} className={aba === a.id ? "ativa" : ""} aria-current={aba === a.id ? "page" : undefined} onClick={() => irPara(a.id)} aria-label={a.nome}>
-                <span className="barra-ic">{a.icone}{aba !== a.id && marca(a.id)}</span><span className="barra-nome">{a.curto || a.nome}</span>
-              </button>
-            ))}
-          </div>
-        </nav>
-      )}
+      {barra4 && <nav className="barra barra-4" aria-label="Lugares do Studio"><div className="barra-pilula">{botoesCel}</div></nav>}
     </div>
   );
 }

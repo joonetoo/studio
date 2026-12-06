@@ -18,6 +18,8 @@ export const Marca = ({ tam = 26 }) => <span className="wm" style={{ fontSize: t
 
 // Uma família só de ícones (Solar, cheio em dois tons). As chaves são as de sempre: quem usa `Icone.x` não muda.
 const svg = (tam, corpo) => <svg className="ic" width={tam} height={tam} viewBox="0 0 24 24" aria-hidden="true">{corpo}</svg>;
+// Celular 2 (05/12/2026): o mesmo ícone num tamanho escolhido (no toque os ícones são maiores)
+export const IconeG = (nome, tam = 24) => svg(tam, SOLAR[nome]);
 export const Icone = {
   mic: svg(19, SOLAR.mic),
   celular: svg(18, SOLAR.celular),
@@ -57,3 +59,10 @@ export const Icone = {
   jota: svg(15, SOLAR.jota),
   alerta: svg(15, SOLAR.alerta),
 };
+
+// Celular 2: seta simples (a "voltar" do Solar tem uma metade apagada e, pequena, parece cortada)
+export const Seta = (lado = "esq", tam = 24) => (
+  <svg className="ic" width={tam} height={tam} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <path d={lado === "esq" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
+  </svg>
+);

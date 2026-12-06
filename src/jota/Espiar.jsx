@@ -158,3 +158,12 @@ export function FolhaFilha({ id, titulo, onFechar, falarComJota }) {
     </div>
   );
 }
+
+// toque largo (deitado, Fold aberto): a conversa espiada no painel da direita, ao lado da lista (05/12/2026)
+export function PainelFilha({ id, titulo, etiqueta, onFechar, falarComJota }) {
+  return (
+    <div className="esp-painel" role="region" aria-label={`Conversa: ${nomeDaConversa({ titulo })}`}>
+      <Corpo key={id} id={id} titulo={titulo} etiqueta={etiqueta} onFechar={onFechar} falarComJota={falarComJota} />
+    </div>
+  );
+}

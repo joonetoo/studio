@@ -3,8 +3,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AGENCIAS, ESTADOS_JOTA, alternar, estadoDoPedido, horaCurta, jotaDoCard, pedidoRecente, prazoInfo, textoPedido } from "./logica.js";
 import { acrescentarPedido } from "./nuvem.js";
 import { SIGLAS } from "../casca-logica.js";
-import { Icone } from "../marca.jsx";
+import { Icone, IconeG, Seta } from "../marca.jsx";
 import Leitura from "./Leitura.jsx";
+import { useDitado } from "../ditado.js";
 import Avulso from "./Avulso.jsx";
 import { colunaAvulsos } from "./avulsos.js";
 
@@ -28,58 +29,7 @@ const DESFAZER_S = 5; // Joel, 05/12/2026: 10 s era muito
 const TRES_MIN = 3 * 60 * 1000;
 const MAX_POR_SECAO = 60;
 
-// Microfone que vira texto na hora (Chrome no Mac e no Android, em português).
-function useDitado(onTexto) {
-  const Rec = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
-  const [ouvindo, setOuvindo] = useState(false);
-  const [erro, setErro] = useState("");
-  const rec = useRef(null);
-  const querOuvir = useRef(false);
-  const base = useRef("");
-  const finais = useRef("");
-
-  const parar = useCallback(() => {
-    querOuvir.current = false; setOuvindo(false);
-    // depois de parar, um resultado atrasado não mexe mais no texto (ele pode já estar na contagem, ou corrigido à mão)
-    if (rec.current) rec.current.onresult = null;
-    try { rec.current?.stop(); } catch { /* ok */ }
-  }, []);
-  const comecar = useCallback((textoAtual) => {
-    if (!Rec) { setErro("Este navegador não transcreve. Use o microfone do teclado na caixa de texto."); return; }
-    setErro("");
-    base.current = textoAtual ? textoAtual.replace(/\s*$/, " ") : "";
-    finais.current = "";
-    querOuvir.current = true;
-    const r = new Rec();
-    r.lang = "pt-BR"; r.continuous = true; r.interimResults = true;
-    r.onresult = (ev) => {
-      let prov = "";
-      for (let i = ev.resultIndex; i < ev.results.length; i++) {
-        const t = ev.results[i][0].transcript;
-        if (ev.results[i].isFinal) finais.current += t.trim() + " ";
-        else prov += t;
-      }
-      onTexto((base.current + finais.current + prov).replace(/\s+/g, " ").replace(/^\s/, ""));
-    };
-    r.onerror = (ev) => {
-      if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { setErro("O navegador não deixou usar o microfone. Libere o microfone para esta página."); parar(); }
-      else if (ev.error === "network") { setErro("Sem internet para transcrever agora."); parar(); }
-    };
-    // o Chrome para sozinho depois de um silêncio: se você ainda está falando, liga de novo
-    r.onend = () => {
-      if (!querOuvir.current || rec.current !== r) return; // parou, ou já existe outro microfone ligado depois deste
-      base.current = (base.current + finais.current).replace(/\s*$/, " ");
-      finais.current = "";
-      try { r.start(); } catch { setOuvindo(false); querOuvir.current = false; }
-    };
-    rec.current = r;
-    try { r.start(); setOuvindo(true); } catch { setErro("Não consegui ligar o microfone."); }
-  }, [Rec, onTexto, parar]);
-  useEffect(() => () => { querOuvir.current = false; if (rec.current) rec.current.onresult = null; try { rec.current?.stop(); } catch { /* ok */ } }, []);
-  return { ouvindo, erro, comecar, parar };
-}
-
-export default function Demandas({ d, av, celular, acordado, aoAtencao, travado, vaga, aoPedido }) {
+export default function Demandas({ d, av, celular, largo = false, acordado, aoAtencao, travado, vaga, aoPedido }) {
   const { quadros, lendo, erroQuadros, mac, pedidos, atualizarQuadros, atualizarFila, rapidoAte } = d;
   const [selecao, setSelecao] = useState(() => ler(LOCAL.selecao, []));
   const [fala, setFala] = useState(() => ler(LOCAL.fala, ""));
@@ -278,6 +228,8 @@ export default function Demandas({ d, av, celular, acordado, aoAtencao, travado,
     setEnvio(null);
     setAviso({ texto: "Pedido desfeito. Nada foi mandado.", tom: "neutro" });
   };
+  // tirar todos os escolhidos de uma vez (Celular 2): só enquanto nada está saindo, e só tira da escolha (não apaga nada)
+  const limpar = () => { if (!travaEdicao) setSelecao([]); };
   const descartar = (p) => {
     mudarPendentes((l) => l.filter((x) => x.id !== p.id));
     setAviso({ texto: "Pedido descartado. Os vídeos e o texto continuam aqui, se quiser mandar de novo.", tom: "neutro" });
@@ -309,7 +261,7 @@ export default function Demandas({ d, av, celular, acordado, aoAtencao, travado,
       return (
         <li key={c.id}>
           <button className={`dm-card${n ? " escolhido" : ""}${c.feito || j === "ok" ? " apagado" : ""}`} onClick={() => tocar(c)} aria-pressed={!!n}>
-            {n ? <span className="ordem" aria-label={`Posição ${n} no pedido`}>{n}</span> : null}
+            {n ? <span className="ordem" aria-label={`Posição ${n} no pedido`}>{n}</span> : celular ? <span className="ordem vazia" aria-hidden="true" /> : null}
             <span className="dm-cli">{celular && <span className={`bolinha pequena ag-${c.ag}`} aria-hidden="true">{SIGLAS[c.ag] ?? ""}</span>}<span>{c.cli}</span></span>
             {c.tit && <span className="dm-tit">{c.tit}</span>}
             <span className="dm-pe">
@@ -318,7 +270,7 @@ export default function Demandas({ d, av, celular, acordado, aoAtencao, travado,
               <span className={`prazo${pz.urgente && !c.feito ? " urgente" : ""}`}>{pz.urgente && !c.feito ? Icone.raio : Icone.prazo}{c.feito ? "concluído" : pz.texto}</span>
             </span>
           </button>
-          <button className="ler" aria-haspopup="dialog" onClick={() => (c.ag === "avulso" ? abrirAvulso((itensAv ?? []).find((a) => `avulso:${a.id}` === c.id) ?? null) : abrirCard(c, secao))}>{Icone.ler}{c.ag === "avulso" ? "Ver e editar" : "Ver o que está escrito"}</button>
+          <button className="ler" aria-haspopup="dialog" onClick={() => (c.ag === "avulso" ? abrirAvulso((itensAv ?? []).find((a) => `avulso:${a.id}` === c.id) ?? null) : abrirCard(c, secao))}>{celular ? IconeG("ler", 20) : Icone.ler}{c.ag === "avulso" ? "Ver e editar" : celular ? "Ler o card" : "Ver o que está escrito"}</button>
         </li>
       );
     };
@@ -498,7 +450,7 @@ export default function Demandas({ d, av, celular, acordado, aoAtencao, travado,
     ? <div className="faixa neutro"><span>A lista de avulsos na nuvem está num formato que não reconheço. Não mexi nela.</span></div>
     : null;
 
-  const leitura = lendoCard && <Leitura key={lendoCard.card.id} card={lendoCard.card} secao={lendoCard.secao} estadoJota={jotaDoCard(lendoCard.card, jota)} aoFechar={fecharCard} />;
+  const leitura = lendoCard && <Leitura key={lendoCard.card.id} card={lendoCard.card} secao={lendoCard.secao} estadoJota={jotaDoCard(lendoCard.card, jota)} aoFechar={fecharCard} embutida={celular && largo} />;
 
   const lidosAs = quadros?.atualizado ? `Quadros lidos às ${horaCurta(quadros.atualizado)}` : "";
   const botaoAtualizar = (classe) => (
@@ -546,16 +498,80 @@ export default function Demandas({ d, av, celular, acordado, aoAtencao, travado,
     );
   }
 
-  return (
-    <div className="dm cel">
-      <div className="filtros-linha">
-        <nav className="filtros" aria-label="Agências">
-          {[{ ag: "tudo", nome: "Todos", n: colunas.reduce((s, c) => s + contagem(c), 0) }, ...colunas.map((c) => ({ ag: c.ag, nome: c.nome, n: contagem(c) }))].map((a) => (
-            <button key={a.ag} className={`botao redondo${filtro === a.ag ? " ativa" : ""}`} onClick={() => setFiltro(a.ag)} aria-pressed={filtro === a.ag}>{a.nome}<span> {a.n}</span></button>
-          ))}
-        </nav>
-        {botaoAtualizar("botao redondo so-icone")}
+  // ---------------- toque (Celular 2, 05/12/2026) ----------------
+  const nSel = selecao.length;
+  const pedidoCel = (
+    <div className="dm-pedido-tela" role="dialog" aria-modal="true" aria-label="Pedido ao Jota">
+      <header className="dm-pedido-topo">
+        <button className="tv-redondo leve" onClick={fecharFolha} aria-label="Voltar para os quadros">{Seta("esq", 26)}</button>
+        <h2>Pedido ao Jota</h2>
+        <span className="fraco">{!nSel ? "sem card" : nSel === 1 ? "1 vídeo" : `${nSel} vídeos`}</span>
+      </header>
+      <div className="dm-pedido-rola">
+        {avisos}
+        {nSel > 0 ? (
+          <ol className="dm-ped-cards">
+            {selecao.map((c, i) => (
+              <li key={c.id}><em>{i + 1}</em><span>{c.cli}{c.tit ? <span className="fraco"> · {c.tit}</span> : null}</span>
+                <button className="tv-redondo leve" onClick={() => tocar(c)} aria-label={`Tirar ${c.cli} do pedido`} disabled={travaEdicao}>{IconeG("x", 20)}</button></li>
+            ))}
+          </ol>
+        ) : <p className="suave dm-ped-dica">Sem card escolhido: é só falar o que é para fazer (vídeo do WhatsApp, do seu TikTok…) e mandar.</p>}
+        <textarea className="dm-fala" aria-label="O que é para fazer" value={fala} disabled={travaEdicao} rows={4}
+          onChange={(e) => { if (ditado.ouvindo) ditado.parar(); setFala(e.target.value); }}
+          placeholder="Toque no microfone e explique os vídeos: o que tem em cada um, o que é urgente, o estilo…" />
+        {ditado.erro && <p className="aviso-erro">{ditado.erro}</p>}
       </div>
+      <div className="dm-grande-mic">
+        <button className={`dm-mic${ditado.ouvindo ? " ouvindo" : ""}`} onClick={() => (ditado.ouvindo ? ditado.parar() : ditado.comecar(fala))} disabled={travaEdicao} aria-pressed={ditado.ouvindo} aria-label={ditado.ouvindo ? "Parar de ouvir" : "Falar o pedido"}>{IconeG("mic", 40)}</button>
+        <b role="status">{ditado.ouvindo ? "Ouvindo… toque para parar" : travaEdicao ? " " : "Toque para falar"}</b>
+      </div>
+      <div className="dm-pedido-pe">
+        {envio ? (
+          <div className="contagem" role="status">
+            <span>Mandando em {envio.restam} s</span>
+            <button className="botao" onClick={desfazer}>Desfazer</button>
+            <button className="botao" onClick={() => enviar(envio.pedido)}>Já</button>
+            <div className="rv-barra tinta" aria-hidden="true"><span style={{ width: `${(envio.restam / DESFAZER_S) * 100}%` }} /></div>
+          </div>
+        ) : mandando ? (
+          <button className="botao ouro grande" disabled>Mandando…</button>
+        ) : parado ? (
+          <div className="dupla">
+            <button className="botao ouro grande" onClick={() => enviar(parado)}>{IconeG("enviar", 22)}Tentar de novo</button>
+            <button className="botao grande" onClick={() => descartar(parado)}>Descartar</button>
+          </div>
+        ) : (
+          <button className="botao ouro grande" onClick={mandar}>{IconeG("enviar", 22)}Mandar ao Jota</button>
+        )}
+        <p className="fraco pequeno">Depois de mandar, {DESFAZER_S} s para desfazer. {d.filaOk === false ? "Sem contato com a nuvem." : acordado === false ? "O Mac parece dormindo: o pedido espera e chega quando ele acordar." : ""}</p>
+      </div>
+    </div>
+  );
+  const bandeja = (
+    <div className="bandeja">
+      <span className="bandeja-texto">
+        <b>{nSel ? `${nSel} ${nSel === 1 ? "escolhido" : "escolhidos"}` : "Nenhum escolhido"}</b>
+        <span>{nSel ? "na ordem do toque" : textoUltimo || "toque nos vídeos, ou só fale"}</span>
+      </span>
+      {nSel > 0 && !travaEdicao && <button className="tv-redondo" onClick={limpar} aria-label="Tirar todos os escolhidos">{IconeG("x", 22)}</button>}
+      <button className="botao ouro grande" onClick={abrirFolha}>{IconeG("mic", 22)}{envio ? `Mandando em ${envio.restam} s` : mandando ? "Mandando…" : parado ? "Pedido parado" : "Falar o pedido"}</button>
+    </div>
+  );
+  const filtrosCel = (
+    <div className="filtros-linha">
+      <nav className="filtros" aria-label="Agências">
+        {[{ ag: "tudo", nome: "Todos", n: colunas.reduce((s, c) => s + contagem(c), 0) }, ...colunas.map((c) => ({ ag: c.ag, nome: c.nome, n: contagem(c) }))].map((a) => (
+          <button key={a.ag} className={`chip${filtro === a.ag ? " ativa" : ""}`} onClick={() => setFiltro(a.ag)} aria-pressed={filtro === a.ag} aria-label={`${a.nome}: ${a.n}`}>
+            {a.ag === "tudo" ? "Todos" : <span className={`bolinha pequena ag-${a.ag}`} aria-hidden="true">{SIGLAS[a.ag] ?? ""}</span>}<span className="chip-n">{a.n}</span></button>
+        ))}
+      </nav>
+      {botaoAtualizar("tv-redondo so-icone")}
+    </div>
+  );
+  const quadrosCel = (
+    <>
+      {filtrosCel}
       {avisosDosQuadros}
       {faixaAvulsos}{faixaApagado}
       {!folha && avisos}
@@ -563,21 +579,23 @@ export default function Demandas({ d, av, celular, acordado, aoAtencao, travado,
         {lidosAs && <p className="fraco pequeno lidos-as">{lidosAs}</p>}
         {colunasProntas}
       </div>
-      <div className="bandeja">
-        <span className="bandeja-texto">
-          <b>{selecao.length ? `${selecao.length} ${selecao.length === 1 ? "escolhido" : "escolhidos"}` : "Nenhum escolhido"}</b>
-          <span>{selecao.length ? "na ordem do toque" : textoUltimo || "toque nos vídeos, ou só fale"}</span>
-        </span>
-        <button className="botao ouro grande" onClick={abrirFolha}>{Icone.mic}{envio ? `Mandando em ${envio.restam} s` : mandando ? "Mandando…" : parado ? "Pedido parado" : "Falar o pedido"}</button>
+      {bandeja}
+    </>
+  );
+  if (largo) {
+    return (
+      <div className="dm cel largo">
+        <div className="dm-lado">{quadrosCel}</div>
+        <div className="dm-leitura">{leitura || <p className="vazio dm-leitura-vazia">{IconeG("ler", 28)}Toque em “Ler o card” para ler aqui, ao lado.</p>}</div>
+        {folha && pedidoCel}
+        {janelaAvulso}
       </div>
-      {folha && (
-        <div className="folha-fundo" onClick={(e) => e.target === e.currentTarget && fecharFolha()}>
-          <div className="folha" role="dialog" aria-modal="true" aria-label="Pedido ao Jota">
-            <span className="alca" aria-hidden="true" />
-            {painelPedido}
-          </div>
-        </div>
-      )}
+    );
+  }
+  return (
+    <div className="dm cel">
+      {quadrosCel}
+      {folha && pedidoCel}
       {leitura}
       {janelaAvulso}
     </div>
