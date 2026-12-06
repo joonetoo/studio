@@ -75,18 +75,6 @@ export function quando(iso, agora = new Date()) {
   return `${p(d.getDate())}/${p(d.getMonth() + 1)}`;
 }
 
-// O aviso de render: só VÍDEO renderizando, em qual pista, se é urgente, quanto falta e quantos esperam.
-export function textoRender(render, videos) {
-  const a = render?.agora;
-  if (!a) return null;
-  const v = (videos ?? []).find((x) => x.comp && x.comp === a.comp);
-  const nome = v ? [numeroETitulo(v.video).num, nomeUnico(v).replace(/^(WIDE|F[ÁA]BIO|WAD)\s*·\s*/i, "")].filter(Boolean).join(" · ") : a.comp;
-  const partes = [a.pista === "rapida" ? "pista rápida" : "pista normal"];
-  if (a.urgente) partes.push("urgente");
-  if (a.restanteMs > 0) partes.push(`falta ~${Math.max(1, Math.round(a.restanteMs / 60000))} min`);
-  return { titulo: `Renderizando · ${nome}`, linha: partes.join(" · "), espera: render.espera || 0 };
-}
-
 // Todos os renders de VÍDEO rodando agora (a pista normal e a rápida podem rodar juntas), cada um com o andamento
 // para a barrinha: % e quadros feitos de quantos (Joel, 04/12/2026). A ponte antiga só mandava `agora`: vale também.
 const milhar = (n) => Math.round(n).toLocaleString("pt-BR");

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { saudacao, dataLonga, cartoesAbertos, prontosParaRevisar, comOJota, nomeDoVideo } from "../src/casca-logica.js";
+import { dataLonga, cartoesAbertos, prontosParaRevisar } from "../src/casca-logica.js";
 
 const colunas = [
   { ag: "wide", secoes: [{ nome: "Em andamento", cards: [
@@ -11,12 +11,6 @@ const colunas = [
 ];
 
 describe("casca", () => {
-  it("saudação segue a hora do aparelho", () => {
-    expect(saudacao(new Date(2026, 11, 4, 4, 30))).toBe("Boa noite");
-    expect(saudacao(new Date(2026, 11, 4, 9, 0))).toBe("Bom dia");
-    expect(saudacao(new Date(2026, 11, 4, 15, 0))).toBe("Boa tarde");
-    expect(saudacao(new Date(2026, 11, 4, 21, 0))).toBe("Boa noite");
-  });
   it("data no dia do aparelho, mesmo tarde da noite", () => {
     expect(dataLonga(new Date(2026, 11, 4, 23, 50))).toBe("sex., 4 de dezembro");
   });
@@ -27,13 +21,7 @@ describe("casca", () => {
   it("acha os prontos para revisar pelo card ou pelo card da semana, sem repetir", () => {
     const jota = { "clickup:p": "rev", "trello:z": "rev", "clickup:b": "edit" };
     expect(prontosParaRevisar(colunas, jota).map((c) => c.id)).toEqual(["clickup:a", "trello:z"]);
-    expect(comOJota(colunas, jota).map((c) => c.id)).toEqual(["clickup:b"]);
     expect(prontosParaRevisar(colunas, null)).toEqual([]);
-  });
-  it("um nome só para o vídeo, no jeito da lista de edição", () => {
-    expect(nomeDoVideo(colunas[0].secoes[0].cards[0])).toBe("WIDE · Spa Jardim (dez S03)");
-    expect(nomeDoVideo(colunas[1].secoes[0].cards[0])).toBe("FÁBIO · Marina Couto 3 (07/12)");
-    expect(nomeDoVideo({ ag: "wad", cli: "Video Institucional" })).toBe("WAD · Video Institucional");
   });
 });
 
@@ -62,9 +50,5 @@ describe("leitura dos quadros", () => {
     expect(juntarQuadros(novo, null)).toEqual(novo);
     expect(juntarQuadros(novo, { colunas: [{ ag: "wad", secoes: [{ nome: "Edição Joel", cards: [{ id: "trello:q" }] }] }] }).colunas[0].secoes[0].cards).toEqual([]);
     expect(juntarQuadros(null, null)).toBeNull();
-  });
-  it("nome com vários pontos usa o último pedaço como detalhe", () => {
-    expect(nomeDoVideo({ ag: "wide", cli: "Clínica A · Unidade B · jan S02" })).toBe("WIDE · Clínica A · Unidade B (jan S02)");
-    expect(nomeDoVideo({ ag: "x", cli: "" })).toBe("X · ");
   });
 });

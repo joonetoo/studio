@@ -22,7 +22,7 @@ import { colunaAvulsos, selecaoParaMandar } from "./avulsos.js";
 //
 // Guardado só neste aparelho: a seleção e a fala sobrevivem a fechar a página antes de mandar.
 // "demandas-pendente" (um pedido só) é a chave da Demandas antiga, que mora no mesmo endereço: o que estiver lá entra na lista daqui.
-const LOCAL = { selecao: "demandas-selecao", fala: "demandas-fala", pendentes: "demandas-pendentes", pendenteAntigo: "demandas-pendente", abertas: "demandas-abertas", secao: "demandas-secao" };
+const LOCAL = { selecao: "demandas-selecao", fala: "demandas-fala", pendentes: "demandas-pendentes", pendenteAntigo: "demandas-pendente", secao: "demandas-secao" };
 const ler = (k, padrao) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : padrao; } catch { return padrao; } };
 const guardar = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* ok */ } };
 const DESFAZER_S = 5; // Joel, 05/12/2026: 10 s era muito

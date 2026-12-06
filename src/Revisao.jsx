@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { horaCurta } from "./demandas/logica.js";
-import { agenciaDe, aprovadosHoje, detalhe, emEdicao, estaParaRevisar, estadoCurto, estadoDaCopia, etiqueta, nomeUnico, paraRevisar, porMes, quando, rendersAgora, soDaAgencia, textoRender } from "./revisao/logica.js";
+import { agenciaDe, aprovadosHoje, detalhe, emEdicao, estaParaRevisar, estadoCurto, estadoDaCopia, etiqueta, nomeUnico, paraRevisar, porMes, quando, soDaAgencia } from "./revisao/logica.js";
 import { LIGADO_EM, proposta, textoDoLivro } from "./revisao/lancamento.js";
 import { SIGLAS } from "./casca-logica.js";
 import { AGENCIAS } from "./demandas/logica.js";
@@ -76,31 +76,6 @@ const filtroGuardado = () => { try { const f = localStorage.getItem(CHAVE_FILTRO
 const DE_QUEM = { wide: " da WIDE", wad: " da WAD", fabio: " do Fábio", avulso: " dos avulsos" };
 
 const Bolinha = ({ ag }) => (ag ? <span className={`bolinha pequena ag-${ag}`} aria-hidden="true">{SIGLAS[ag] ?? ""}</span> : null);
-
-function AvisoRender({ render, videos, celular }) {
-  const rs = rendersAgora(render, videos);
-  const espera = render?.espera || 0;
-  if (!rs.length) {
-    return celular
-      ? <p className="rv-render-cel" role="status"><span className="ponto cinza" />Nenhum render agora</p>
-      : <div className="cartao rv-render vazio" role="status"><span className="ponto cinza" /><span className="suave">Nenhum render agora</span></div>;
-  }
-  return (
-    <div className={celular ? "rv-render-cel lista" : "cartao rv-render"} role="status">
-      {rs.map((r) => (
-        <div className="rv-rd" key={r.chave}>
-          <div className="rv-rd-topo"><b>Renderizando · {r.nome}</b>{r.pct != null && <span className="rv-rd-pct">{Math.floor(r.pct)}%</span>}</div>
-          <div className={`rv-barra${r.rapida ? " rapida" : ""}${r.pct == null ? " sem-pct" : ""}`} role="progressbar" aria-label={`Render de ${r.nome}`}
-            aria-valuemin={0} aria-valuemax={100} {...(r.pct != null ? { "aria-valuenow": Math.floor(r.pct) } : {})}>
-            <span style={{ width: `${r.pct == null ? 100 : Math.max(2, r.pct)}%` }} />
-          </div>
-          <span className="suave rv-rd-linha">{r.linha}</span>
-        </div>
-      ))}
-      {espera > 0 && <span className="fraco rv-render-fila">+{espera} na fila</span>}
-    </div>
-  );
-}
 
 // Uma linha de "Aprovados hoje": o que entrou no Ritmo (com Desfazer) ou por que não entrou (com o botão de lançar).
 function Aprovado({ v, lancamento }) {
@@ -314,14 +289,6 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
       </li>
     );
   };
-  const linhaEdicao = (c, i) => (
-    <li className="rv-linha" key={`${c.nome}:${i}`}>
-      <Bolinha ag={c.ag} />
-      <span className="rv-nome"><b>{c.nome}</b></span>
-      <span className={`etiqueta tom-${c.tom}`}>{c.texto}</span>
-      {!celular && <span className="fraco rv-quando curto">{c.desde ? `desde ${quando(c.desde).replace("hoje ", "")}` : ""}</span>}
-    </li>
-  );
   const linhaTodos = (v) => {
     const e = estadoCurto(v), det = detalhe(v);
     return (

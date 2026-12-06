@@ -122,11 +122,6 @@ a { color: inherit; text-underline-offset: 3px; }
 .pilula button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border: 0; border-radius: 9px; background: none; font-size: 13px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; transition: color .15s var(--ease), background .15s var(--ease); }
 .pilula button:hover { color: var(--ink); }
 .pilula button.ativa { background: var(--surface); color: var(--ink); box-shadow: var(--sombra-xs); }
-.topo-oi { text-align: right; font-size: 13px; }
-.topo-oi .oi { font-size: 15px; line-height: 1.3; }
-.topo-oi .oi em { font-style: normal; color: var(--gold); }
-.topo-cel { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: calc(12px + env(safe-area-inset-top)) 14px 8px; }
-.topo-cel .sinal { margin-left: auto; color: var(--ink-soft); font-size: 12.5px; font-weight: 600; }
 .palco { flex: 1 1 auto; min-height: 0; position: relative; }
 .aba { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
 .quadro-ritmo { position: relative; display: block; width: 100%; height: 100%; border: 0; background: transparent; }
@@ -134,9 +129,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .abrindo-ritmo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 .barra { flex: 0 0 auto; display: flex; padding: 0 10px env(safe-area-inset-bottom); background: var(--surface); border-top: 1px solid var(--hair); }
 .barra button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 10px; border: 0; background: none; font-size: 11.5px; font-weight: 600; color: var(--ink); }
-.barra-ic { position: relative; display: flex; align-items: center; justify-content: center; width: 56px; height: 30px; border-radius: 15px; color: var(--ink-soft); transition: background .2s var(--ease), color .2s var(--ease); }
 .barra button.ativa { font-weight: 800; }
-.barra button.ativa .barra-ic { background: var(--oliva); color: var(--oliva-tinta); }
 .barra .conta { position: absolute; top: -6px; right: -4px; }
 
 /* ---------- entrada ---------- */
@@ -159,8 +152,6 @@ a { color: inherit; text-underline-offset: 3px; }
 .coluna-cabeca { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--hair); font-size: 15px; font-weight: 800; }
 .coluna-cabeca .fonte { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 600; color: var(--ink-faint); }
 .coluna-cabeca .abrir { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); }
-.secao-botao { display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 2px; border: 0; border-radius: 8px; background: none; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); text-align: left; }
-.secao-botao .quanto { margin-left: auto; font-weight: 600; color: var(--ink-faint); }
 .lista { display: flex; flex-direction: column; gap: 10px; padding-bottom: 6px; }
 .dm-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 12px 14px; border-radius: 14px;
   border: 1px solid var(--hair); background: var(--surface); box-shadow: var(--sombra); text-align: left; transition: border-color .15s var(--ease), transform .1s var(--ease); }
@@ -279,8 +270,6 @@ a { color: inherit; text-underline-offset: 3px; }
 .rv-acoes { display: flex; gap: 8px; margin-top: 8px; }
 .rv-erro { margin-top: 4px; font-size: 12.5px; font-weight: 600; color: var(--danger-texto); }
 /* o aviso de render: pequeno, só vídeo */
-.rv-render { display: flex; flex-direction: column; gap: 14px; padding: 14px 16px; border-radius: 14px; font-size: 13px; font-weight: 600; }
-.rv-render.vazio { flex-direction: row; align-items: center; gap: 12px; padding: 10px 14px; }
 /* render com barrinha de andamento (04/12/2026): a mesma ideia da barra listrada de "Consumo" que o Joel gosta */
 .rv-rd { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 .rv-rd + .rv-rd { padding-top: 12px; border-top: 1px solid var(--linha, rgba(127,127,127,.18)); }
@@ -295,14 +284,6 @@ a { color: inherit; text-underline-offset: 3px; }
 .rv-barra.sem-pct > span { opacity: .35; }
 @media (prefers-reduced-motion: no-preference) { .rv-barra > span { animation: listras 1.2s linear infinite; } }
 @keyframes listras { to { background-position: 20px 0; } }
-.rv-render-ic { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--gold-wash); color: var(--gold-deep); }
-.rv-render-txt { min-width: 0; display: flex; flex-direction: column; }
-.rv-render-txt b { font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
-.rv-render-txt span { font-size: 12.5px; font-weight: 500; }
-.rv-render-fila { font-size: 12.5px; white-space: nowrap; }
-.rv-render-cel { display: flex; align-items: center; gap: 8px; padding: 0 2px; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
-.rv-render-cel.lista { flex-direction: column; align-items: stretch; gap: 12px; color: var(--ink); }
-.rv-render-cel.lista .rv-render-fila { align-self: flex-start; }
 .rv-gira { color: var(--gold); }
 /* o editor aberto dentro da aba: o quadro ocupa tudo e a barra de cima do app vira uma só, fina */
 .rv-editor { display: flex; flex-direction: column; height: 100%; }
@@ -351,7 +332,6 @@ html.escuro .cel { --sombra: 0 1px 2px rgba(0, 0, 0, .35); }
 .cel .lt-lado { border-left: 0; border-top: 1px solid var(--hair); }
 .dm.cel .dm-card { padding: 13px 14px; border-radius: 18px; }
 .dm.cel .dm-cli { font-size: 15px; }
-.dm.cel .secao-botao { min-height: 40px; font-size: 13px; }
 .dm.cel .ler { min-height: 40px; }
 .bandeja { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; margin: 0 14px 10px; padding: 10px 10px 10px 16px; border-radius: 20px; background: var(--oliva); color: var(--oliva-tinta); }
 .bandeja-texto { display: flex; flex-direction: column; min-width: 0; font-size: 12.5px; color: var(--oliva-suave); }
@@ -392,9 +372,6 @@ html.escuro .cel { --sombra: 0 1px 2px rgba(0, 0, 0, .35); }
 .tv-trilho i { position: absolute; top: 0; width: 3px; height: 7px; margin-left: -1px; border-radius: 2px; background: var(--ouro); pointer-events: none; }
 .tv-trilho i.nota { background: var(--lav-deep); }
 .tv-tempos { display: flex; justify-content: space-between; font-size: 12.5px; }
-.tv-ctrl { flex: 0 0 auto; display: flex; gap: 8px; padding: 6px 14px 8px; }
-.tv-ctrl .botao { flex: 1 1 0; height: 44px; padding: 0; border-radius: 14px; }
-.tv-ctrl .botao.tocar { flex: 1.5 1 0; }
 .vira { display: inline-flex; transform: rotate(180deg); }
 .tv-abas { flex: 0 0 auto; margin: 0 14px; }
 .tv-abas button { flex: 1 1 0; justify-content: center; height: 36px; }
@@ -425,8 +402,7 @@ html.escuro .cel { --sombra: 0 1px 2px rgba(0, 0, 0, .35); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
 /* ================================================================ O JOTA NA LATERAL (04/12/2026)
-   Mac: coluna à esquerda em Demandas e no Studio de revisão (o palco vira [Jota | aba]); celular: faixa no topo que
-   abre a folha. A tela usa a largura toda da janela. */
+   Mac: coluna à esquerda em Demandas e no Studio de revisão (o palco vira [Jota | aba]); no celular o Jota é a aba dele. A tela usa a largura toda da janela. */
 .topo { max-width: none; padding-left: 24px; padding-right: 24px; }
 .palco.com-jota { display: grid; grid-template-columns: clamp(300px, 24vw, 360px) minmax(0, 1fr); gap: 16px; padding: 4px 0 0 24px; }
 .palco.com-jota > .aba { min-width: 0; }
@@ -520,23 +496,9 @@ html.escuro .cel { --sombra: 0 1px 2px rgba(0, 0, 0, .35); }
 .jt-rola.grande .jt-grupo h4 { padding: 14px 20px 6px; }
 .jt-rola.grande .jt-nome b { white-space: normal; font-size: 13.5px; }
 
-/* celular: faixa no topo + folha */
-.jt-faixa { display: flex; align-items: center; gap: 10px; width: calc(100% - 28px); margin: 0 14px 8px; padding: 9px 12px; border-radius: 16px; border: 1px solid var(--hair); background: var(--surface); color: var(--ink); text-align: left; font: inherit; }
-.jt-faixa-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.jt-faixa-txt b { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-.jt-faixa-txt .suave { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jt-faixa-seta { transform: rotate(-90deg); color: var(--ink-faint); }
-.jt-folha { display: flex; flex-direction: column; height: 92dvh; padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); }
-.jt-folha-cab { display: flex; align-items: center; gap: 4px; padding: 0 10px; }
-.jt-folha-cab .jt-cab { padding: 8px 6px 10px; }
-.jt-folha .jt-nums { padding: 0 14px 10px; }
-.jt-folha .jt-renders { margin: 0 14px 10px; }
 .jt-det { margin: 0 14px 8px; border-radius: 12px; background: var(--wash); }
 .jt-det summary { padding: 10px 12px; font-size: 13px; font-weight: 800; cursor: pointer; }
 .jt-det .jt-grupo li { padding: 6px 12px; }
-.jt-folha .jt-fio { flex: 1; background: var(--wash); padding: 12px; margin: 0 14px; border-radius: 14px 14px 0 0; }
-.jt-folha .jt-escrever { margin: 0 14px; border-radius: 0 0 14px 14px; background: var(--wash); }
-.jt-folha .jt-escrever textarea { font-size: 16px; } /* 16 px: o Android não dá zoom ao tocar */
 
 /* o avatar trabalhando: a mão e o clipe da linha do tempo se mexem, o selo pulsa */
 @media (prefers-reduced-motion: no-preference) {
@@ -602,7 +564,7 @@ textarea, .codigo, .tv-falta { border-radius: 16px !important; }
 .faixa .botao, .contagem .botao { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
 .cel { --r-card: 24px; --r-btn: 999px; --h-btn: 44px; --sombra: none; }
 html.escuro .cel { --sombra: none; }
-.tv-ctrl .botao, .tv .dupla .botao, .botao.redondo { border-radius: 999px; }
+.tv .dupla .botao, .botao.redondo { border-radius: 999px; }
 .botao.redondo.ativa { background: var(--oliva); color: var(--oliva-tinta); }
 
 /* etiquetas, contagens, agências */
@@ -795,7 +757,6 @@ html.escuro .cel { --sombra: none; }
 .rv-tijolos { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
 .rv-tijolo { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: var(--r-card); font-size: 12.5px; font-weight: 600; }
 .rv-tijolo b { font-family: var(--titulo); font-size: 34px; font-weight: 700; line-height: 1; }
-.rv-render { border-radius: 18px; }
 .rv-video-cel { border-radius: 24px; }
 /* o editor aberto: uma barra só, sempre na versão noite (o editor é escuro) */
 .topo.compacto { min-height: 56px; gap: 10px; border-bottom: 0; background: var(--bg); color: var(--ink); }
@@ -803,33 +764,20 @@ html.escuro .cel { --sombra: none; }
 .be-nome b { font-weight: 700; }
 
 /* ---------- celular ---------- */
-.topo-cel { padding-bottom: 6px; }
 /* barra de baixo (Joel, 05/12/2026): os três botões sempre à vista, com ícone e nome, do mesmo tamanho; a escolhida só
    ganha o fundo claro */
 .barra { justify-content: center; padding: 6px 8px calc(10px + env(safe-area-inset-bottom)); border: 0; background: none; }
 .barra-pilula { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; width: 100%; max-width: 420px; padding: 6px; border-radius: 999px; background: var(--tf); color: var(--pf); }
 html.escuro .barra-pilula { background: var(--wash); color: var(--ink); }
 .barra button { position: relative; min-width: 0; flex-direction: row; justify-content: center; gap: 5px; height: 46px; padding: 0 4px; border-radius: 999px; font-size: 13px; font-weight: 600; color: inherit; white-space: nowrap; transition: background .3s var(--ease), color .3s var(--ease); }
-.barra button .barra-ic { position: relative; flex: 0 0 auto; width: auto; height: auto; border-radius: 0; background: none; color: inherit; opacity: .8; }
 .barra-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .barra button.ativa { background: var(--pf); color: var(--tf); font-weight: 700; }
 html.escuro .barra button.ativa { background: var(--oliva); color: var(--oliva-tinta); }
-.barra button.ativa .barra-ic { background: none; color: inherit; opacity: 1; }
 .barra .conta, .barra .alerta { position: absolute; top: -7px; right: -9px; }
 .barra .conta { min-width: 17px; height: 17px; padding: 0 4px; font-size: 10px; background: var(--wa); color: var(--tf); }
 .barra .alerta { top: -3px; right: -4px; width: 11px; height: 11px; box-shadow: none; }
 @media (max-width: 370px) { .barra button { font-size: 12.5px; } }
-.jt-faixa { padding: 6px 14px 6px 6px; border: 0; border-radius: 999px; background: var(--surface); }
-.jt-folha { background: var(--surface); }
-.jt-folha-cab { gap: 8px; padding: 0 12px 8px; }
-.jt-folha-nome { display: flex; flex-direction: column; gap: 1px; }
-.jt-folha-nome b { font-family: var(--titulo); font-size: 19px; }
-.jt-folha-nome .jt-estado { text-align: left; }
-.jt-folha .jt-palco { flex: 0 0 auto; margin: 0 14px 10px; border-radius: 22px; }
-.jt-folha .jt-nums { padding: 0 14px 10px; }
 .jt-det { border-radius: 16px; }
-.jt-folha .jt-fio { margin: 0 14px; padding: 12px 0; border-radius: 0; background: none; }
-.jt-folha .jt-escrever { margin: 0 14px; border-radius: 26px; }
 /* a tela do vídeo no celular: sempre noite */
 .tv { background: var(--bg); color: var(--ink); }
 .tv-palco { background: #000; }
@@ -853,11 +801,10 @@ html.escuro .barra button.ativa { background: var(--oliva); color: var(--oliva-t
    configurações, X vermelho, cada coluna do Studio de revisão rolando sozinha. */
 /* profundidade só nos cartões grandes, e bem leve; botões, pílulas e tijolos ficam chapados (o Joel não gostou do relevo neles) */
 .cartao, .coluna, .rv-cartao, .jt, .leitura { box-shadow: var(--sombra); }
-.pilula button.ativa, .botao, .rv-tijolo, .jt-faixa { box-shadow: none; }
+.pilula button.ativa, .botao, .rv-tijolo { box-shadow: none; }
 .botao.pequeno { box-shadow: inset 0 0 0 1.5px var(--hair-forte); }
 .faixa .botao, .contagem .botao { box-shadow: inset 0 0 0 1.5px currentColor; }
 .coluna .dm-card { box-shadow: none; }
-.jt-folha { box-shadow: none; }
 .topo.compacto { background: var(--bg); color: var(--ink); }
 .rv-editor { background: var(--bg); }
 .tv { background: var(--bg); color: var(--ink); }
@@ -870,8 +817,6 @@ html.escuro .barra button.ativa { background: var(--oliva); color: var(--oliva-t
 .fina .lat-marca .botao { margin: 0; }
 .cfg { position: absolute; z-index: 40; top: 58px; left: 10px; width: 276px; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 22px; background: var(--surface); box-shadow: 0 0 0 1px var(--hair), 0 24px 50px -20px rgba(0, 0, 0, .45); animation: sobe .22s var(--ease); }
 .fina .cfg { top: 0; left: 62px; }
-.topo-cel { position: relative; }
-.topo-cel .cfg { top: calc(100% + 4px); left: auto; right: 14px; }
 .cfg h3 { font-family: var(--titulo); font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
 .cfg .rotulo { margin: 0; }
 .cfg .pilula { margin: 0; align-self: stretch; }
@@ -1018,7 +963,6 @@ html.escuro { --av: #BBADE3; }
 .jt-em.agora { background: none; color: inherit; }
 /* Avisos neste aparelho (05/12/2026): a seção de notificações dentro das Configurações */
 .cfg.cfg-av { width: 312px; max-height: calc(100vh - 80px); overflow-y: auto; overscroll-behavior: contain; }
-.topo-cel .cfg.cfg-av { left: 10px; right: 10px; width: auto; max-height: calc(100dvh - 150px); }
 .cfg-sep { flex: none; height: 1px; background: var(--hair); margin: 2px -16px; }
 .avi-cab { display: flex; align-items: flex-start; gap: 12px; }
 .avi-cab > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -1171,7 +1115,7 @@ html.escuro { --av: #BBADE3; }
 .esp-folha .esp-rodape { padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); font-size: 12.5px; }
 .esp-folha .esp-rodape .botao { min-height: 34px; }
 .esp-grupo > span:nth-child(2) { flex: 0 0 auto; white-space: nowrap; }
-.esp-folha .esp-grupo-resumo, .jt-folha .esp-grupo-resumo { display: none; }
+.esp-folha .esp-grupo-resumo { display: none; }
 
 /* ================================================================ CELULAR 2 (05/12/2026) · design pensado para o toque
    Vale só no toque (.cel): "pe" = em pé (A56, Fold fechado) com a barra de 4 lugares embaixo; "largo" = deitado e Fold
@@ -1324,7 +1268,6 @@ html.escuro .trilho { background: var(--wash); color: var(--ink); }
 .cel .rv-bloco h2 { font-size: 20px; }
 .cel .rv-linha { gap: 10px; padding: 12px 4px; font-size: 15.5px; }
 .cel .rv-acoes .botao { min-height: 44px; }
-.cel .rv-render-cel { font-size: 14px; }
 
 /* ---------- Revisar: o vídeo ---------- */
 .cel .tv { flex: 1 1 auto; min-height: 0; height: 100%; display: flex; flex-direction: column; background: var(--bg); }

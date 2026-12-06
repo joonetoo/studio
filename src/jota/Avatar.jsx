@@ -79,5 +79,3 @@ export function AvatarRosto({ tam = 36, fora = false }) {
     </svg>
   );
 }
-// (nome antigo, usado na cabeça da coluna antes do Studio 2.0)
-export const AvatarIlha = ({ tam = 54 }) => <AvatarRosto tam={tam} />;

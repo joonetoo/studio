@@ -1,13 +1,5 @@
 // Contas puras da casca do Studio (sem tela e sem nuvem): fáceis de testar.
-import { AGENCIAS, jotaDoCard } from "./demandas/logica.js";
-
-export function saudacao(d = new Date()) {
-  const h = d.getHours();
-  if (h < 5) return "Boa noite";
-  if (h < 12) return "Bom dia";
-  if (h < 18) return "Boa tarde";
-  return "Boa noite";
-}
+import { jotaDoCard } from "./demandas/logica.js";
 
 const SEMANA = ["dom.", "seg.", "ter.", "qua.", "qui.", "sex.", "sáb."];
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -50,16 +42,5 @@ export function cardsNoEstado(colunas, jota, estados) {
   }).map((c) => ({ ...c, estado: jotaDoCard(c, jota) }));
 }
 export const prontosParaRevisar = (colunas, jota) => cardsNoEstado(colunas, jota, ["rev"]);
-export const comOJota = (colunas, jota) => cardsNoEstado(colunas, jota, ["edit", "ajuste", "export", "fila"]);
-
-const ddmm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-// Um nome só em todo lugar, no jeito da lista de edição: "WIDE · Spa Jardim (dez S03)".
-export function nomeDoVideo(card) {
-  const ag = (AGENCIAS[card.ag]?.nome ?? card.ag ?? "").toUpperCase();
-  const cli = String(card.cli ?? "").trim();
-  const i = cli.lastIndexOf(" · ");
-  if (i > 0) return `${ag} · ${cli.slice(0, i)} (${cli.slice(i + 3)})`;
-  return card.ag !== "wide" && card.prazo ? `${ag} · ${cli} (${ddmm(card.prazo)})` : `${ag} · ${cli}`;
-}
 
 export const SIGLAS = { wide: "WI", fabio: "FA", wad: "WA", avulso: "AV" };
