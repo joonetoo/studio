@@ -56,6 +56,12 @@ describe("o selo da volta", () => {
     expect(rodadaDeRevisao(v("a", { conferir: { itens: 3, pendentes: 3, rodada: 1 } }))).toBe(2);
     expect(rodadaDeRevisao(v("a", { conferir: { itens: 1, pendentes: 1, rodada: 2 } }))).toBe(3);
   });
+  it("1ª entrega com conferir 'rodada 1' e nenhum ajuste de verdade: sem selo (o caso do 368)", () => {
+    expect(rodadaDeRevisao(v("a", { conferir: { itens: 10, pendentes: 10, rodada: 1, ajustes: 0 } }))).toBe(null);
+    expect(rodadaDeRevisao(v("a", { conferir: { itens: 3, pendentes: 3, rodada: 1, ajustes: 1 } }))).toBe(2);
+    // ajuste pedido pelo chat (sem recado) mas a conversa contou a rodada: ainda mostra
+    expect(rodadaDeRevisao(v("a", { conferir: { itens: 2, pendentes: 2, rodada: 2, ajustes: 0 } }))).toBe(3);
+  });
 });
 
 describe("a marca no aparelho", () => {

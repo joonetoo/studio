@@ -106,8 +106,13 @@ export function dividir(lista, { enviados = {}, revisoes = null, render = null, 
   return { revisar, comJota };
 }
 
-// o selo da volta: "2ª rodada" na primeira volta depois de um ajuste (o conferir.json conta os ajustes: rodada 1 = 1º ajuste)
+// o selo da volta: "2ª rodada" na primeira volta depois de um ajuste (o conferir.json conta os ajustes: rodada 1 = 1º ajuste).
+// Só com ajuste de verdade (Joel, 06/12/2026: vídeo na 1ª entrega aparecia "2ª rodada", porque as conversas gravam o
+// conferir já na entrega com "rodada": 1). `ajustes` = recados de ajuste que o vídeo teve (3200 → ponte); sem ajuste e
+// rodada 1, não há selo. Sem o campo (servidor ou ponte velhos), fica como antes.
 export function rodadaDeRevisao(v) {
-  const r = v?.conferir?.rodada;
-  return Number.isInteger(r) && r >= 1 ? r + 1 : null;
+  const r = v?.conferir?.rodada, aj = v?.conferir?.ajustes;
+  if (!Number.isInteger(r) || r < 1) return null;
+  if (Number.isInteger(aj) && aj < 1 && r < 2) return null;
+  return r + 1;
 }
