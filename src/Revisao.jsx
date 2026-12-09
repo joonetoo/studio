@@ -9,6 +9,40 @@ import { Icone } from "./marca.jsx";
 import TelaDoVideo from "./revisao/TelaDoVideo.jsx";
 import { CHAVE_ENVIADOS, anotarRespostas, dividir, respostasDoMac, lerEnviados, marcarEnviado, recusado, rodadaDeRevisao, tirarEnviado } from "./revisao/comOJota.js";
 import { comRespostas } from "./revisao/celular.js";
+import { chaveDe, contaNoCelular, estadoNoCelular, mudarChave, oQueFalta } from "./revisao/interruptor.js";
+import { mudarCelular } from "./demandas/nuvem.js";
+
+// Interruptor do celular (09/12/2026): o aviso antes de "Ligar todos". No celular é uma folha (o voltar do Android
+// fecha); no Mac, um quadrinho logo abaixo da faixa.
+function ConfirmarTodos({ celular, falta, aoLigar, aoFechar }) {
+  useEffect(() => {
+    if (!celular) return undefined;
+    try { if (!window.history.state?.folhaCelular) window.history.pushState({ folhaCelular: 1 }, ""); } catch { /* ok */ }
+    const voltar = () => aoFechar(true);
+    window.addEventListener("popstate", voltar);
+    return () => window.removeEventListener("popstate", voltar);
+  }, [celular, aoFechar]);
+  const fechar = () => { if (celular) { try { if (window.history.state?.folhaCelular) { window.history.back(); return; } } catch { /* ok */ } } aoFechar(true); };
+  const ligar = () => { aoLigar(); if (celular) { try { if (window.history.state?.folhaCelular) window.history.back(); } catch { /* ok */ } } };
+  const n = falta.itens.length;
+  const miolo = (
+    <>
+      <h3 className="rv-cel-tit">{n ? `Ligar ${n === 1 ? "o vídeo que falta" : `os ${n} que faltam`} no celular?` : "Ligar todos no celular?"}</h3>
+      <p className="suave">{n ? <>O Mac prepara um por vez, depois do que o Jota estiver renderizando. Uns <b>{falta.min} min</b> no total.</> : "Todos os vídeos para revisar já estão no celular."}</p>
+      {n > 0 && <ul className="rv-cel-lista">{falta.itens.map((x) => (
+        <li key={x.v.slug}><Bolinha ag={agenciaDe(x.v)} /><span>{nomeUnico(x.v)}</span><em className={x.render ? "render" : ""}>{`${x.oque} · ~${x.min} min`}</em></li>
+      ))}</ul>}
+      <p className="fraco rv-cel-nota">Vídeo novo que chegar também sobe sozinho, até você desligar. Desligar não apaga o que já subiu.</p>
+      <div className="rv-cel-botoes"><button className="botao" onClick={fechar}>Agora não</button><button className="botao tinta" onClick={ligar}>Ligar todos</button></div>
+    </>
+  );
+  if (!celular) return <div className="cartao rv-cel-confirma" role="dialog" aria-label="Ligar todos no celular">{miolo}</div>;
+  return (
+    <div className="folha-fundo" onClick={(e) => { if (e.target === e.currentTarget) fechar(); }}>
+      <div className="folha rv-cel-folha" role="dialog" aria-modal="true" aria-label="Ligar todos no celular"><span className="alca" aria-hidden="true" />{miolo}</div>
+    </div>
+  );
+}
 
 // Aba Studio de revisão (tela nova, jeito A aprovado pelo Joel em 04/12/2026): a lista dos vídeos para revisar com a
 // capa de cada um, o que está em edição, os aprovados de hoje e um aviso pequeno de render. Igual no Mac e no celular.
@@ -256,6 +290,17 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
   const divididos = useMemo(() => dividir(lista, { enviados, revisoes: d.mac?.revisoes ?? null, render: d.mac?.render ?? null, agora: new Date(agoraT) }), [lista, enviados, d.mac, agoraT]);
   const revisar = useMemo(() => soDaAgencia(divididos.revisar, filtro), [divididos, filtro]);
   const comJota = useMemo(() => divididos.comJota.filter((x) => !filtro || soDaAgencia([x.v], filtro).length), [divididos, filtro]);
+  // interruptor do celular (09/12/2026): só o app grava a linha; a ponte só lê. Linha ausente = todos ligados (como antes)
+  const chave = useMemo(() => chaveDe(r.celular), [r.celular]);
+  const [cel, setCel] = useState({ gravando: false, erro: null, confirmar: false });
+  const { gravouCelular } = r;
+  const mudarCel = useCallback(async (acao, slug = null) => {
+    setCel({ gravando: true, erro: null, confirmar: false });
+    const emRevisao = [...divididos.revisar.map((v) => v.slug), ...divididos.comJota.map((x) => x.v.slug)];
+    try { gravouCelular(await mudarCelular((valor) => mudarChave(valor, acao, { slug, emRevisao }))); setCel({ gravando: false, erro: null, confirmar: false }); }
+    catch (e) { setCel({ gravando: false, erro: e?.message || "não consegui gravar", confirmar: false }); }
+  }, [divididos, gravouCelular]);
+  const fecharConfirma = useCallback(() => setCel((c) => ({ ...c, confirmar: false })), []);
   const edicao = useMemo(() => soDaAgencia(emEdicao(lista), filtro), [lista, filtro]);
   const aprovados = useMemo(() => soDaAgencia(aprovadosHoje(lista), filtro), [lista, filtro]);
   const meses = useMemo(() => (vista === "todos" ? porMes(lista).map((g) => ({ ...g, videos: soDaAgencia(g.videos, filtro) })).filter((g) => g.videos.length) : []), [lista, vista, filtro]);
@@ -410,9 +455,26 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
     // ou cinza (cinza também quando a cópia é de antes do último ajuste)
     const { pronta, dica } = estadoDaCopia(r.detalhe?.[v.slug]?.copia);
     const copia = <span className={`rv-copia${pronta ? " pronta" : ""}`} role="img" aria-label={dica} title={dica}>{Icone.celular}</span>;
+    // interruptor do celular: no celular deitado (largo) nada muda; em pé e no Mac o cartão diz em que pé está a cópia
+    const est = largo ? null : estadoNoCelular({ slug: v.slug, det: r.detalhe?.[v.slug], chave, macLigado: acordado !== false });
+    const ligarEste = (ev) => { ev.preventDefault(); ev.stopPropagation(); mudarCel("este", v.slug); };
+    const preparo = est && est.tipo !== "pronta" && est.tipo !== "sem"
+      ? <span className="rv-cel-prep"><span className="rv-estado">{est.texto}</span>{est.tipo !== "mac" && <span className="rv-barra-jota rv-cel-barra" aria-hidden="true"><span style={{ width: "100%" }} /></span>}</span> : null;
     const rod = rodadaDeRevisao(v);
     const recusa = recusado(enviados[v.slug], v, d.mac?.revisoes); // o Mac não aplicou o envio do celular: volta com o motivo
     const etqs = <>{rod && <span className="etiqueta tom-rodada">↻ {rod}ª rodada</span>}<span className={`etiqueta tom-${e.tom}`}>{e.texto}</span>{v.notas > 0 && <span className="etiqueta tom-neutro">{v.notas === 1 ? "1 nota sua" : `${v.notas} notas suas`}</span>}{recusa && <span className="etiqueta tom-recusa" title={recusa}>o Mac não aplicou: {recusa}</span>}</>;
+    if (celular && est?.tipo === "sem") {
+      return (
+        <li key={v.slug}>
+          <div className="cartao rv-video-cel rv-cel-sem">
+            <Capa src={capas[v.slug]} classe="grande" />
+            <span className="rv-nome"><span className="rv-titulo"><Bolinha ag={ag} /><b>{nomeUnico(v)}</b></span>
+              {det && <span className="suave rv-sub">{det}</span>}
+              <span className="rv-cel-linha"><span className="suave">{est.texto}</span><button className="botao tinta" onClick={ligarEste} disabled={cel.gravando}>{Icone.celular}Ligar só este</button></span></span>
+          </div>
+        </li>
+      );
+    }
     if (celular) {
       return (
         <li key={v.slug}>
@@ -420,7 +482,7 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
             <Capa src={capas[v.slug]} classe="grande" />
             <span className="rv-nome"><span className="rv-titulo"><Bolinha ag={ag} /><b>{nomeUnico(v)}</b>{copia}</span>
               {det && <span className="suave rv-sub">{det}</span>}
-              <span className="rv-etqs">{etqs}<span className="fraco">{qd}</span></span></span>
+              <span className="rv-etqs">{etqs}<span className="fraco">{qd}</span></span>{preparo}</span>
           </a>
         </li>
       );
@@ -431,6 +493,8 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
         <span className="rv-nome"><span className="rv-titulo"><Bolinha ag={ag} /><b title={nomeUnico(v)}>{nomeUnico(v)}</b>{copia}</span>
           {det && <span className="suave rv-sub duas">{det}</span>}
           <span className="rv-etqs">{etqs}</span>
+          {est?.tipo === "sem" && <span className="rv-cel-linha"><span className="suave">{est.texto}</span><button className="botao leve rv-cel-ligar" onClick={ligarEste} disabled={cel.gravando}>{Icone.celular}ligar no celular</button></span>}
+          {preparo}
           <span className="rv-pe"><span className="fraco">{qd ? `${rod ? "voltou" : "entregue"} ${qd}` : ""}</span>
             <a className="botao tinta" href={endereco(v.slug)} target="_blank" rel="noreferrer" onClick={(ev) => abrir(ev, v.slug)}>{Icone.tocar}Revisar</a></span></span>
       </li>
@@ -483,8 +547,23 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
     </div>
   );
 
+  const conta = contaNoCelular(divididos.revisar, r.detalhe);
+  const faixaCel = !largo && divididos.revisar.length > 0 ? (
+    <>
+      <div className="rv-cel-faixa">
+        <span className="rv-cel-ic" aria-hidden="true">{Icone.celular}</span>
+        <span className="rv-cel-txt"><b>No celular: {conta.n} de {conta.m}</b><span>{chave.todos ? "todos os vídeos sobem sozinhos" : "só os vídeos que você ligar"}{celular ? "" : ". Aqui no Mac o editor abre direto, com ou sem isso."}</span></span>
+        {chave.todos
+          ? <button className="botao rv-cel-desligar" onClick={() => mudarCel("desligar")} disabled={cel.gravando}>Desligar</button>
+          : <button className="botao ouro" onClick={() => setCel((c) => ({ ...c, confirmar: true, erro: null }))} disabled={cel.gravando}>Ligar todos</button>}
+      </div>
+      {cel.erro && <p className="faixa erro" role="alert"><span>Não consegui mudar o celular ({cel.erro}). Nada mudou.</span></p>}
+      {cel.confirmar && <ConfirmarTodos celular={celular} falta={oQueFalta(divididos.revisar, r.detalhe)} aoLigar={() => mudarCel("todos")} aoFechar={fecharConfirma} />}
+    </>
+  ) : null;
   const agora = (
     <>
+      {faixaCel}
       <section className="rv-secao">
         <h2>Para revisar<span className="conta">{revisar.length}</span>{!celular && revisar.length > 1 && <span className="fraco rv-ordem">do mais novo para o mais antigo</span>}</h2>
         {revisar.length ? <ul className={celular ? "rv-cartoes" : "rv-grade"}>{revisar.map(linhaRevisar)}</ul> : <p className="vazio">Nada{de} esperando revisão agora.</p>}

@@ -143,3 +143,30 @@ export async function mudarAvulsos(mudar) {
   }
   throw new Error("a lista de avulsos mudou várias vezes seguidas");
 }
+
+// Interruptor do celular (09/12/2026): a linha `studio-celular-v1`, que só o app grava. Mesmo jeito dos avulsos: lê,
+// recusa formato estranho (não grava por cima), aplica a mudança em cima do que está lá e grava condicionado ao carimbo.
+// Falha de leitura nunca vira "linha vazia".
+export const LINHA_CELULAR = "studio-celular-v1";
+export async function mudarCelular(mudar) {
+  for (let t = 0; t < 5; t++) {
+    const l = await lerLinha(LINHA_CELULAR);
+    if (!l.ok) throw new Error("sem conexão com a nuvem");
+    if (l.valor && (typeof l.valor !== "object" || Array.isArray(l.valor) || (l.valor.videos && typeof l.valor.videos !== "object"))) throw new Error("o interruptor na nuvem está num formato estranho");
+    const valor = mudar(l.valor);
+    if (!valor || typeof valor !== "object") throw new Error("mudança inválida");
+    const agora = new Date().toISOString();
+    if (l.valor === null) {
+      const { error } = await supabase.from("app_data").insert({ id: LINHA_CELULAR, data: valor, updated_at: agora });
+      if (!error) return { valor, carimbo: agora };
+      if (!/duplicate|conflict|23505/i.test(`${error.code} ${error.message}`)) throw error;
+    } else {
+      const { data, error } = await supabase.from("app_data").update({ data: valor, updated_at: agora })
+        .eq("id", LINHA_CELULAR).eq("updated_at", l.carimbo).select("updated_at");
+      if (error) throw error;
+      if (data && data.length) return { valor, carimbo: agora };
+    }
+    await espera(300 + Math.random() * 500);
+  }
+  throw new Error("o interruptor mudou várias vezes seguidas");
+}

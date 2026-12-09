@@ -1623,3 +1623,37 @@ html.escuro .mac { --balao-jota: color-mix(in srgb, var(--ouro) 80%, var(--surfa
 .tv-video:-webkit-full-screen { width: 100vw; height: 100vh; max-width: none; aspect-ratio: auto; }
 .tv-cheia-ctl { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; justify-content: center; gap: 10px; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(13, 12, 10, .7)); }
 .tv-cheia-ctl .tv-b { width: 56px; height: 56px; border-radius: 20px; background: rgba(247, 242, 231, .16); color: #F1EBDD; font-size: 13px; }
+
+/* ===== INTERRUPTOR DO CELULAR (09/12/2026, opção B; só aparece em pé e no Mac: no largo nada disso é desenhado) ===== */
+.rv-cel-faixa { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 12px 12px 12px 16px; border-radius: 22px; background: var(--oliva); color: var(--oliva-tinta); }
+.rv-cel-ic { display: inline-flex; }
+.rv-cel-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 13px; }
+.rv-cel-txt b { font-size: 14.5px; }
+.rv-cel-txt span { color: var(--oliva-suave); }
+.rv-cel-faixa .botao { flex: 0 0 auto; }
+.rv-cel-faixa .rv-cel-desligar { background: transparent; color: var(--oliva-tinta); box-shadow: inset 0 0 0 1.5px currentColor; }
+.rv-cel-linha { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 12.5px; margin-top: 4px; }
+.rv-cel-linha .suave { flex: 1 1 auto; }
+.rv-cel-linha .botao { gap: 6px; }
+.rv-cel-ligar { min-height: 30px; padding: 0 12px; font-size: 12.5px; }
+.rv-cel-prep { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; width: 100%; }
+.rv-cel-barra > span { background: repeating-linear-gradient(-45deg, var(--sage) 0 7px, color-mix(in srgb, var(--sage) 62%, var(--surface)) 7px 14px); }
+.rv-cel-sem { background: var(--wash); }
+.rv-cel-sem .rv-capa { filter: grayscale(1); opacity: .55; }
+.rv-cel-sem .rv-titulo b { color: var(--ink-soft); }
+.rv-cel-confirma { margin: -6px 0 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.rv-cel-tit { margin: 0; font-family: var(--titulo); font-size: 20px; line-height: 1.15; }
+.rv-cel-folha .rv-cel-tit { font-size: 23px; margin-top: 6px; }
+.rv-cel-folha { display: flex; flex-direction: column; gap: 12px; }
+.rv-cel-confirma p, .rv-cel-folha p { margin: 0; font-size: 13.5px; line-height: 1.45; }
+.rv-cel-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.rv-cel-lista li { display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: 13.5px; border-bottom: 1px solid var(--hair); }
+.rv-cel-lista li:last-child { border-bottom: 0; }
+.rv-cel-lista li span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-cel-lista em { font-style: normal; color: var(--ink-soft); white-space: nowrap; }
+.rv-cel-lista em.render { color: var(--gold); font-weight: 600; }
+.rv-cel-nota { font-size: 12.5px !important; }
+.rv-cel-botoes { display: flex; gap: 10px; }
+.rv-cel-botoes .botao { flex: 1 1 0; min-height: 46px; justify-content: center; }
+.rv-cel-confirma .rv-cel-botoes { justify-content: flex-end; }
+.rv-cel-confirma .rv-cel-botoes .botao { flex: 0 0 auto; min-height: 38px; }
