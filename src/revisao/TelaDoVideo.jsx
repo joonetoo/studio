@@ -120,6 +120,17 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, aoMandado = nu
   useEffect(() => { buscar(); }, [buscar]);
   const ir = (seg) => { const el = video.current; if (!el) return; el.currentTime = Math.max(0, Math.min(seg, el.duration || total || seg)); setAgora(el.currentTime); };
   const tocar = () => { const el = video.current; if (!el) return; if (el.paused) el.play().catch(() => {}); else el.pause(); };
+  // tela cheia (só no celular em pé): o quadro do vídeo vira a tela inteira, com os controles de assistir; nota e conferir ficam de fora
+  const quadro = useRef(null);
+  const [cheia, setCheia] = useState(false);
+  const podeCheia = !largo && typeof document !== "undefined" && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  const entrarCheia = () => { const el = quadro.current; if (!el) return; try { const p = (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el); p?.catch?.(() => {}); } catch { /* sem tela cheia */ } };
+  const sairCheia = () => { try { const p = (document.exitFullscreen || document.webkitExitFullscreen)?.call(document); p?.catch?.(() => {}); } catch { /* ok */ } };
+  useEffect(() => {
+    const f = () => setCheia((document.fullscreenElement || document.webkitFullscreenElement) === quadro.current && !!quadro.current);
+    document.addEventListener("fullscreenchange", f); document.addEventListener("webkitfullscreenchange", f);
+    return () => { document.removeEventListener("fullscreenchange", f); document.removeEventListener("webkitfullscreenchange", f); if ((document.fullscreenElement || document.webkitFullscreenElement) === quadro.current) sairCheia(); };
+  }, []);
   const trocarVel = () => { const n = VELOCIDADES[(VELOCIDADES.indexOf(vel) + 1) % VELOCIDADES.length]; setVel(n); if (video.current) video.current.playbackRate = n; };
 
   // ---- conferir, notas e o que falta fazer ----
@@ -220,7 +231,7 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, aoMandado = nu
     </header>
   );
   const quadroDoVideo = (
-    <div className="tv-video" style={{ "--prop": prop }}>
+    <div className={`tv-video${cheia ? " cheia" : ""}`} ref={quadro} style={{ "--prop": prop }}>
       {ok && (
         <video ref={video} src={fonte.url} playsInline preload="metadata" onClick={tocar}
           onLoadedMetadata={(e) => {
@@ -231,6 +242,16 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, aoMandado = nu
           onError={() => setFonte({ estado: "erro", url: "" })} />
       )}
       {ok && !tocando && <button className="tv-play" onClick={tocar} aria-label="Tocar">{IconeG("tocar", 30)}</button>}
+      {ok && podeCheia && !cheia && <button className="tv-cheia-b" onClick={entrarCheia} aria-label="Tela cheia">{IconeG("expandir", 22)}</button>}
+      {cheia && (
+        <div className="tv-cheia-ctl">
+          <button className="tv-b" onClick={trocarVel} aria-label={`Velocidade ${vel}×`}>{String(vel).replace(".", ",")}×</button>
+          <button className="tv-b" onClick={() => ir(agora - 1)} aria-label="Voltar 1 segundo"><b className="tv-seg">−1s</b></button>
+          <button className="tv-b" onClick={tocar} aria-label={tocando ? "Pausar" : "Tocar"}>{tocando ? IconeG("pausa", 24) : IconeG("tocar", 24)}</button>
+          <button className="tv-b" onClick={() => ir(agora + 1)} aria-label="Avançar 1 segundo"><b className="tv-seg">+1s</b></button>
+          <button className="tv-b" onClick={sairCheia} aria-label="Sair da tela cheia">{IconeG("x", 22)}</button>
+        </div>
+      )}
       {fonte.estado === "lendo" && <p className="tv-aviso" role="status">Abrindo o vídeo…</p>}
       {fonte.estado === "erro" && <div className="tv-aviso"><p>Não consegui abrir o vídeo agora.</p><button className="botao" onClick={buscar}>Tentar de novo</button></div>}
       {fonte.estado === "sem" && <p className="tv-aviso">{det?.copia?.grande ? "Este vídeo é grande demais para a cópia do celular. Revise no Mac."
