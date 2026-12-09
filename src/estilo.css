@@ -1657,3 +1657,8 @@ html.escuro .mac { --balao-jota: color-mix(in srgb, var(--ouro) 80%, var(--surfa
 .rv-cel-botoes .botao { flex: 1 1 0; min-height: 46px; justify-content: center; }
 .rv-cel-confirma .rv-cel-botoes { justify-content: flex-end; }
 .rv-cel-confirma .rv-cel-botoes .botao { flex: 0 0 auto; min-height: 38px; }
+
+/* Mac: microfone no mesmo botão da caixa "Falar com o Jota" (09/12/2026). Só a caixa do Mac usa .jt-escrever. */
+.jt-escrever-erro { flex: 0 0 100%; margin: 0 4px 4px; font-size: 12px; order: -1; }
+.jt-escrever { flex-wrap: wrap; }
+.jt-escrever .botao.ouro.ouvindo { background: var(--oliva); color: var(--oliva-tinta); box-shadow: 0 0 0 4px var(--gold-wash); }

@@ -232,12 +232,19 @@ function Escrever({ j, grande, foco, mic }) {
       </div>
     );
   }
+  // Mac (pedido de 09/12/2026): o mesmo botão escreve OU fala. Vazio = microfone; falando, o texto aparece na caixa e o
+  // mesmo botão (verde, "ouvindo") para e manda; com texto escrito, é Enviar como sempre.
+  const ouvindo = ditado.ouvindo;
+  const virouMic = !t.trim() || ouvindo;
   return (
     <div className={`jt-escrever${grande ? " grande" : ""}`}>
-      <textarea ref={ref} rows={grande ? 3 : 1} value={t} placeholder="Falar com o Jota…" aria-label="Mensagem para o Jota"
-        onChange={(e) => setT(e.target.value)}
+      {ditado.erro && <p className="aviso-erro jt-escrever-erro" role="alert">{ditado.erro}</p>}
+      <textarea ref={ref} rows={grande ? 3 : 1} value={t} placeholder={ouvindo ? "Pode falar…" : "Falar com o Jota…"} aria-label="Mensagem para o Jota"
+        onChange={(e) => { if (ouvindo) ditado.parar(); setT(e.target.value); }}
         onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); mandar(); } }} />
-      <button className={`botao ouro${grande ? "" : " so-icone"}`} onClick={mandar} disabled={!t.trim()} aria-label="Enviar ao Jota">{Icone.enviar}{grande ? "Enviar" : null}</button>
+      {virouMic
+        ? <button className={`botao ouro${grande ? "" : " so-icone"}${ouvindo ? " ouvindo" : ""}`} onClick={() => (ouvindo ? mandar() : ditado.comecar(t))} aria-label={ouvindo ? "Parar e enviar ao Jota" : "Falar com o Jota"} aria-pressed={ouvindo}>{IconeG("mic", 18)}{grande ? (ouvindo ? "Parar e enviar" : "Falar") : null}</button>
+        : <button className={`botao ouro${grande ? "" : " so-icone"}`} onClick={mandar} aria-label="Enviar ao Jota">{Icone.enviar}{grande ? "Enviar" : null}</button>}
       {grande && <p className="fraco pequeno jt-dica">Enter envia · Shift + Enter pula linha · chega na conversa do Jota no Claude em alguns segundos</p>}
     </div>
   );
