@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { lerCarimbos, lerLinha } from "../demandas/nuvem.js";
+import { juntarValor } from "./logica.js";
 
 // Limites do Claude: lê a linha que a ponte do Mac publica. Só leitura (o app nunca grava nela).
 // Pergunta só o carimbo a cada 30 s e lê a linha quando ele muda; o último valor fica guardado no aparelho.
@@ -25,7 +26,7 @@ export async function atualizarLimites() {
     const c = (await lerCarimbos([LINHA_LIMITES]))[LINHA_LIMITES];
     if (c && c !== estado.dado?.carimbo) {
       const l = await lerLinha(LINHA_LIMITES);
-      if (l.ok && l.valor) { const novo = { valor: l.valor, carimbo: l.carimbo }; guardarLocal(novo); estado = { ...estado, dado: novo }; }
+      if (l.ok && l.valor) { const novo = { valor: juntarValor(estado.dado?.valor, l.valor), carimbo: l.carimbo }; guardarLocal(novo); estado = { ...estado, dado: novo }; }
     }
   } catch { /* sem conexão: fica o que já tinha, e a tela mostra a hora da última leitura */ }
   finally { andando = false; estado = { ...estado, agora: new Date() }; avisar(); }

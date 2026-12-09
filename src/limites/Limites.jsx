@@ -29,7 +29,7 @@ const Mini = ({ m }) => (
 );
 
 const Cabeca = ({ m }) => (
-  <div className="lim-cab"><b>Limites do Claude</b>{m.lido && <small>{m.lido}</small>}</div>
+  <div className="lim-cab"><b>Limites do Claude</b>{m.atualizado && <small>{m.atualizado}</small>}</div>
 );
 
 // Mac: o indicador na lateral e o menuzinho que abre ao lado

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { corDe, quando, lidoEm, montarLimites, VELHO_MS } from "../src/limites/logica.js";
+import { corDe, quando, lidoEm, montarLimites, VELHO_MS, juntarValor, atualizadoHa } from "../src/limites/logica.js";
 
 const agora = new Date(2026, 11, 5, 4, 12); // sáb 05/12/2026 4h12 (hora do aparelho)
 const iso = (d) => d.toISOString();
@@ -64,5 +64,40 @@ describe("limites do Claude", () => {
     const m = montarLimites({ sessao: "x", semana: null, contexto: undefined }, agora);
     expect(m.nada).toBe(true);
     expect(m.velho).toBe(true);
+  });
+});
+
+// (09/12/2026) "às vezes some a semana, às vezes o contexto" e "lá 19%, aqui 15%"
+describe("limites: barra nunca some", () => {
+  it("leitura nova sem a semana fica com a semana de antes (com a hora dela)", () => {
+    const antes = { ...base, semanaLidoEm: mais(-2) };
+    const novo = { ...base, semana: null, semanaRenova: null, semanaLidoEm: null, sessao: 50 };
+    const v = juntarValor(antes, novo);
+    expect(v.semana).toBe(14);
+    expect(v.semanaLidoEm).toBe(mais(-2));
+    expect(v.sessao).toBe(50);
+    expect(montarLimites(v, agora).barras.map((b) => b.id)).toEqual(["contexto", "sessao", "semana"]);
+  });
+  it("leitura nova sem o contexto fica com o contexto de antes", () => {
+    const v = juntarValor(base, { ...base, contexto: null, tokens: null, janela: null, contextoLidoEm: null });
+    expect(v.contexto).toBe(31);
+    expect(v.contextoLidoEm).toBe(base.contextoLidoEm);
+  });
+  it("sem leitura de antes, ou valor estranho, não inventa nada", () => {
+    expect(juntarValor(null, base)).toEqual(base);
+    expect(juntarValor(base, null)).toEqual(base);
+  });
+  it("número velho de uma barra só marca aquela barra", () => {
+    const v = { ...base, semanaLidoEm: mais(-30), sessaoLidoEm: mais(-1) };
+    const m = montarLimites(v, agora);
+    expect(m.barras.find((b) => b.id === "semana").velho).toBe(true);
+    expect(m.barras.find((b) => b.id === "semana").nota).toBe("lido às 3h42");
+    expect(m.barras.find((b) => b.id === "sessao").velho).toBe(false);
+  });
+  it("cabeçalho diz há quanto tempo foi atualizado", () => {
+    expect(atualizadoHa(mais(0), agora)).toBe("atualizado agora");
+    expect(atualizadoHa(mais(-3), agora)).toBe("atualizado há 3 min");
+    expect(atualizadoHa(mais(-90), agora)).toBe("lido às 2h42");
+    expect(montarLimites(base, agora).atualizado).toBe("atualizado há 1 min");
   });
 });
