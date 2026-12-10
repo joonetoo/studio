@@ -40,6 +40,21 @@ describe("conversa no app", () => {
     expect(conversaNaTela(espelho, [{ id: "p3", criado: "x", texto: "a", naNuvem: true }], {})[2].situacao).toBe("na-nuvem");
     expect(conversaNaTela(null, [{ id: "p4", texto: "a", falhou: true }], null)[0].situacao).toBe("falhou");
   });
+  it("mensagem que não apareceu na conversa fica na hora dela, e a lida à mão não é 'entregue ✓' (10/12)", () => {
+    const espelho = { mensagens: [
+      { id: "a", q: "e", t: "2026-12-10T22:10:00Z", texto: "antes" },
+      { id: "b", q: "j", t: "2026-12-10T22:22:40Z", texto: "Recebi sim" },
+      { id: "c", q: "j", t: "2026-12-10T22:44:00Z", texto: "depois" },
+    ] };
+    const enviadas = [{ id: "p1", criado: "2026-12-10T22:20:22.906Z", texto: "Recebeu minha msg?", naNuvem: true }];
+    const tela = conversaNaTela(espelho, enviadas, { entregues: { p1: { caixa: "x", jota: "2026-12-10T22:20:24Z", aMao: true } } });
+    expect(tela.map((m) => m.id)).toEqual(["a", "p1", "b", "c"]);
+    expect(tela[1].situacao).toBe("a-mao");
+    const normal = conversaNaTela(espelho, enviadas, { entregues: { p1: { caixa: "x", jota: "2026-12-10T22:20:30Z" } } });
+    expect(normal[1].situacao).toBe("entregue");
+    const nova = conversaNaTela(espelho, [{ id: "p2", criado: "2026-12-10T23:00:00Z", texto: "oi", naNuvem: true }], {});
+    expect(nova.map((m) => m.id)).toEqual(["a", "b", "c", "p2"]);
+  });
   it("o aparelho esquece as enviadas que já apareceram ou são de ontem", () => {
     const agora = Date.parse("2026-12-05T12:00:00Z");
     const fica = enviadasQueFicam([{ id: "p1", criado: "2026-12-05T11:00:00Z" }, { id: "p2", criado: "2026-12-05T11:30:00Z" }, { id: "p3", criado: "2026-12-03T11:00:00Z" }], espelho, agora);

@@ -53,10 +53,20 @@ export function conversaNaTela(espelho, enviadas, mac) {
   const vistos = new Set(msgs.map((m) => m.pedido).filter(Boolean));
   const extra = (Array.isArray(enviadas) ? enviadas : []).filter((p) => p && !vistos.has(p.id)).map((p) => {
     const e = mac?.entregues?.[p.id];
-    const situacao = p.falhou ? "falhou" : e?.jota ? "entregue" : e?.caixa ? "no-mac" : p.naNuvem ? "na-nuvem" : "saindo";
+    // aMao (10/12/2026): o arquivo foi para entregues/ sem passar pelo carteiro (o Jota leu direto da caixinha):
+    // não é "entregue ✓", porque não entrou na conversa.
+    const situacao = p.falhou ? "falhou" : e?.aMao ? "a-mao" : e?.jota ? "entregue" : e?.caixa ? "no-mac" : p.naNuvem ? "na-nuvem" : "saindo";
     return { id: p.id, q: "e", t: p.criado, texto: p.texto, situacao };
   });
-  return [...msgs, ...extra];
+  // Cada uma entra no lugar da hora dela (10/12/2026: uma que nunca apareceu na conversa ficava presa no fim);
+  // sem hora legível, vai para o fim como antes.
+  const tela = [...msgs];
+  for (const x of extra) {
+    const t = Date.parse(x.t);
+    const i = Number.isFinite(t) ? tela.findIndex((m) => Date.parse(m.t) > t) : -1;
+    if (i < 0) tela.push(x); else tela.splice(i, 0, x);
+  }
+  return tela;
 }
 // enviadas que já podem sair da memória do aparelho (apareceram na conversa, ou são velhas demais)
 export function enviadasQueFicam(enviadas, espelho, agora = Date.now()) {
@@ -71,7 +81,7 @@ export function aReenviar(enviadas, agora = Date.now()) {
     && agora - (Date.parse(p.criado) || 0) < 24 * 3600 * 1000);
 }
 
-export const SITUACAO = { saindo: "enviando…", "na-nuvem": "a caminho do Mac", "no-mac": "chegou no Mac, entregando", entregue: "entregue ✓", falhou: "não foi: toque para tentar de novo" };
+export const SITUACAO = { saindo: "enviando…", "na-nuvem": "a caminho do Mac", "no-mac": "chegou no Mac, entregando", entregue: "entregue ✓", "a-mao": "o Jota leu direto da caixinha (fora da conversa)", falhou: "não foi: toque para tentar de novo" };
 
 // "19:41" hoje, "ontem 19:41", "03/12 19:41"
 export function horaDaFala(iso, agora = new Date()) {
