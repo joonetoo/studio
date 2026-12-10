@@ -33,7 +33,7 @@ function useJota({ d, r, acordado }) {
   const [enviadas, setEnviadas] = useState(lerEnviadas);
   const guardar = useCallback((f) => setEnviadas((l) => { const n = f(l); try { localStorage.setItem(GUARDADAS, JSON.stringify(n)); } catch { /* cheio */ } return n; }), []);
   // a mensagem apareceu na conversa espelhada: o aparelho esquece (e as de mais de um dia também)
-  useEffect(() => { guardar((l) => { const f = enviadasQueFicam(l, espelho); return f.length === l.length ? l : f; }); }, [espelho, guardar]);
+  useEffect(() => { guardar((l) => { const f = enviadasQueFicam(l, espelho, Date.now(), d.mac); return f.length === l.length ? l : f; }); }, [espelho, d.mac, guardar]);
 
   const subindo = useRef(new Set()); // um envio por mensagem de cada vez
   const subir = useCallback(async (p) => {

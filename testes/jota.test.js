@@ -62,6 +62,20 @@ describe("conversa no app", () => {
     const fica = enviadasQueFicam([{ id: "p1", criado: "2026-12-05T11:00:00Z" }, { id: "p2", criado: "2026-12-05T11:30:00Z" }, { id: "p3", criado: "2026-12-03T11:00:00Z" }], espelho, agora);
     expect(fica.map((p) => p.id)).toEqual(["p2"]);
   });
+  it("esquece a entregue que o zerar tirou do espelho e a lida à mão; guarda a que ainda está a caminho (10/12)", () => {
+    const agora = Date.parse("2026-12-10T23:00:00Z");
+    const espelho = { mensagens: [{ id: "a", q: "j", t: "2026-12-10T22:53:24Z", texto: "oi" }] };
+    const env = [
+      { id: "antes", criado: "2026-12-10T22:30:00Z" }, // entregue antes do zerar
+      { id: "amao", criado: "2026-12-10T22:20:22Z" }, // lida à mão
+      { id: "indo", criado: "2026-12-10T22:30:00Z" }, // ainda na caixinha
+      { id: "nova", criado: "2026-12-10T22:59:00Z" }, // entregue agora, espelho ainda não mostrou
+    ];
+    const mac = { entregues: { antes: { caixa: "x", jota: "2026-12-10T22:30:05Z" }, amao: { caixa: "x", jota: "x", aMao: true }, indo: { caixa: "x", jota: null }, nova: { caixa: "x", jota: "2026-12-10T22:59:02Z" } } };
+    expect(enviadasQueFicam(env, espelho, agora, mac).map((p) => p.id)).toEqual(["indo", "nova"]);
+    expect(enviadasQueFicam(env, { mensagens: [] }, agora, mac).map((p) => p.id)).toEqual(["antes", "indo", "nova"], "espelho vazio: não decide pelo zerar");
+    expect(enviadasQueFicam(env, espelho, agora).length).toBe(4, "sem o Mac, como antes");
+  });
   it("hora da fala", () => {
     const agora = new Date(2026, 11, 4, 21, 0);
     expect(horaDaFala(new Date(2026, 11, 4, 19, 41).toISOString(), agora)).toBe("19:41");

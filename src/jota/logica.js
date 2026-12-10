@@ -69,9 +69,21 @@ export function conversaNaTela(espelho, enviadas, mac) {
   return tela;
 }
 // enviadas que já podem sair da memória do aparelho (apareceram na conversa, ou são velhas demais)
-export function enviadasQueFicam(enviadas, espelho, agora = Date.now()) {
-  const vistos = new Set((espelho?.mensagens ?? []).map((m) => m.pedido).filter(Boolean));
-  return (enviadas ?? []).filter((p) => p && !vistos.has(p.id) && agora - (Date.parse(p.criado) || 0) < 24 * 3600 * 1000);
+// (10/12/2026) e as que o Mac já entregou mas nunca vão aparecer: o Jota zerou depois (o espelho começa depois delas) ou
+// leu direto da caixinha (aMao, some 10 min depois). Antes ficavam 24 h desenhadas por cima da conversa nova.
+export function enviadasQueFicam(enviadas, espelho, agora = Date.now(), mac = null) {
+  const msgs = espelho?.mensagens ?? [];
+  const vistos = new Set(msgs.map((m) => m.pedido).filter(Boolean));
+  const inicio = msgs.length ? Math.min(...msgs.map((m) => Date.parse(m.t)).filter(Number.isFinite)) : NaN;
+  return (enviadas ?? []).filter((p) => {
+    if (!p || vistos.has(p.id)) return false;
+    const criado = Date.parse(p.criado) || 0;
+    if (agora - criado >= 24 * 3600 * 1000) return false;
+    const e = mac?.entregues?.[p.id];
+    if (e?.aMao && agora - criado > 10 * 60 * 1000) return false;
+    if (e?.jota && Number.isFinite(inicio) && criado < inicio) return false;
+    return true;
+  });
 }
 
 // (auditoria C08, 06/12/2026) as que ainda não chegaram à nuvem: o app fechou no meio do envio ("enviando…" para
