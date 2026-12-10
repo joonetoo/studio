@@ -87,6 +87,7 @@ function useJota({ d, r, acordado }) {
     : ultima.situacao === "falhou" ? null
       : ultima.situacao === "saindo" || ultima.situacao === "na-nuvem" ? "mandando para o Mac"
         : ultima.situacao === "no-mac" ? "chegou no Mac, entregando ao Jota"
+          : ultima.situacao === "acordando" ? "acordando o Jota"
           : "Jota está pensando";
   // o que ele está fazendo agora (o passo aberto no Claude), quando a ponte diz que ele está trabalhando
   const ativo = acordado !== false && espelho?.trabalhando && Date.now() - (Date.parse(espelho.atualizado) || 0) < 15 * 60 * 1000

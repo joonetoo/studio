@@ -52,6 +52,8 @@ describe("conversa no app", () => {
     expect(tela[1].situacao).toBe("a-mao");
     const normal = conversaNaTela(espelho, enviadas, { entregues: { p1: { caixa: "x", jota: "2026-12-10T22:20:30Z" } } });
     expect(normal[1].situacao).toBe("entregue");
+    const acordando = conversaNaTela(espelho, enviadas, { entregues: { p1: { caixa: "x", jota: null, acordando: true } } });
+    expect(acordando[1].situacao).toBe("acordando");
     const nova = conversaNaTela(espelho, [{ id: "p2", criado: "2026-12-10T23:00:00Z", texto: "oi", naNuvem: true }], {});
     expect(nova.map((m) => m.id)).toEqual(["a", "b", "c", "p2"]);
   });

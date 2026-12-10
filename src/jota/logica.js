@@ -55,7 +55,7 @@ export function conversaNaTela(espelho, enviadas, mac) {
     const e = mac?.entregues?.[p.id];
     // aMao (10/12/2026): o arquivo foi para entregues/ sem passar pelo carteiro (o Jota leu direto da caixinha):
     // não é "entregue ✓", porque não entrou na conversa.
-    const situacao = p.falhou ? "falhou" : e?.aMao ? "a-mao" : e?.jota ? "entregue" : e?.caixa ? "no-mac" : p.naNuvem ? "na-nuvem" : "saindo";
+    const situacao = p.falhou ? "falhou" : e?.aMao ? "a-mao" : e?.jota ? "entregue" : e?.acordando ? "acordando" : e?.caixa ? "no-mac" : p.naNuvem ? "na-nuvem" : "saindo";
     return { id: p.id, q: "e", t: p.criado, texto: p.texto, situacao };
   });
   // Cada uma entra no lugar da hora dela (10/12/2026: uma que nunca apareceu na conversa ficava presa no fim);
@@ -81,7 +81,7 @@ export function aReenviar(enviadas, agora = Date.now()) {
     && agora - (Date.parse(p.criado) || 0) < 24 * 3600 * 1000);
 }
 
-export const SITUACAO = { saindo: "enviando…", "na-nuvem": "a caminho do Mac", "no-mac": "chegou no Mac, entregando", entregue: "entregue ✓", "a-mao": "o Jota leu direto da caixinha (fora da conversa)", falhou: "não foi: toque para tentar de novo" };
+export const SITUACAO = { saindo: "enviando…", "na-nuvem": "a caminho do Mac", "no-mac": "chegou no Mac, entregando", entregue: "entregue ✓", "a-mao": "o Jota leu direto da caixinha (fora da conversa)", acordando: "o Jota tinha parado; acordando ele", falhou: "não foi: toque para tentar de novo" };
 
 // "19:41" hoje, "ontem 19:41", "03/12 19:41"
 export function horaDaFala(iso, agora = new Date()) {
