@@ -65,7 +65,11 @@ const detalheFalso = () => ({ versao: 1, atualizado: new Date().toISOString(), v
     { id: 1, quadro: 45, titulo: "Tela 2a: texto separado do destaque", antes: "texto em cima do floreio", agora: "texto ao lado, com folga", estado: "ok", falta: "" },
     { id: 2, quadro: 120, titulo: "Legenda do segundo trecho", antes: "legenda cortada na borda", agora: "legenda inteira, duas linhas", estado: null, falta: "" },
     { id: 3, quadro: 200, titulo: "B-roll do fim", antes: "B-roll repetido", agora: "B-roll novo, da clínica", estado: null, falta: "" },
-  ] }, notas: [], gerais: [{ i: 1, texto: "Nota geral de exemplo." }] },
+  ] }, notas: [], gerais: [{ i: 1, texto: "Nota geral de exemplo." }], notasEdicao: { entrega: "2026-12-10T08:15:00-03:00", notas: [
+    { tipo: "olhe", texto: "O B-roll da caminhada tem um reflexo pequeno de arco-íris nas costas da moça, que é da lente mesmo. Se incomodar, troco o clipe.", de: 4.5, onde: "B-roll da moça caminhando" },
+    { tipo: "escolha", texto: "“Itapeva e Itararé” escrevi pelo roteiro: a transcrição tinha errado os dois nomes.", de: 2 },
+    { tipo: "fora", texto: "Não reservei espaço para foto de antes e depois: o roteiro e o cartão não citam nenhuma." },
+  ] } },
   "sofia-jardim-dez-s04": { copia: copiaFalsa, conferir: null, notas: [], gerais: [] },
   "livia-prates-dez-s04": { copia: { grande: true }, conferir: null, notas: [], gerais: [] },
   "juliana-prado-2": { copia: copiaFalsa, conferir: { rodada: 2, itens: [{ id: 1, quadro: 30, titulo: "Música do começo", antes: "música antiga", agora: "música nova", estado: "ok", falta: "" }] }, notas: [], gerais: [] },

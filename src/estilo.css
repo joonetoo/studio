@@ -1338,6 +1338,21 @@ html.escuro .trilho { background: var(--wash); color: var(--ink); }
 .tv-b2:active { transform: scale(.97); }
 .cel .tv-falta { flex: 0 0 auto; display: block; width: auto; margin: 0 12px 12px; min-height: 48px; padding: 10px 14px; border: 0; background: var(--wash); color: var(--ink); font: inherit; font-size: 15px; text-align: left; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .tv-vazio { padding: 12px 16px; }
+/* notas da edição no celular (Joel, 10/12/2026): só leitura */
+.tv-ned-cab { margin: 2px 4px 8px; font-size: 12.5px; color: var(--ink-soft); }
+.tv-ned { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.tv-ned li { display: flex; flex-direction: column; gap: 6px; padding: 11px 12px; border-radius: 18px; background: var(--wash); }
+.tv-ned li p { margin: 0; font-size: 14.5px; line-height: 1.42; overflow-wrap: anywhere; }
+.tv-ned li .fraco { font-size: 12.5px; }
+.tv-ned-topo { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.tv-ned-tipo { font-size: 12.5px; }
+.tv-ned-tipo.t-olhe { color: var(--danger-texto); } .tv-ned-tipo.t-escolha { color: var(--gold); } .tv-ned-tipo.t-fora { color: var(--lav-deep); }
+.tv-ned-ir { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--oliva); color: var(--oliva-tinta); font: inherit; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* com a 3ª aba as setas de item descem para a linha de baixo, à direita, em vez de sair da tela */
+.tv-cartao-cab:has(.tv-abas.tres) { flex-wrap: wrap; row-gap: 4px; }
+.tv-cartao-cab:has(.tv-abas.tres) .tv-setas { margin-left: auto; }
+.cel .tv-cartao-cab .tv-abas.tres button { padding: 0 11px; }
+.conta.ned-nova { background: var(--ponto-marca); color: var(--tf); }
 .tv-notas-rola { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 12px 12px; }
 .cel .tv-notas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .cel .tv-notas li { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; border-radius: 18px; background: var(--wash); }

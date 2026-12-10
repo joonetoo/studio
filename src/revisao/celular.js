@@ -126,3 +126,16 @@ export function conferirCarimbo(rasc, desde = null, rodada = null) {
     aviso: temMarca ? "Este vídeo voltou numa entrega nova: as marcações do conferir que você tinha feito aqui saíram (eram da rodada anterior)." + (temNota ? " As notas continuam: confira se ainda valem antes de mandar." : "")
       : "Este vídeo voltou numa entrega nova: confira se as notas que você tinha escrito aqui ainda valem antes de mandar." };
 }
+
+// Notas da edição (Joel, 10/12/2026): o bilhete que a conversa deixa na entrega, espelhado pela ponte em
+// `notasEdicao` do detalhe. Só leitura: nada daqui vai no envio nem no rascunho.
+export const TIPOS_NOTA_EDICAO = { olhe: "Olhe aqui", escolha: "Escolhi assim", fora: "Ficou de fora" };
+export function notasDaEdicao(det) {
+  const ne = det?.notasEdicao;
+  const notas = (Array.isArray(ne?.notas) ? ne.notas : []).filter((n) => n && TIPOS_NOTA_EDICAO[n.tipo] && typeof n.texto === "string" && n.texto.trim())
+    .map((n) => ({ tipo: n.tipo, texto: n.texto.trim(), de: Number.isFinite(n.de) && n.de >= 0 ? n.de : null, onde: typeof n.onde === "string" ? n.onde : "" }));
+  return { entrega: typeof ne?.entrega === "string" ? ne.entrega : null, notas };
+}
+// a marca muda quando chega bilhete novo: é ela que acende o ponto de "nota nova" até a aba ser aberta
+export const marcaNotasEdicao = (ne) => `${ne.entrega ?? ""}|${ne.notas.length}|${ne.notas.map((n) => n.texto.length).join(".")}`;
+export const tempoCurto = (seg) => `${Math.floor(seg / 60)}:${String(Math.floor(seg % 60)).padStart(2, "0")}`;

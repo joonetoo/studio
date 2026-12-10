@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { enderecoDaCopia, mandarRevisao } from "../demandas/nuvem.js";
 import { agenciaDe, detalhe as detalheDoNome, etiqueta, nomeUnico } from "./logica.js";
-import { acaoDaRevisao, antesDoItem, comRespostas, conferirCarimbo, emOrdemDeTempo, envioAceito, envioDeAgora, rascunhoLivre, relogio, rascunhoVazio } from "./celular.js";
+import { acaoDaRevisao, antesDoItem, comRespostas, conferirCarimbo, emOrdemDeTempo, envioAceito, envioDeAgora, marcaNotasEdicao, notasDaEdicao, rascunhoLivre, relogio, rascunhoVazio, tempoCurto, TIPOS_NOTA_EDICAO } from "./celular.js";
 import { SIGLAS } from "../casca-logica.js";
 import { Icone, IconeG, Seta } from "../marca.jsx";
 import { useDitado } from "../ditado.js";
@@ -70,6 +70,16 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, aoMandado = nu
   const mudar = useCallback((f) => setRasc((r) => { const n = f(r); setNaoGuardou(!guardarRascunho(v.slug, n)); return n; }), [v.slug]);
   const [aba, setAba] = useState(() => (det?.conferir?.itens?.length ? "conferir" : "notas"));
   const [item, setItem] = useState(null); // id do item do conferir em foco
+  // notas da edição (Joel, 10/12/2026): o bilhete da conversa, só leitura; o ponto some depois de abrir a aba uma vez
+  const ned = useMemo(() => notasDaEdicao(det), [det]);
+  const chaveNed = `studio-revisao-ned-visto:${v.slug}`;
+  const [nedVisto, setNedVisto] = useState(() => { try { return localStorage.getItem(chaveNed) ?? ""; } catch { return ""; } });
+  useEffect(() => {
+    if (aba !== "edicao" || !ned.notas.length) return;
+    const m = marcaNotasEdicao(ned);
+    if (nedVisto !== m) { try { localStorage.setItem(chaveNed, m); } catch { /* sem memória: o ponto só não some */ } setNedVisto(m); }
+  }, [aba, ned, nedVisto, chaveNed]);
+  const nedNovo = ned.notas.length > 0 && nedVisto !== marcaNotasEdicao(ned);
   const [escrever, setEscrever] = useState(null); // { tipo: "falta", id } | { tipo: "nota", geral }
   const [lerTudo, setLerTudo] = useState(false);
   const [confirma, setConfirma] = useState(null); // "mandar" | "aprovar"
@@ -300,9 +310,10 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, aoMandado = nu
   const cartao = (
     <div className="tv-cartao" {...deslizar}>
       <div className="tv-cartao-cab">
-        <div className="seg tv-abas" role="tablist">
+        <div className={`seg tv-abas${ned.notas.length ? " tres" : ""}`} role="tablist">
           <button role="tab" aria-selected={aba === "conferir"} className={aba === "conferir" ? "ativa" : ""} onClick={() => setAba("conferir")}>Conferir{acao.pendentes > 0 && <span className="conta">{acao.pendentes}</span>}</button>
           <button role="tab" aria-selected={aba === "notas"} className={aba === "notas" ? "ativa" : ""} onClick={() => setAba("notas")}>Notas{nNotas > 0 && <span className="conta apagada">{nNotas}</span>}</button>
+          {ned.notas.length > 0 && <button role="tab" aria-selected={aba === "edicao"} className={aba === "edicao" ? "ativa" : ""} onClick={() => setAba("edicao")}>Da edição<span className={`conta${nedNovo ? " ned-nova" : " apagada"}`}>{ned.notas.length}</span></button>}
         </div>
         {aba === "conferir" && itens.length > 1 && (
           <span className="tv-setas">
@@ -335,6 +346,27 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, aoMandado = nu
           )}
         </div>
       ) : <p className="vazio tv-vazio">Primeira revisão: não há lista de itens para conferir. Assista e, se precisar, deixe notas.</p>)}
+      {aba === "edicao" && (
+        <div className="tv-notas-rola">
+          {ned.notas.length ? (
+            <>
+              <p className="tv-ned-cab">A conversa de edição deixou{ned.entrega && !Number.isNaN(Date.parse(ned.entrega)) ? ` na entrega de ${new Date(ned.entrega).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", " às")}` : " na entrega"}. Só para ler.</p>
+              <ul className="tv-ned">
+                {ned.notas.map((n, i) => (
+                  <li key={i}>
+                    <div className="tv-ned-topo">
+                      <b className={`tv-ned-tipo t-${n.tipo}`}>{TIPOS_NOTA_EDICAO[n.tipo]}</b>
+                      {n.de != null ? <button className="tv-ned-ir" onClick={() => ir(n.de)} aria-label={`Ir para ${tempoCurto(n.de)} no vídeo`}>{IconeG("tocar", 14)}{tempoCurto(n.de)}</button> : <span className="fraco">vídeo todo</span>}
+                    </div>
+                    <p>{n.texto}</p>
+                    {n.onde && <span className="fraco">{n.onde}</span>}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : <p className="vazio"><b>A conversa não deixou nota neste vídeo.</b> Quando ela deixar algo para olhar, uma escolha ou o que ficou de fora, aparece aqui.</p>}
+        </div>
+      )}
       {aba === "notas" && (
         <div className="tv-notas-rola">
           <ul className="tv-notas">

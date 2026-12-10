@@ -109,3 +109,21 @@ describe("itens em ordem de tempo e a agulha antes (06/12/2026)", () => {
     expect(antesDoItem(NaN)).toBe(0);
   });
 });
+
+import { marcaNotasEdicao, notasDaEdicao, tempoCurto } from "../src/revisao/celular.js";
+describe("notas da edição no celular", () => {
+  it("só passa nota no formato certo, sem tempo vira vídeo todo", () => {
+    const ne = notasDaEdicao({ notasEdicao: { entrega: "2026-12-10T08:15:00-03:00", notas: [
+      { tipo: "olhe", texto: " Reflexo ", de: 42.5, onde: "B-roll" }, { tipo: "fora", texto: "Sem foto" }, { tipo: "xx", texto: "não" }, { tipo: "olhe", texto: "" }, null,
+    ] } });
+    expect(ne.notas).toEqual([{ tipo: "olhe", texto: "Reflexo", de: 42.5, onde: "B-roll" }, { tipo: "fora", texto: "Sem foto", de: null, onde: "" }]);
+    expect(notasDaEdicao(null)).toEqual({ entrega: null, notas: [] });
+    expect(notasDaEdicao({ notasEdicao: { notas: "x" } }).notas).toEqual([]);
+  });
+  it("a marca muda com bilhete novo e o tempo é curto", () => {
+    const a = notasDaEdicao({ notasEdicao: { entrega: "1", notas: [{ tipo: "olhe", texto: "a" }] } });
+    const b = notasDaEdicao({ notasEdicao: { entrega: "2", notas: [{ tipo: "olhe", texto: "a" }] } });
+    expect(marcaNotasEdicao(a)).not.toBe(marcaNotasEdicao(b));
+    expect(tempoCurto(42.5)).toBe("0:42"); expect(tempoCurto(60.2)).toBe("1:00");
+  });
+});
