@@ -176,3 +176,25 @@ describe("celularzinho do cartão (cópia leve)", () => {
     expect(estadoDaCopia({ fazendo: true }).pronta).toBe(false);
   });
 });
+
+import { lancadoNoDia, somaLancadaHoje } from "../src/revisao/lancamento.js";
+describe("soma do que entrou no Ritmo hoje (10/12/2026)", () => {
+  const agora = new Date(2026, 11, 10, 11, 40); // 10/12 11h40 no relógio do aparelho
+  // o caso real: andressa-384 lançada em 09/12 e aprovada de novo hoje (alteração); kelen-389 lançada hoje
+  const livro = {
+    "andressa-384": { cliente: "fabio", valor: 70, lancadoEm: [new Date(2026, 11, 9, 17, 35).toISOString()] },
+    "kelen-389": { cliente: "wide", valor: 50, lancadoEm: [new Date(2026, 11, 10, 8, 25).toISOString()] },
+    "sem-data": { cliente: "wide", valor: 40 },
+    "desfeito": { cliente: "wide", valor: 30, desfeito: true, lancadoEm: [new Date(2026, 11, 10, 9, 0).toISOString()] },
+  };
+  const aprovados = ["andressa-384", "kelen-389", "sem-data", "desfeito"].map((slug) => ({ slug }));
+  it("só soma o lançado hoje", () => {
+    expect(somaLancadaHoje(aprovados, livro, agora)).toBe(50);
+    expect(somaLancadaHoje(aprovados, null, agora)).toBe(0);
+  });
+  it("o dia é o do aparelho, não o UTC", () => {
+    expect(lancadoNoDia({ lancadoEm: [new Date(2026, 11, 9, 23, 30).toISOString()] }, agora)).toBe(false); // 09/12 23h30 no aparelho (já é 10/12 no UTC)
+    expect(lancadoNoDia({ lancadoEm: [new Date(2026, 11, 9, 17, 0).toISOString(), new Date(2026, 11, 10, 10, 0).toISOString()] }, agora)).toBe(true);
+    expect(lancadoNoDia({}, agora)).toBe(false);
+  });
+});

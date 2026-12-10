@@ -105,3 +105,18 @@ export function textoDoLivro(l) {
   const mes = MESES[Number(String(l.ym ?? "").slice(5, 7)) - 1] ?? l.ym;
   return `${nomes[l.cliente] ?? l.cliente}, aba ${mes} · “${l.headline}” · ${reais(l.valor)}`;
 }
+
+// Quanto entrou no Ritmo HOJE (Joel, 10/12/2026): a alteração aprovada hoje de um vídeo lançado ontem aparecia em
+// "Aprovados hoje" e somava o valor de ontem no total do dia. Só conta o registro cujo último lançamento (`lancadoEm`, que o
+// Ritmo manda no resumo) é do dia de hoje, no relógio do aparelho; sem data, não conta.
+export function lancadoNoDia(reg, agora = new Date()) {
+  const horas = Array.isArray(reg?.lancadoEm) ? reg.lancadoEm.filter((h) => typeof h === "string") : [];
+  const ult = horas.length ? horas.slice().sort().at(-1) : null;
+  return !!ult && !Number.isNaN(Date.parse(ult)) && diaLocal(new Date(ult)) === diaLocal(agora);
+}
+export function somaLancadaHoje(aprovados, livro, agora = new Date()) {
+  return (aprovados ?? []).reduce((t, v) => {
+    const reg = livro?.[v.slug];
+    return reg && !reg.desfeito && !reg.sumiu && Number.isFinite(Number(reg.valor)) && lancadoNoDia(reg, agora) ? t + Number(reg.valor) : t;
+  }, 0);
+}

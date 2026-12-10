@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import { horaCurta } from "./demandas/logica.js";
 import { agenciaDe, aprovadosHoje, detalhe, emEdicao, estaParaRevisar, estadoCurto, estadoDaCopia, etiqueta, nomeUnico, porMes, quando, soDaAgencia } from "./revisao/logica.js";
-import { LIGADO_EM, proposta, textoDoLivro } from "./revisao/lancamento.js";
+import { LIGADO_EM, proposta, somaLancadaHoje, textoDoLivro } from "./revisao/lancamento.js";
 import { SIGLAS } from "./casca-logica.js";
 import { AGENCIAS } from "./demandas/logica.js";
 import { Icone } from "./marca.jsx";
@@ -581,8 +581,8 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
       <ul>{g.videos.map(linhaTodos)}</ul>
     </section>
   ));
-  // quanto entrou no Ritmo hoje por aqui (só soma o que o livro do Ritmo confirma; lançamento desfeito não conta)
-  const lancadoHoje = aprovados.reduce((t, v) => { const reg = lancamento?.livro?.[v.slug]; return reg && !reg.desfeito && !reg.sumiu && Number.isFinite(Number(reg.valor)) ? t + Number(reg.valor) : t; }, 0);
+  // quanto entrou no Ritmo hoje por aqui (só soma o que o livro do Ritmo confirma como lançado HOJE; desfeito não conta)
+  const lancadoHoje = somaLancadaHoje(aprovados, lancamento?.livro);
   const porAgencia = filtro ? [] : Object.keys(AGENCIAS).map((ag) => ({ ag, n: soDaAgencia(divididos.revisar, ag).length })).filter((x) => x.n > 0);
   const aprovadosBloco = (
     <section className="cartao rv-bloco">
