@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import { horaCurta } from "./demandas/logica.js";
 import { agenciaDe, aprovadosHoje, detalhe, emEdicao, estaParaRevisar, estadoCurto, estadoDaCopia, etiqueta, nomeUnico, porMes, quando, soDaAgencia } from "./revisao/logica.js";
-import { LIGADO_EM, proposta, somaLancadaHoje, textoDoLivro } from "./revisao/lancamento.js";
+import { LIGADO_EM, proposta, quandoLancado, somaLancadaHoje, textoDoLivro } from "./revisao/lancamento.js";
 import { SIGLAS } from "./casca-logica.js";
 import { AGENCIAS } from "./demandas/logica.js";
 import { Icone } from "./marca.jsx";
@@ -125,16 +125,22 @@ function Aprovado({ v, lancamento }) {
   const fazer = async (f) => { setOcupado(true); setErro(""); try { const res = await f(); if (res && res.ok === false) setErro(res.motivo ?? "Não deu agora."); } finally { setOcupado(false); } };
   const lancar = () => fazer(() => lancamento.lancar(v));
   const recusa = lancamento?.recusa(v.slug);
-  let texto, botao = null;
+  const lanc = quandoLancado(reg);
+  let texto, botao = null, jaLancado = false;
   if (reg && !reg.desfeito && reg.sumiu) {
     // (auditoria C18, 2026-12-06) o livro diz lançado, mas o vídeo foi apagado à mão no Ritmo: sozinho não volta
-    texto = `Foi lançado no Ritmo (${textoDoLivro(reg)}), mas o vídeo foi apagado lá depois. Se foi sem querer, lance de novo.`;
+    texto = `Foi lançado no Ritmo${lanc.texto ? ` ${lanc.texto}` : ""} (${textoDoLivro(reg)}), mas o vídeo foi apagado lá depois. Se foi sem querer, lance de novo.`;
     // o Ritmo confere se já há um lançado à mão igual (motivo comum de ter apagado): aí pede a confirmação
     botao = /à mão/.test(erro)
       ? <button className="botao" disabled={ocupado} onClick={() => fazer(() => lancamento.lancar(v, { mesmoAssim: true }))}>Lançar mesmo assim</button>
       : <button className="botao" disabled={ocupado} onClick={lancar}>Lançar de novo</button>;
+  } else if (reg && !reg.desfeito && !lanc.hoje) {
+    // (Joel, 10/12/2026, opção A) aprovado hoje mas lançado em outro dia: é alteração de um vídeo já lançado. Mostra
+    // quando entrou e NÃO oferece Desfazer, que apagaria o lançamento certo.
+    texto = `Alteração: já lançado no Ritmo${lanc.texto ? ` ${lanc.texto}` : " antes"} (${textoDoLivro(reg)}). Não lança de novo.`;
+    jaLancado = true;
   } else if (reg && !reg.desfeito) {
-    texto = `Lançado no Ritmo: ${textoDoLivro(reg)}${prop.semDuracao ? ". Não consegui medir a duração: se tiver mais de 2 minutos, acerte o valor no Ritmo" : ""}`;
+    texto = `Lançado no Ritmo ${lanc.texto}: ${textoDoLivro(reg)}${prop.semDuracao ? ". Não consegui medir a duração: se tiver mais de 2 minutos, acerte o valor no Ritmo" : ""}`;
     botao = <button className="botao pequeno" disabled={ocupado} onClick={() => fazer(() => lancamento.desfazer(v.slug))}>Desfazer</button>;
   } else if (reg?.desfeito) {
     texto = "Lançamento desfeito: não está no Ritmo.";
@@ -154,7 +160,7 @@ function Aprovado({ v, lancamento }) {
   } else texto = "Lançando no Ritmo…";
   return (
     <li className="rv-linha rv-aprovado">
-      <span className={`rv-ok${reg && !reg.desfeito && !reg.sumiu ? "" : " espera"}`} aria-hidden="true">{Icone.ok}</span>
+      <span className={`rv-ok${reg && !reg.desfeito && !reg.sumiu && !jaLancado ? "" : " espera"}`} aria-hidden="true">{jaLancado ? Icone.atualizar : Icone.ok}</span>
       <span className="rv-nome"><b>{nomeUnico(v)}</b>
         <span className="suave rv-sub solto">{texto}</span>
         {erro && <span className="rv-erro" role="alert">{erro}</span>}

@@ -120,3 +120,16 @@ export function somaLancadaHoje(aprovados, livro, agora = new Date()) {
     return reg && !reg.desfeito && !reg.sumiu && Number.isFinite(Number(reg.valor)) && lancadoNoDia(reg, agora) ? t + Number(reg.valor) : t;
   }, 0);
 }
+
+// Quando o vídeo entrou no Ritmo, para mostrar na linha (Joel, 10/12/2026): "hoje às 08:25" ou "em 09/12 às 17:35".
+// `hoje` diz se o último lançamento é de hoje: só esse ganha Desfazer em "Aprovados hoje" e entra no total do dia; o de
+// outro dia, num vídeo aprovado hoje, é alteração de um vídeo já lançado e não pode ser desfeito dali (apagaria o certo).
+export function quandoLancado(reg, agora = new Date()) {
+  const horas = Array.isArray(reg?.lancadoEm) ? reg.lancadoEm.filter((h) => typeof h === "string" && !Number.isNaN(Date.parse(h))) : [];
+  if (!horas.length) return { hoje: false, texto: "" };
+  const d = new Date(horas.slice().sort().at(-1));
+  const p = (n) => String(n).padStart(2, "0");
+  const hora = `${p(d.getHours())}:${p(d.getMinutes())}`;
+  const hoje = diaLocal(d) === diaLocal(agora);
+  return { hoje, texto: hoje ? `hoje às ${hora}` : `em ${p(d.getDate())}/${p(d.getMonth() + 1)} às ${hora}` };
+}

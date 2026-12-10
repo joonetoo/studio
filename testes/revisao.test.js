@@ -198,3 +198,17 @@ describe("soma do que entrou no Ritmo hoje (10/12/2026)", () => {
     expect(lancadoNoDia({}, agora)).toBe(false);
   });
 });
+
+import { quandoLancado } from "../src/revisao/lancamento.js";
+describe("quando o vídeo entrou no Ritmo (10/12/2026)", () => {
+  const agora = new Date(2026, 11, 10, 11, 40);
+  it("hoje ganha a hora; outro dia ganha data e hora", () => {
+    expect(quandoLancado({ lancadoEm: [new Date(2026, 11, 10, 8, 25).toISOString()] }, agora)).toEqual({ hoje: true, texto: "hoje às 08:25" });
+    expect(quandoLancado({ lancadoEm: [new Date(2026, 11, 9, 17, 35).toISOString()] }, agora)).toEqual({ hoje: false, texto: "em 09/12 às 17:35" });
+  });
+  it("sem data não é de hoje (não ganha Desfazer)", () => {
+    expect(quandoLancado({}, agora)).toEqual({ hoje: false, texto: "" });
+    expect(quandoLancado(null, agora)).toEqual({ hoje: false, texto: "" });
+    expect(quandoLancado({ lancadoEm: ["lixo"] }, agora)).toEqual({ hoje: false, texto: "" });
+  });
+});

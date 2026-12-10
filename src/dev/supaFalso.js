@@ -37,6 +37,7 @@ function listaFalsa() {
       vid("livia-prates-dez-s04", "WIDE · Dra. Lívia Prates (dez S04)", "351 · dez S04 · Título curto (Wide)", 19, { notas: 1 }),
       vid("juliana-prado-2", "FÁBIO · Juliana Prado 2 (06/12)", "349 · rotina de exemplo", 20, { conferir: { itens: 2, pendentes: 0, rodada: 2 } }),
       vid("livia-prates-dez-s03", "WIDE · Dra. Lívia Prates (dez S03)", "347 · dez S03 · Vídeo aprovado hoje (Wide)", 30, { emoji: "✅", titulo: "✅ WIDE · Dra. Lívia Prates (dez S03)", aprovado: haHoras(0.5), travado: true }),
+      vid("paciente-vid02", "FÁBIO · Paciente Exemplo 2 (alteração do Fábio)", "384 · A paciente que voltou (vid02)", 26, { emoji: "✅", titulo: "✅ FÁBIO · Paciente Exemplo 2 (alteração do Fábio)", aprovado: haHoras(0.8), travado: true }),
       vid("pedro-6-videos-01", "WAD · Dr. Pedro (vídeo 1)", "340 · institucional", 24 * 9, { emoji: "✅", titulo: "✅ WAD · Dr. Pedro (vídeo 1)", aprovado: haHoras(24 * 8), travado: true }),
       vid("marina-couto-1", "FÁBIO · Marina Couto 1", "331 · exemplo antigo", 24 * 40, { emoji: "🗄️", titulo: "🗄️ FÁBIO · Marina Couto 1", aprovado: haHoras(24 * 39), travado: true }),
     ],
