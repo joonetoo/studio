@@ -5,6 +5,7 @@
 // e gravação condicional (só grava se a linha não mudou desde a leitura; senão lê de novo e refaz).
 import { supabase } from "../supa.js";
 import { LINHA_AVULSOS } from "./avulsos.js";
+import { LINHA_VALORES, lerValores } from "../revisao/valores.js";
 
 export const LINHA_PEDIDOS = "demandas-pedidos-v1";
 export const LINHA_MAC = "demandas-mac-v1";
@@ -169,4 +170,31 @@ export async function mudarCelular(mudar) {
     await espera(300 + Math.random() * 500);
   }
   throw new Error("o interruptor mudou várias vezes seguidas");
+}
+
+// Valor fora do padrão (10/12/2026): a linha `studio-valores-v1`, que o app (ficha em Demandas) e a ponte do Mac (pedido
+// ao Jota) gravam. Mesmo jeito dos avulsos: lê, recusa formato estranho (não grava por cima), aplica a mudança em cima do
+// que está lá agora e grava condicionado ao carimbo. Falha de leitura nunca vira "linha vazia". Nada mudou = não grava.
+export async function mudarValores(mudar) {
+  for (let t = 0; t < 5; t++) {
+    const l = await lerLinha(LINHA_VALORES);
+    if (!l.ok) throw new Error("sem conexão com a nuvem");
+    if (lerValores(l.valor) === null) throw new Error("os valores na nuvem estão num formato estranho");
+    const valor = mudar(l.valor);
+    if (valor === l.valor || JSON.stringify(valor) === JSON.stringify(l.valor)) return { valor: l.valor, carimbo: l.carimbo };
+    if (!valor || typeof valor !== "object" || lerValores(valor) === null) throw new Error("mudança inválida");
+    const agora = new Date().toISOString();
+    if (l.valor === null) {
+      const { error } = await supabase.from("app_data").insert({ id: LINHA_VALORES, data: valor, updated_at: agora });
+      if (!error) return { valor, carimbo: agora };
+      if (!/duplicate|conflict|23505/i.test(`${error.code} ${error.message}`)) throw error;
+    } else {
+      const { data, error } = await supabase.from("app_data").update({ data: valor, updated_at: agora })
+        .eq("id", LINHA_VALORES).eq("updated_at", l.carimbo).select("updated_at");
+      if (error) throw error;
+      if (data && data.length) return { valor, carimbo: agora };
+    }
+    await espera(300 + Math.random() * 500);
+  }
+  throw new Error("os valores mudaram várias vezes seguidas");
 }

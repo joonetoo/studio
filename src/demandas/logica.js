@@ -57,7 +57,8 @@ const quandoTexto = (d) => {
 };
 
 // O recado que chega na conversa do Jota. A fala do Joel vai sem mudar uma palavra.
-export function textoPedido({ cards, fala, quando = new Date(), aparelho = "Mac" }) {
+// `valorDe(card)` → { valor, de } | null: o valor fora do padrão anotado na ficha (10/12/2026) vai escrito no pedido
+export function textoPedido({ cards, fala, quando = new Date(), aparelho = "Mac", valorDe = () => null, clienteDe = (c) => c.cli }) {
   const n = cards.length;
   // Sem card escolhido (Joel, 05/12/2026): pedido só falado, de vídeo que não está em quadro nenhum.
   if (!n) return [
@@ -75,8 +76,13 @@ export function textoPedido({ cards, fala, quando = new Date(), aparelho = "Mac"
       const ag = AGENCIAS[c.ag]?.nome ?? c.ag;
       const tit = c.tit ? `: "${c.tit}"` : "";
       const pz = c.prazo ? ` (prazo ${ddmm(c.prazo)})` : "";
-      return `${i + 1}. ${ag} · ${c.cli}${tit}${pz} ${c.url}`;
+      const val = valorDe(c);
+      const rs = val ? ` · valor no Ritmo: R$ ${Number(val.valor).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (fora do padrão; ${val.de === "cliente" ? `vale para todo vídeo de ${clienteDe(c)}` : "anotado só neste card"})` : "";
+      return `${i + 1}. ${ag} · ${c.cli}${tit}${pz} ${c.url}${rs}`;
     }),
+    ...(cards.some((c) => c.ag !== "avulso" && valorDe(c)?.de === "card")
+      ? ["", 'Valor anotado só no card: quando o vídeo dele existir, anote no vídeo (guias/conversas.md, "Valor fora do padrão"): node scripts/demandas-ponte.mjs valor --video <slug> --valor <valor>.']
+      : []),
     "",
     fala && fala.trim()
       ? `O que o Joel falou, sem mudar uma palavra:\n${fala.trim()}`

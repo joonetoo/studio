@@ -1,4 +1,6 @@
 import { createPortal } from "react-dom";
+import ValorFicha from "./ValorFicha.jsx";
+import { AG_FIXAS, valorDoCard, clienteDoCard } from "../revisao/valores.js";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AGENCIAS, ESTADOS_JOTA, alternar, estadoDoPedido, horaCurta, jotaDoCard, pedidoRecente, prazoInfo, textoPedido } from "./logica.js";
 import { acrescentarPedido } from "./nuvem.js";
@@ -29,7 +31,7 @@ const DESFAZER_S = 5; // Joel, 05/12/2026: 10 s era muito
 const TRES_MIN = 3 * 60 * 1000;
 const MAX_POR_SECAO = 60;
 
-export default function Demandas({ d, av, celular, largo = false, acordado, aoAtencao, travado, vaga, aoPedido }) {
+export default function Demandas({ d, av, valores = null, padroes = null, celular, largo = false, acordado, aoAtencao, travado, vaga, aoPedido }) {
   const { quadros, lendo, erroQuadros, mac, pedidos, atualizarQuadros, atualizarFila, rapidoAte } = d;
   const [selecao, setSelecao] = useState(() => ler(LOCAL.selecao, []));
   const [fala, setFala] = useState(() => ler(LOCAL.fala, ""));
@@ -222,7 +224,7 @@ export default function Demandas({ d, av, celular, largo = false, acordado, aoAt
     const cards = selecaoParaMandar(selecao, itensAv, av?.ok === true && !av?.estranho); // linha em formato estranho não é "fresca"
     if (!cards.length && !fala.trim()) { setSelecao(cards); setAviso({ texto: "O avulso escolhido foi concluído ou apagado. Escolha outro vídeo ou diga o que é para fazer.", tom: "neutro" }); return; }
     if (cards.length !== selecao.length) setSelecao(cards);
-    const pedido = { id: `p${quando.getTime()}`, criado: quando.toISOString(), aparelho, cards, fala: fala.trim(), texto: textoPedido({ cards, fala, quando, aparelho }) };
+    const pedido = { id: `p${quando.getTime()}`, criado: quando.toISOString(), aparelho, cards, fala: fala.trim(), texto: textoPedido({ cards, fala, quando, aparelho, valorDe: (c) => (valores?.vals ? valorDoCard(valores.vals, c) : null), clienteDe: clienteDoCard }) };
     setAviso(null);
     setEnvio({ pedido, restam: DESFAZER_S });
   };
@@ -262,8 +264,11 @@ export default function Demandas({ d, av, celular, largo = false, acordado, aoAt
       const n = ordemDe.get(c.id);
       const pz = prazoInfo(c.prazo);
       const j = jotaDoCard(c, jota);
+      // valor fora do padrão (10/12/2026): a faixa "Valor no Ritmo" embaixo do card de cliente fixo ainda por fazer
+      const temValor = AG_FIXAS.includes(c.ag) && !c.feito && !c.alt && j !== "ok" && !!valores;
       return (
-        <li key={c.id}>
+        <li key={c.id} className={temValor ? "tem-valor" : undefined}>
+          <div className="dm-caixa">
           <button className={`dm-card${n ? " escolhido" : ""}${c.feito || j === "ok" ? " apagado" : ""}`} onClick={() => tocar(c)} aria-pressed={!!n}>
             {n ? <span className="ordem" aria-label={`Posição ${n} no pedido`}>{n}</span> : celular ? <span className="ordem vazia" aria-hidden="true" /> : null}
             <span className="dm-cli">{celular && <span className={`bolinha pequena ag-${c.ag}`} aria-hidden="true">{SIGLAS[c.ag] ?? ""}</span>}<span>{c.cli}</span></span>
@@ -275,6 +280,8 @@ export default function Demandas({ d, av, celular, largo = false, acordado, aoAt
             </span>
           </button>
           <button className="ler" aria-haspopup="dialog" onClick={() => (c.ag === "avulso" ? abrirAvulso((itensAv ?? []).find((a) => `avulso:${a.id}` === c.id) ?? null) : abrirCard(c, secao))}>{celular ? IconeG("ler", 20) : Icone.ler}{c.ag === "avulso" ? "Ver e editar" : celular ? "Ler o card" : "Ver o que está escrito"}</button>
+          </div>
+          {temValor && <ValorFicha card={c} valores={valores} padroes={padroes} celular={celular} />}
         </li>
       );
     };
@@ -321,7 +328,7 @@ export default function Demandas({ d, av, celular, largo = false, acordado, aoAt
     return visiveis.map((c) => coluna(c, !celular || filtro === "tudo"));
     // `tocar` muda junto com a trava (contagem e envio), que está na lista abaixo; o pedido parado ele lê na hora
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [colunas, ordemDe, jota, secaoDe, celular, filtro, emContagem, mandando, abrirCard, abrirAvulso, itensAv]);
+  }, [colunas, ordemDe, jota, secaoDe, celular, filtro, emContagem, mandando, abrirCard, abrirAvulso, itensAv, valores, padroes]);
 
   const ultimo = pedidos.filter((p) => !p?.conversa).at(-1); // as mensagens da conversa com o Jota não são pedido de vídeo
   const estUltimo = ultimo ? estadoDoPedido(ultimo, mac) : null;

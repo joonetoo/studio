@@ -14,6 +14,7 @@ import { useLancarNoRitmo } from "./revisao/useLancar.js";
 import { ColunaJota, TelaJota } from "./jota/Jota.jsx";
 import { LimitesCelular, LimitesMac } from "./limites/Limites.jsx";
 import { useAvulsos } from "./demandas/useAvulsos.js";
+import { useValores } from "./revisao/useValores.js";
 import { avulsosParaConcluir } from "./demandas/avulsos.js";
 import { destinoDoToque } from "./avisos/logica.js";
 import { AvisosAqui } from "./avisos/Avisos.jsx";
@@ -273,6 +274,7 @@ function Casca() {
   useEffect(() => { if (!celular && aba === "jota") setAba("demandas"); }, [celular, aba]);
   // o Ritmo carrega na primeira vez que a aba abre, ou já na abertura se ficou edição guardada no aparelho
   const r = useEspelho(aba === "revisao"); // a lista e as capas do Studio de revisão (espelho que o Mac publica)
+  const valores = useValores(); // valor fora do padrão anotado (ficha em Demandas, pedido ao Jota; 10/12/2026)
   const av = useAvulsos(); // demandas avulsas (05/12/2026): o quarto quadro da Demandas e o lançamento delas no Ritmo
   const [ritmoAberto, setRitmoAberto] = useState(() => aba === "ritmo" || temCaixaDoRitmo());
   const [pedidoParado, setPedidoParado] = useState(false);
@@ -303,7 +305,7 @@ function Casca() {
   const ritmoOrigem = useMemo(() => new URL(RITMO_URL, window.location.href).origin, []);
   const ritmo = useRitmo(quadro, ritmoAberto && ritmoCarregou, ritmoOrigem);
   // o efeito que lança sozinho mora em revisao/useLancar.js (C31: com teste); `recusados` é o que o Ritmo recusou
-  const recusados = useLancarNoRitmo({ r, av, ritmo, ritmoAberto, setRitmoAberto, versaoConferida, versaoNova });
+  const recusados = useLancarNoRitmo({ r, av, ritmo, ritmoAberto, setRitmoAberto, versaoConferida, versaoNova, valores });
   // avulso lançado no Ritmo = avulso concluído (sai de "Abertos" sozinho; o Joel pode reabrir)
   useEffect(() => {
     if (av.ok !== true || !ritmo.livro) return;
@@ -313,19 +315,23 @@ function Casca() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [av.ok, av.itens, ritmo.livro]);
   const lancamento = useMemo(() => ({
-    livro: ritmo.livro, pronto: ritmo.pronto, avulsos: av.itens,
+    livro: ritmo.livro, pronto: ritmo.pronto, avulsos: av.itens, padroes: ritmo.padroes, valores: valores.vals, valoresOk: valores.ok,
     recusa: (chave) => recusados.current.get(chave) ?? null,
     // mesmoAssim: o Joel confirmou depois do aviso "parece já estar no Ritmo, lançado à mão" (vídeo apagado lá e relançado)
     lancar: async (v, { mesmoAssim = false } = {}) => {
       if (!ritmoAberto) setRitmoAberto(true);
-      const res = await ritmo.pedir("lancar", { pedidos: [proposta(v, av.itens)], forcar: true, ...(mesmoAssim ? { mesmoAssim: true } : {}) });
+      const p = proposta(v, av.itens, valores.vals);
+      const res = await ritmo.pedir("lancar", { pedidos: [p], forcar: true, ...(mesmoAssim ? { mesmoAssim: true } : {}) });
       const falha = (res.falhas ?? [])[0];
+      if (res.ok && !falha && p.valorDe === "card") valores.usarCard(p.valorChave).catch(() => {});
       if (res.ok && !falha) recusados.current.delete(v.slug);
       return res.ok && !falha ? { ok: true } : { ok: false, motivo: falha?.motivo ?? res.motivo ?? "não deu para lançar agora" };
     },
     desfazer: (chave) => ritmo.pedir("desfazer", { chave }),
+    // "Abrir no Ritmo" (valor anotado diferente do que está lá, 10/12/2026); irParaRef é preenchido mais abaixo
+    abrirRitmo: () => irParaRef.current?.("ritmo"),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [ritmo.livro, ritmo.pronto, ritmo.pedir, ritmoAberto, av.itens]);
+  }), [ritmo.livro, ritmo.pronto, ritmo.pedir, ritmo.padroes, ritmoAberto, av.itens, valores.vals, valores.ok, valores.usarCard]);
 
   useEffect(() => { const t = setInterval(() => setMinuto((n) => n + 1), 60000); return () => clearInterval(t); }, []);
 
@@ -469,7 +475,7 @@ function Casca() {
           )}
           <section className="aba" hidden={aba !== "demandas"}>
             {celular && topoCel("Demandas")}
-            <Rede><Demandas d={d} av={av} celular={celular} largo={largo} acordado={acordado} aoAtencao={setPedidoParado} travado={travado} vaga={comJota ? vagaPedido : null} aoPedido={setComPedido} /></Rede>
+            <Rede><Demandas d={d} av={av} valores={valores} padroes={ritmo.padroes} celular={celular} largo={largo} acordado={acordado} aoAtencao={setPedidoParado} travado={travado} vaga={comJota ? vagaPedido : null} aoPedido={setComPedido} /></Rede>
           </section>
           <section className="aba" hidden={aba !== "revisao"}>
             {celular && !tela && topoCel("Revisar")}

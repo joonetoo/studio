@@ -10,6 +10,7 @@
 import { diaLocal } from "../demandas/logica.js";
 import { agenciaDe, nomeUnico, numeroETitulo } from "./logica.js";
 import { acharAvulso, tituloDe } from "../demandas/avulsos.js";
+import { valorDoVideo } from "./valores.js";
 
 // Só aprovações DEPOIS deste instante lançam sozinhas (os aprovados antes disso o Joel já lançou à mão).
 export const LIGADO_EM = "2026-12-04T17:35:00.000Z"; // 14h35 de 04/12/2026 (Brasília): a hora em que entrou no ar
@@ -26,7 +27,8 @@ const VID = /(?:\b|(?<=\d))vid\s?0*(\d{1,2})\b/i;
 export const vidDe = (...textos) => { for (const t of textos) { const m = VID.exec(String(t ?? "")); if (m) return `vid${p2(Number(m[1]))}`; } return null; };
 const ehAlteracao = (nome, v) => ALTERACAO.test(nome) || ALTERACAO.test(String(v.video ?? ""));
 
-export function proposta(v, avulsos = []) {
+// `valores`: o que está anotado em `studio-valores-v1`, já lido por lerValores (valores.js); null = não lido
+export function proposta(v, avulsos = [], valores = null) {
   const cliente = agenciaDe(v);
   const nome = nomeUnico(v);
   const resto = nome.replace(/^[^·]+·\s*/, ""); // tira "WIDE · "
@@ -85,15 +87,18 @@ export function proposta(v, avulsos = []) {
   // rodada de ajuste ANTES da primeira aprovação: é a primeira entrega e lança (Joel, 04/12/2026: o jan S03 da OM Spa
   // ficou sem lançar por causa disso). O livro do Ritmo continua impedindo o mesmo vídeo de entrar duas vezes.
   const alteracao = ehAlteracao(nome, v);
+  // valor fora do padrão anotado (ficha em Demandas ou pedido ao Jota, 10/12/2026): o Ritmo lança por ele
+  const vp = valorDoVideo(valores, v, cliente);
   return { ...base, headline, subcliente, semAuto: alteracao ? "é alteração de um vídeo já entregue e cobrado: não entra de novo no Ritmo" : null,
-    ...(cliente === "wide" && !Number.isFinite(Number(v.dur)) ? { semDuracao: true } : {}) };
+    ...(cliente === "wide" && !Number.isFinite(Number(v.dur)) && !vp ? { semDuracao: true } : {}),
+    ...(vp ? { valorProprio: vp.valor, valorDe: vp.de, valorChave: vp.chave } : {}) };
 }
 
 // Quais vídeos da lista devem lançar sozinhos agora: aprovados depois de LIGADO_EM, fora do livro do Ritmo e sem impedimento.
-export function aLancar(lista, livro, ligadoEm = LIGADO_EM, avulsos = []) {
+export function aLancar(lista, livro, ligadoEm = LIGADO_EM, avulsos = [], valores = null) {
   return (lista?.videos ?? [])
     .filter((v) => v.aprovado && Date.parse(v.aprovado) >= Date.parse(ligadoEm) && !(livro && livro[v.slug]))
-    .map((v) => proposta(v, avulsos)).filter((p) => !p.semAuto);
+    .map((v) => proposta(v, avulsos, valores)).filter((p) => !p.semAuto);
 }
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -103,7 +108,8 @@ export function textoDoLivro(l) {
   if (!l) return "";
   const nomes = { wide: "Wide", fabio: "Fábio", wad: "WAD", avulsos: "Avulsos" };
   const mes = MESES[Number(String(l.ym ?? "").slice(5, 7)) - 1] ?? l.ym;
-  return `${nomes[l.cliente] ?? l.cliente}, aba ${mes} · “${l.headline}” · ${reais(l.valor)}`;
+  // o valor que está no Ritmo agora (acertado à mão depois de lançar), senão o da hora de lançar (10/12/2026)
+  return `${nomes[l.cliente] ?? l.cliente}, aba ${mes} · “${l.headline}” · ${reais(valorNoRitmo(l))}`;
 }
 
 // Quanto entrou no Ritmo HOJE (Joel, 10/12/2026): a alteração aprovada hoje de um vídeo lançado ontem aparecia em
@@ -117,7 +123,8 @@ export function lancadoNoDia(reg, agora = new Date()) {
 export function somaLancadaHoje(aprovados, livro, agora = new Date()) {
   return (aprovados ?? []).reduce((t, v) => {
     const reg = livro?.[v.slug];
-    return reg && !reg.desfeito && !reg.sumiu && Number.isFinite(Number(reg.valor)) && lancadoNoDia(reg, agora) ? t + Number(reg.valor) : t;
+    const n = reg ? valorNoRitmo(reg) : NaN;
+    return reg && !reg.desfeito && !reg.sumiu && Number.isFinite(n) && lancadoNoDia(reg, agora) ? t + n : t;
   }, 0);
 }
 
@@ -132,4 +139,20 @@ export function quandoLancado(reg, agora = new Date()) {
   const hora = `${p(d.getHours())}:${p(d.getMinutes())}`;
   const hoje = diaLocal(d) === diaLocal(agora);
   return { hoje, texto: hoje ? `hoje às ${hora}` : `em ${p(d.getDate())}/${p(d.getMonth() + 1)} às ${hora}` };
+}
+
+// O valor que o vídeo tem no Ritmo agora: `valorAgora` quando o Joel acertou à mão depois (o Ritmo manda), senão o do livro.
+export function valorNoRitmo(reg) {
+  const a = Number(reg?.valorAgora);
+  return Number.isFinite(a) && typeof reg?.valorAgora === "number" ? a : Number(reg?.valor);
+}
+// Fora do padrão: o valor do Ritmo não é o padrão do cliente (`padroes` vem do Ritmo). Devolve o padrão, ou null.
+export function foraDoPadrao(reg, padroes) {
+  if (!reg || reg.cliente === "avulsos" || reg.avulso) return null;
+  const pad = typeof reg.padrao === "number" ? reg.padrao : Number(padroes?.[reg.cliente]);
+  const val = valorNoRitmo(reg);
+  if (!Number.isFinite(pad) || !Number.isFinite(val) || pad <= 0) return null;
+  // vídeo longo da WIDE (padrão + 5) não é "fora do padrão"
+  if (Math.abs(val - pad) < 0.005 || (reg.cliente === "wide" && Math.abs(val - pad - 5) < 0.005 && !reg.valorProprio)) return null;
+  return pad;
 }

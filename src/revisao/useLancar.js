@@ -5,7 +5,9 @@ import { aLancar } from "./lancamento.js";
 // 06/12/2026) para ter teste (testes/lancar.test.js). A casca só PEDE; quem lança e grava é o Ritmo, pelo caminho
 // protegido dele, e é o livro dele que diz o que já foi lançado. Devolve `recusados` (chave → motivo), que a tela usa.
 // `r`: a lista espelhada (useEspelho) · `av`: os avulsos (useAvulsos) · `ritmo`: { livro, pronto, pedir } (useRitmo).
-export function useLancarNoRitmo({ r, av, ritmo, ritmoAberto, setRitmoAberto, versaoConferida, versaoNova }) {
+// `valores`: { vals, ok, usarCard } (useValores, 10/12/2026): cliente fixo só lança sozinho com os valores anotados lidos
+// agora; lançado com o valor de um card, o card sai da linha (vale uma vez).
+export function useLancarNoRitmo({ r, av, ritmo, ritmoAberto, setRitmoAberto, versaoConferida, versaoNova, valores = null }) {
   const recusados = useRef(new Map()); // pedidos que o Ritmo recusou nesta abertura (não fica insistindo)
   const lancando = useRef(false);
   // chegou vídeo novo para lançar enquanto outro lançamento estava a caminho: ao terminar, olha de novo (antes, a
@@ -21,8 +23,8 @@ export function useLancarNoRitmo({ r, av, ritmo, ritmoAberto, setRitmoAberto, ve
     // só com a lista lida AGORA (não a guardada no aparelho) e, para avulso, os avulsos lidos agora: a lista guardada
     // pode ter uma aprovação que já caiu ou um valor que outro aparelho corrigiu (auditoria 06/12/2026, C06)
     if (r.ok !== true) return;
-    const ps = aLancar(r.lista, ritmo.livro ?? {}, undefined, av.itens)
-      .filter((p) => !recusados.current.has(p.chave) && (p.cliente !== "avulso" || av.ok === true));
+    const ps = aLancar(r.lista, ritmo.livro ?? {}, undefined, av.itens, valores?.vals ?? null)
+      .filter((p) => !recusados.current.has(p.chave) && (p.cliente !== "avulso" || av.ok === true) && (p.cliente === "avulso" || !valores || valores.ok === true));
     if (!ps.length) return;
     // só com este app na versão publicada (um app antigo guardado no aparelho lançaria com as regras velhas)
     if (!versaoConferida || versaoNova) return;
@@ -33,6 +35,11 @@ export function useLancarNoRitmo({ r, av, ritmo, ritmoAberto, setRitmoAberto, ve
     let depois = null;
     ritmo.pedir("lancar", { pedidos: ps }).then((res) => {
       for (const f of res.falhas ?? []) recusados.current.set(f.chave, f.motivo);
+      // o valor de um card vale uma vez: lançado, o card sai da linha (se falhar, tenta de novo no próximo lançamento)
+      if (res.ok !== false) {
+        const falhou = new Set((res.falhas ?? []).map((f) => f.chave));
+        for (const p of ps) if (p.valorDe === "card" && !falhou.has(p.chave)) valores?.usarCard?.(p.valorChave).catch(() => {});
+      }
       // o Ritmo não conseguiu conferir a nuvem (sinal ruim, edição subindo): nada foi lançado; tenta de novo em 20 s
       if (res.ok === false) depois = setTimeout(() => setTentativa((n) => n + 1), 20000);
     }).finally(() => {
@@ -41,6 +48,6 @@ export function useLancarNoRitmo({ r, av, ritmo, ritmoAberto, setRitmoAberto, ve
       if (perdeuVez.current) { perdeuVez.current = false; setVolta((n) => n + 1); }
     });
     return () => { if (depois) clearTimeout(depois); };
-  }, [r.lista, r.ok, ritmo.livro, ritmo.pronto, ritmo.pedir, ritmoAberto, versaoConferida, versaoNova, tentativa, volta, av.itens, av.ok]);
+  }, [r.lista, r.ok, ritmo.livro, ritmo.pronto, ritmo.pedir, ritmoAberto, versaoConferida, versaoNova, tentativa, volta, av.itens, av.ok, valores?.vals, valores?.ok]);
   return recusados;
 }

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 // Os recados só valem entre este app e o endereço do Ritmo.
 export function useRitmo(quadro, carregou, origem) {
   const [livro, setLivro] = useState(null); // null = o Ritmo ainda não respondeu
+  const [padroes, setPadroes] = useState(null); // valor padrão de cada cliente fixo, que o Ritmo manda junto do livro (10/12/2026)
   const [pronto, setPronto] = useState(false); // o Ritmo já leu os dados dele (sem isso ele não lança nada)
   const espera = useRef(new Map());
   const conta = useRef(0);
@@ -19,6 +20,7 @@ export function useRitmo(quadro, carregou, origem) {
       const r = ev.data;
       if (r.livro && typeof r.livro === "object") {
         setLivro(r.livro);
+        if (r.padroes && typeof r.padroes === "object") setPadroes(r.padroes);
         marca.current = typeof r.livroMarca === "string" ? r.livroMarca : null;
       } else if (typeof r.livroMarca === "string" && r.livroMarca !== marca.current) {
         // não bate com o que temos e não veio o livro (a resposta saiu antes de outra mudar o livro): pergunta de novo
@@ -53,5 +55,5 @@ export function useRitmo(quadro, carregou, origem) {
     return () => clearInterval(t);
   }, [carregou, pedir, pronto]);
 
-  return { livro, pronto, pedir };
+  return { livro, padroes, pronto, pedir };
 }

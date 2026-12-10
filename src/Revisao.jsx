@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import { horaCurta } from "./demandas/logica.js";
 import { agenciaDe, aprovadosHoje, detalhe, emEdicao, estaParaRevisar, estadoCurto, estadoDaCopia, etiqueta, nomeUnico, porMes, quando, soDaAgencia } from "./revisao/logica.js";
-import { LIGADO_EM, proposta, quandoLancado, somaLancadaHoje, textoDoLivro } from "./revisao/lancamento.js";
+import { LIGADO_EM, foraDoPadrao, proposta, quandoLancado, somaLancadaHoje, textoDoLivro, valorNoRitmo } from "./revisao/lancamento.js";
+import { reais, reaisCurto } from "./revisao/valores.js";
 import { SIGLAS } from "./casca-logica.js";
 import { AGENCIAS } from "./demandas/logica.js";
 import { Icone } from "./marca.jsx";
@@ -121,12 +122,15 @@ function Aprovado({ v, lancamento }) {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const reg = lancamento?.livro?.[v.slug] ?? null;
-  const prop = useMemo(() => proposta(v, lancamento?.avulsos), [v, lancamento?.avulsos]);
+  const prop = useMemo(() => proposta(v, lancamento?.avulsos, lancamento?.valores), [v, lancamento?.avulsos, lancamento?.valores]);
   const fazer = async (f) => { setOcupado(true); setErro(""); try { const res = await f(); if (res && res.ok === false) setErro(res.motivo ?? "Não deu agora."); } finally { setOcupado(false); } };
   const lancar = () => fazer(() => lancamento.lancar(v));
   const recusa = lancamento?.recusa(v.slug);
   const lanc = quandoLancado(reg);
-  let texto, botao = null, jaLancado = false;
+  let texto, botao = null, jaLancado = false, pilula = null, aviso = null;
+  // valor fora do padrão (10/12/2026): o padrão do cliente vem do Ritmo; a pílula aparece no lançado e no que vai lançar
+  const padrao = prop.cliente && prop.cliente !== "avulso" ? Number(lancamento?.padroes?.[prop.cliente]) : NaN;
+  const vaiPor = prop.valorProprio && !reg ? ` Vai entrar por ${reais(prop.valorProprio)}${Number.isFinite(padrao) && padrao !== prop.valorProprio ? ` (fora do padrão, ${reaisCurto(padrao)})` : ""}.` : "";
   if (reg && !reg.desfeito && reg.sumiu) {
     // (auditoria C18, 2026-12-06) o livro diz lançado, mas o vídeo foi apagado à mão no Ritmo: sozinho não volta
     texto = `Foi lançado no Ritmo${lanc.texto ? ` ${lanc.texto}` : ""} (${textoDoLivro(reg)}), mas o vídeo foi apagado lá depois. Se foi sem querer, lance de novo.`;
@@ -142,27 +146,37 @@ function Aprovado({ v, lancamento }) {
   } else if (reg && !reg.desfeito) {
     texto = `Lançado no Ritmo ${lanc.texto}: ${textoDoLivro(reg)}${prop.semDuracao ? ". Não consegui medir a duração: se tiver mais de 2 minutos, acerte o valor no Ritmo" : ""}`;
     botao = <button className="botao pequeno" disabled={ocupado} onClick={() => fazer(() => lancamento.desfazer(v.slug))}>Desfazer</button>;
+    const pad = foraDoPadrao(reg, lancamento?.padroes);
+    if (pad !== null) pilula = `fora do padrão (${reaisCurto(pad)})`;
+    // o valor anotado mudou depois de lançar: o Studio não mexe no Ritmo sozinho, só avisa
+    if (prop.valorProprio && Math.abs(prop.valorProprio - valorNoRitmo(reg)) >= 0.005) {
+      aviso = `O valor anotado agora é ${reais(prop.valorProprio)}, mas o Ritmo tem ${reais(valorNoRitmo(reg))}: acerte lá.`;
+      botao = <>{botao}{lancamento?.abrirRitmo && <button className="botao pequeno" onClick={lancamento.abrirRitmo}>Abrir no Ritmo</button>}</>;
+    }
   } else if (reg?.desfeito) {
     texto = "Lançamento desfeito: não está no Ritmo.";
     botao = <button className="botao" disabled={ocupado} onClick={lancar}>Lançar no Ritmo</button>;
   } else if (!lancamento || lancamento.livro === null) {
     texto = "Esperando o Ritmo abrir para conferir o lançamento…";
   } else if (recusa) {
-    texto = `Não lancei: ${recusa}.`;
+    texto = `Não lancei: ${recusa}.${vaiPor}`;
     // já lançado à mão (o Ritmo achou): o botão é para quem tem certeza de que é outro vídeo
     botao = <button className="botao" disabled={ocupado} onClick={lancar}>{/à mão/.test(recusa) ? "Lançar mesmo assim" : "Tentar de novo"}</button>;
   } else if (prop.semAuto) {
-    texto = `${prop.semAuto[0].toUpperCase()}${prop.semAuto.slice(1)}.`;
+    texto = `${prop.semAuto[0].toUpperCase()}${prop.semAuto.slice(1)}.${vaiPor}`;
     botao = prop.cliente ? <button className="botao" disabled={ocupado} onClick={lancar}>Lançar mesmo assim</button> : null;
   } else if (Date.parse(v.aprovado) < Date.parse(LIGADO_EM)) {
     texto = "Aprovado antes de o lançamento automático existir. Se você já lançou à mão, não precisa fazer nada.";
     botao = <button className="botao" disabled={ocupado} onClick={lancar}>Lançar no Ritmo</button>;
-  } else texto = "Lançando no Ritmo…";
+  } else if (prop.cliente && prop.cliente !== "avulso" && lancamento?.valoresOk !== true) {
+    texto = lancamento?.valoresOk === false ? "Não consegui ler os valores anotados na nuvem: espero para não lançar com o valor errado." : "Conferindo os valores anotados antes de lançar…";
+  } else texto = `Lançando no Ritmo…${vaiPor}`;
   return (
     <li className="rv-linha rv-aprovado">
       <span className={`rv-ok${reg && !reg.desfeito && !reg.sumiu && !jaLancado ? "" : " espera"}`} aria-hidden="true">{jaLancado ? Icone.atualizar : Icone.ok}</span>
       <span className="rv-nome"><b>{nomeUnico(v)}</b>
-        <span className="suave rv-sub solto">{texto}</span>
+        <span className="suave rv-sub solto">{texto}{pilula && <> <span className="rv-fora">{pilula}</span></>}</span>
+        {aviso && <span className="rv-erro" role="status">{aviso}</span>}
         {erro && <span className="rv-erro" role="alert">{erro}</span>}
         {botao && <span className="rv-acoes">{botao}</span>}</span>
     </li>

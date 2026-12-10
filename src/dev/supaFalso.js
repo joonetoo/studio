@@ -37,6 +37,7 @@ function listaFalsa() {
       vid("livia-prates-dez-s04", "WIDE · Dra. Lívia Prates (dez S04)", "351 · dez S04 · Título curto (Wide)", 19, { notas: 1 }),
       vid("juliana-prado-2", "FÁBIO · Juliana Prado 2 (06/12)", "349 · rotina de exemplo", 20, { conferir: { itens: 2, pendentes: 0, rodada: 2 } }),
       vid("livia-prates-dez-s03", "WIDE · Dra. Lívia Prates (dez S03)", "347 · dez S03 · Vídeo aprovado hoje (Wide)", 30, { emoji: "✅", titulo: "✅ WIDE · Dra. Lívia Prates (dez S03)", aprovado: haHoras(0.5), travado: true }),
+      vid("kelen-390", "WIDE · Kelen Marques (Dinâmico 3)", "390 · Dinâmico 3 (dez): hidratantes", 20, { emoji: "✅", titulo: "✅ WIDE · Kelen Marques (Dinâmico 3)", aprovado: haHoras(0.3), travado: true, dur: 45 }),
       vid("paciente-vid02", "FÁBIO · Paciente Exemplo 2 (alteração do Fábio)", "384 · A paciente que voltou (vid02)", 26, { emoji: "✅", titulo: "✅ FÁBIO · Paciente Exemplo 2 (alteração do Fábio)", aprovado: haHoras(0.8), travado: true }),
       vid("pedro-6-videos-01", "WAD · Dr. Pedro (vídeo 1)", "340 · institucional", 24 * 9, { emoji: "✅", titulo: "✅ WAD · Dr. Pedro (vídeo 1)", aprovado: haHoras(24 * 8), travado: true }),
       vid("marina-couto-1", "FÁBIO · Marina Couto 1", "331 · exemplo antigo", 24 * 40, { emoji: "🗄️", titulo: "🗄️ FÁBIO · Marina Couto 1", aprovado: haHoras(24 * 39), travado: true }),
@@ -148,6 +149,8 @@ function garantirMac() {
   const b = banco();
   if (!b["demandas-mac-v1"]) { b["demandas-mac-v1"] = { data: macInicial(), updated_at: new Date().toISOString() }; salvar(b); }
   if (!b["studio-revisao-lista-v1"]?.data?.conversas?.[0]?.id) b["studio-revisao-lista-v1"] = { data: listaFalsa(), updated_at: new Date().toISOString() };
+  // valor fora do padrão (10/12/2026): a Kelen Marques (WIDE) é R$ 30 em todo vídeo
+  if (!b["studio-valores-v1"]) b["studio-valores-v1"] = { data: { versao: 1, clientes: { "wide:kelen marques": { ag: "wide", cliente: "Kelen Marques", valor: 30, em: new Date().toISOString(), de: "app" } }, videos: {}, cards: {} }, updated_at: new Date().toISOString() };
   if (!b["studio-revisao-capas-v1"]) b["studio-revisao-capas-v1"] = { data: capasFalsas(), updated_at: new Date().toISOString() };
   if (!b["studio-jota-conversa-v1"]?.data?.passos) b["studio-jota-conversa-v1"] = { data: conversaFalsa(), updated_at: new Date().toISOString() };
   if (!b["studio-revisao-detalhe-v1"]) b["studio-revisao-detalhe-v1"] = { data: detalheFalso(), updated_at: new Date().toISOString() };
@@ -240,6 +243,7 @@ const QUADROS = () => ({
     { ag: "wide", nome: "WIDE", fonte: "ClickUp", url: "https://app.clickup.com/", secoes: [
       { nome: "A fazer", cards: [] },
       { nome: "Em andamento", cards: [
+        w("exemplokel3", "Kelen Marques · Dinâmico 3", "Hidratantes do momento, 3 produtos, gancho nos primeiros 2 s.", "2026-12-11"),
         { ...w("exemplo0t00", "Dr. Caio Nery · dez S01", "", null), desc: "Texto de exemplo do card.\nSegunda linha, para testar o abrir e fechar." },
         w("exemplo08qt", "Spa Jardim · dez S03", "Título de exemplo do vídeo 7, com tamanho parecido com o de verdade.", "2026-12-10", "exemplo08qr"),
         w("exemplo0k74", "Dra. Lívia Prates · dez S04", "Título de exemplo do vídeo 2, com tamanho parecido com o de verdade.", "2026-12-17", "exemplo0k73"),
