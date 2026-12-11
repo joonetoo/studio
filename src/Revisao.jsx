@@ -773,6 +773,8 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
         </div>}
         {vista === "agora" ? (
           <>
+            {/* Joel, 11/12: a faixa "No celular" fica em cima, logo abaixo dos chips, e rola junto com a lista */}
+            {faixaCel}
             {revisar.length ? <ul className="cn-rv-grade">{revisar.map(linhaRevisar)}</ul> : <p className="vazio">Nada{de} esperando revisão agora.</p>}
             <section className="cartao sn-aprov cn-aprov">
               <h2><span className="wm">Aprovados hoje</span>{aprovados.length > 0 && <span className="conta apagada">{aprovados.length}</span>}{lancadoHoje > 0 && <span className="rv-total">{lancadoHoje.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>}</h2>
@@ -788,7 +790,6 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
                 <ul>{comJota.map(linhaComJota)}</ul>
               </section>
             )}
-            {faixaCel}
           </>
         ) : todos}
         {avisoBaixo}

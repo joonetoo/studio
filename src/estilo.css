@@ -2548,6 +2548,20 @@ html.escuro .puxar-bola { background: var(--wash); box-shadow: 0 2px 6px rgba(0,
 .tn-cel-pop .rv-cel-confirma { margin: 0; box-shadow: var(--sombra); }
 .tn-cel-pop .faixa { margin: 0; }
 @media (max-width: 1180px) { .tn-marca { flex-basis: auto; } }
+/* Joel, 11/12 (tarde): abas e faixa do celular um pouco maiores, juntas e centradas entre o logo e os botões da direita */
+.mac .topo-novo .tn-marca { flex: 0 0 auto; }
+.mac .topo-novo .tn-abas { flex: 0 0 auto; margin-left: auto; gap: 4px; }
+.mac .topo-novo .tn-abas button { height: 46px; padding: 0 22px; font-size: 16px; }
+.mac .topo-novo .tn-vaga-cel { flex: 0 1 auto; margin-right: auto; margin-left: -4px; }
+.mac .topo-novo .tn-vaga-cel:empty { margin-left: -16px; }
+.mac .topo-novo .tn-cel-faixa.rv-cel-faixa { height: 46px; padding: 0 5px 0 16px; gap: 10px; }
+.mac .topo-novo .tn-cel-faixa b { font-size: 14.5px; }
+.mac .topo-novo .tn-cel-faixa .rv-cel-ic svg { width: 20px; height: 20px; }
+.mac .topo-novo .tn-cel-faixa .botao { height: 36px; min-height: 36px; padding: 0 16px; font-size: 14px; }
+@media (max-width: 1320px) {
+  .mac .topo-novo .tn-abas button { padding: 0 16px; font-size: 15px; }
+  .mac .topo-novo .tn-cel-faixa b { font-size: 13.5px; }
+}
 
 .sn-rv-grade { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 @media (max-width: 1180px) { .sn-rv-grade { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); } }
