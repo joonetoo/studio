@@ -2210,6 +2210,8 @@ html.escuro .cp-barra { background: #171511; box-shadow: inset 0 0 0 1px var(--h
 .be-acao { height: 38px; padding: 0 16px; border-radius: 999px; border-color: var(--hair-forte); }
 .be-acao.escuro { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 .be-acao.escuro:hover:not(:disabled) { background: var(--ink); filter: brightness(1.15); }
+/* Joel, 11/12: tudo conferido, o Aprovar fica verde (como no editor antes do Studio novo, etapa 4) */
+.be-acao.escuro.pronto, .be-acao.escuro.pronto:hover:not(:disabled) { background: var(--sage); border-color: var(--sage); color: var(--surface); }
 
 /* ================================================================ STUDIO NOVO · etapa 5, Demandas no Mac e no celular (11/12/2026)
    Telas do quadro: Tela-Mac-Demandas e Tela-Cel-Demandas. Só o desenho (prefixo dn-, dentro de .dm-novo); os toques,

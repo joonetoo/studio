@@ -474,7 +474,7 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
               ("Mandar" abre a gaveta de conferir o pedido; quem manda de verdade é o botão dela) */}
           {ed.acoes?.gerar.mostra && <button className="botao be-acao" disabled={ed.acoes.gerar.desliga} onClick={() => falar({ clicar: "gerar" })}>
             {ed.acoes.gerar.n ? `Mandar ${ed.acoes.gerar.n} ${ed.acoes.gerar.n > 1 ? "ajustes" : "ajuste"} ao Jota` : "Mandar ao Jota"}</button>}
-          {ed.acoes?.aprovar.mostra && <button className="botao be-acao escuro" disabled={ed.acoes.aprovar.desliga} title={ed.acoes.aprovar.dica || undefined} onClick={() => falar({ clicar: "aprovar" })}>Aprovar</button>}
+          {ed.acoes?.aprovar.mostra && <button className={`botao be-acao escuro${ed.acoes.aprovar.desliga ? "" : " pronto"}`} disabled={ed.acoes.aprovar.desliga} title={ed.acoes.aprovar.dica || undefined} onClick={() => falar({ clicar: "aprovar" })}>Aprovar</button>}
           <a className="botao so-icone leve" href={endereco(aberto.slug)} target="_blank" rel="noreferrer" aria-label="Abrir o editor numa janela" title="Abrir numa janela">{Icone.abrir}</a>
         </span>
       </>
