@@ -77,6 +77,19 @@ describe("painelComJota com os campos novos", () => {
   });
 });
 
+describe("Drive não conta como envio (print 25 do Joel, 11/12)", () => {
+  it("só subidas ao Drive (as 2 SEMANA presas): nada em Renders e envios e o resumo sem 'envios'", () => {
+    const outros = andamentosAgora({ andamentos: [
+      { tipo: "drive", nome: "Drive SEMANA 03.mp4", etapa: "Subindo para o Drive", desdeMs: 8_500_000 },
+      { tipo: "drive", nome: "Drive SEMANA 04.mp4", etapa: "Subindo para o Drive", desdeMs: 5_900_000 },
+    ] });
+    const p = painelComJota({ lista: [], outros, agora: AGORA });
+    expect(p.envios).toEqual([]);
+    expect(p.nEnviando).toBe(0);
+    expect(p.resumo).not.toMatch(/envio/);
+  });
+});
+
 describe("olhinho com previsto", () => {
   it("mostra ~min sem render; sem previsto continua null", () => {
     const item = { id: "a", nome: "WIDE · Marcelle Garboggini (dez S02)" };
