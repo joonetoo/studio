@@ -286,6 +286,11 @@ export default function Demandas({ d, av, valores = null, padroes = null, celula
   const colunas = useMemo(() => [...(quadros?.colunas ?? []), ...(temAv ? [colunaAvulsos(itensAv ?? [])] : [])], [quadros, temAv, itensAv]);
   const lidoHora = quadros?.atualizado ? horaCurta(quadros.atualizado) : "";
   const contagem = (col) => (col.secoes ?? []).reduce((n, s) => n + (s.cards ?? []).filter((c) => !c.feito).length, 0);
+  // Joel, 11/12: no celular em pé não há "Todos"; uma agência por vez, começando pela primeira que tiver demanda
+  const semTodos = !!celular && !largo && DEMANDAS_NOVO;
+  const filtroVale = !semTodos || colunas.some((c) => c.ag === filtro)
+    ? filtro
+    : (colunas.find((c) => contagem(c) > 0) ?? colunas[0])?.ag ?? "tudo";
 
   // As colunas só são refeitas quando muda o que elas mostram. Digitar ou ditar o pedido (que muda a cada
   // sílaba) não redesenha os cards: é o que mantém a tela leve, principalmente no celular.
@@ -381,9 +386,10 @@ export default function Demandas({ d, av, valores = null, padroes = null, celula
               {!temValor && <span className="dn-pe">{prazo}</span>}
             </button>
             {temValor && <div className="dn-pe dn-pe-valor"><ValorFicha card={c} valores={valores} padroes={padroes} celular={celular} />{prazo}</div>}
+            {/* Joel, 11/12: tudo no mesmo card, com o "Ver o que está escrito" embaixo e dentro dele */}
+            <button className="dn-ler" aria-haspopup="dialog" onClick={() => (c.ag === "avulso" ? abrirAvulso((itensAv ?? []).find((a) => `avulso:${a.id}` === c.id) ?? null) : abrirCard(c, secao))}>
+              {IconeT("ler", 15, 2.2)}{c.ag === "avulso" ? "Ver e editar" : "Ver o que está escrito"}</button>
           </div>
-          <button className="dn-ler" aria-haspopup="dialog" onClick={() => (c.ag === "avulso" ? abrirAvulso((itensAv ?? []).find((a) => `avulso:${a.id}` === c.id) ?? null) : abrirCard(c, secao))}>
-            {IconeT("ler", 15, 2.2)}{c.ag === "avulso" ? "Ver e editar" : "Ver o que está escrito"}</button>
         </li>
       );
     };
@@ -433,12 +439,12 @@ export default function Demandas({ d, av, valores = null, padroes = null, celula
         </section>
       );
     };
-    const visiveis = !celular || filtro === "tudo" ? colunas : colunas.filter((c) => c.ag === filtro);
+    const visiveis = !celular || filtroVale === "tudo" ? colunas : colunas.filter((c) => c.ag === filtroVale);
     if (DEMANDAS_NOVO) return visiveis.map((c) => colunaNova(c));
     return visiveis.map((c) => coluna(c, !celular || filtro === "tudo"));
     // `tocar` muda junto com a trava (contagem e envio), que está na lista abaixo; o pedido parado ele lê na hora
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [colunas, ordemDe, jota, secaoDe, celular, filtro, emContagem, mandando, abrirCard, abrirAvulso, itensAv, valores, padroes, lidoHora]);
+  }, [colunas, ordemDe, jota, secaoDe, celular, filtroVale, emContagem, mandando, abrirCard, abrirAvulso, itensAv, valores, padroes, lidoHora]);
 
   const ultimo = pedidos.filter((p) => !p?.conversa).at(-1); // as mensagens da conversa com o Jota não são pedido de vídeo
   const estUltimo = ultimo ? estadoDoPedido(ultimo, mac) : null;
@@ -730,8 +736,8 @@ export default function Demandas({ d, av, valores = null, padroes = null, celula
   const filtrosNovos = (
     <>
       <nav className="dn-filtros" aria-label="Agências">
-        {[{ ag: "tudo", nome: "Todos", n: colunas.reduce((s, c) => s + contagem(c), 0) }, ...colunas.map((c) => ({ ag: c.ag, nome: c.nome, n: contagem(c) }))].map((a) => (
-          <button key={a.ag} className={filtro === a.ag ? "ativa" : undefined} onClick={() => setFiltro(a.ag)} aria-pressed={filtro === a.ag}>
+        {[...(semTodos ? [] : [{ ag: "tudo", nome: "Todos", n: colunas.reduce((s, c) => s + contagem(c), 0) }]), ...colunas.map((c) => ({ ag: c.ag, nome: c.nome, n: contagem(c) }))].map((a) => (
+          <button key={a.ag} className={filtroVale === a.ag ? "ativa" : undefined} onClick={() => setFiltro(a.ag)} aria-pressed={filtroVale === a.ag}>
             {a.ag !== "tudo" && <span className={`dn-ag ag-${a.ag}`} aria-hidden="true">{SIGLAS[a.ag] ?? ""}</span>}{a.nome}<span className="quanto">{a.n}</span></button>
         ))}
       </nav>

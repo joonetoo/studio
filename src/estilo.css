@@ -2272,8 +2272,9 @@ html.escuro .cp-barra { background: #171511; box-shadow: inset 0 0 0 1px var(--h
 .dn-pe-valor .dm-valor-pil { min-height: 24px; padding: 3px 10px; background: var(--surface); }
 .dn-pe-valor .dm-valor-mudar { margin-left: 0; font-size: 12px; min-height: 24px; }
 .dn-pe-valor .dm-valor-nota { order: 3; font-size: 11.5px; }
-.dn-ler { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; margin: 0 0 6px; padding: 0 8px; border: 0; border-radius: 999px; background: none; color: var(--ink-faint); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
-.dn-ler:hover { background: var(--wash); color: var(--ink); }
+/* Joel, 11/12: o "Ver o que está escrito" mora embaixo e dentro do cartão, separado por um fio */
+.dn-ler { align-self: stretch; display: flex; align-items: center; gap: 6px; min-height: 34px; margin: 2px -13px -11px; padding: 0 13px; border: 0; border-top: 1px solid var(--hair); border-radius: 0 0 18px 18px; background: none; color: var(--ink-soft); font: inherit; font-size: 12px; font-weight: 600; text-align: left; cursor: pointer; }
+.dn-ler:hover { background: var(--hair); color: var(--ink); }
 /* vazio */
 .dn-vazio { margin: 2px 10px 6px; padding: 22px 16px; border-radius: 18px; border: 1.5px dashed var(--hair-forte); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; font-size: 13px; line-height: 1.4; color: var(--ink-soft); }
 /* botões */
@@ -2318,15 +2319,18 @@ html.escuro .cp-barra { background: #171511; box-shadow: inset 0 0 0 1px var(--h
 .dm.cel.dm-novo .dn-secoes { margin: 10px 12px 8px; gap: 6px; }
 .dm.cel.dm-novo .dn-secoes button { height: 44px; padding: 0 8px 0 14px; font-size: 14px; }
 .dm.cel.dm-novo .dn-lista { padding: 0 12px; gap: 4px; }
-.dm.cel.dm-novo .dn-card { padding: 13px 14px; border-radius: 20px; }
+.dm.cel.dm-novo .dn-card { padding: 13px 14px; border-radius: 20px; background: color-mix(in srgb, var(--ink) 7%, var(--wash)); box-shadow: inset 0 0 0 1px var(--hair-forte); }
+.dm.cel.dm-novo .dn-card.escolhido { box-shadow: 0 0 0 2px var(--ink); }
 .dm.cel.dm-novo .dn-cli b { font-size: 15px; }
 .dm.cel.dm-novo .dn-ordem, .dm.cel.dm-novo .dn-cli .dn-ag { flex-basis: 26px; width: 26px; height: 26px; font-size: 12px; }
 .dm.cel.dm-novo .dn-tit { font-size: 14px; }
 .dm.cel.dm-novo .dn-pil, .dm.cel.dm-novo .dn-prazo { font-size: 13px; height: 28px; }
 .dm.cel.dm-novo .dn-pe-valor .dm-valor { font-size: 13px; }
 .dm.cel.dm-novo .dn-pe-valor .dm-valor-pil { min-height: 28px; }
-.dm.cel.dm-novo .dn-pe-valor .botao.pequeno { margin-left: 0; min-height: 36px; }
-.dm.cel.dm-novo .dn-ler { min-height: 44px; font-size: 13.5px; margin-bottom: 4px; }
+.dm.cel.dm-novo .dn-pe-valor .botao.pequeno { margin-left: 0; min-height: 40px; height: 40px; padding: 0 14px; font-size: 13.5px; }
+.dm.cel.dm-novo .dn-ler { min-height: 44px; font-size: 13.5px; margin: 4px -14px -13px; padding: 0 14px; border-radius: 0 0 20px 20px; }
+/* Joel, 11/12: no celular o cabeçalho da agência sobe junto com a lista (não fica parado no topo) */
+.dm.cel.dm-novo .dn-cabeca { position: static; }
 .dm.cel.dm-novo .dn-vazio { margin: 2px 12px 8px; font-size: 14px; }
 .dm.cel.dm-novo .dn-vazio .dn-bt { min-height: 44px; }
 .dm.cel.dm-novo .dn-barra { flex: 0 0 auto; margin: 6px 12px 8px; padding: 8px 8px 8px 18px; }
@@ -2352,7 +2356,9 @@ html.escuro .cp-barra { background: #171511; box-shadow: inset 0 0 0 1px var(--h
 .cn-conversa .cp-atalhos { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; }
 .cn-conversa .cp-atalhos::-webkit-scrollbar { display: none; }
 .cn-conversa .cp-atalho { flex: 0 0 auto; height: 38px; padding: 0 15px; font-size: 13px; background: var(--surface); box-shadow: none; }
-.cn-conversa .cp-barra { border-radius: 28px; padding: 8px 8px 8px 18px; }
+.cn-conversa .cp-barra { border-radius: 28px; padding: 8px 8px 8px 20px; }
+/* Joel, 11/12: a primeira letra da linha não pode encostar na borda (o "p" de "para" saía cortado) */
+.cn-conversa .cp-barra textarea { padding: 2px 6px; }
 .cn-conversa .cp-barra textarea { font-size: 15px; }
 .cn-conversa .cp-mic { flex-basis: 50px; width: 50px; height: 50px; }
 /* Trabalhos */
