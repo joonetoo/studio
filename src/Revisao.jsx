@@ -642,7 +642,6 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
       const noAnel = falta ? `${falta} min` : x.etapa === "render" && Number.isFinite(x.pct) ? `${Math.round(x.pct)}%` : `${Math.min(x.passo + 1, t.passos?.length ?? PASSOS.length)}/${t.passos?.length ?? PASSOS.length}`;
       return (
         <li className={`sn-chega${x.etapa === "enviado" ? " chegou" : ""}`} key={v.slug}>
-          <Capa src={capas[v.slug]} classe="sn-chega-capa" />
           <span className="sn-chega-miolo"><span className="rv-titulo"><Bolinha ag={ag} /><b title={nomeUnico(v)}>{nomeUnico(v)}</b></span>
             <span className="suave">{t.nome}{t.estado ? ` · ${t.estado}` : ""}</span>
             <a className="sn-mesmo-assim" href={endereco(v.slug)} target="_blank" rel="noreferrer" onClick={(ev) => abrir(ev, v.slug)}>abrir mesmo assim</a></span>
@@ -797,7 +796,7 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
               )}
             </section>
             {comJota.length > 0 && (
-              <section className="cn-chegando" aria-label="Chegando para revisar">
+              <section className="cn-chegando" data-n={comJota.length >= 5 ? "5" : comJota.length >= 3 ? "3" : "1"} aria-label="Chegando para revisar">
                 <h2 className="cn-chegando-tit"><AvatarRosto tam={22} />Chegando para revisar</h2>
                 <ul>{comJota.map(linhaComJota)}</ul>
               </section>
@@ -844,7 +843,7 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
           <>
             {revisar.length ? <ul className="sn-rv-grade">{revisar.map(linhaRevisar)}</ul> : <p className="vazio sn-rv-vazio">Nada{de} esperando revisão agora.</p>}
             {comJota.length > 0 && (
-              <section className="sn-chegando" aria-label="Chegando para revisar">
+              <section className="sn-chegando" data-n={comJota.length >= 5 ? "5" : comJota.length >= 3 ? "3" : "1"} aria-label="Chegando para revisar">
                 <h2 className="sn-rotulo">Chegando para revisar<span className="sn-rotulo-dica">· o Jota ainda está terminando</span></h2>
                 <ul>{comJota.map(linhaComJota)}</ul>
               </section>

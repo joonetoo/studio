@@ -2650,6 +2650,39 @@ html.escuro .sn-tri { background: var(--bv-trilho); }
 .sn-ed-cel-tx > b { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; font-weight: 600; }
 .sn-ed-cel-tx > .suave { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sn-ed-cel .sn-tri { height: 6px; }
+
+/* ---------- CHEGANDO PARA REVISAR compacta (Joel, 11/12): sem foto; encolhe com a quantidade ----------
+   data-n: "1" = 1 a 2 itens (confortável) · "3" = 3 a 4 · "5" = 5 ou mais (uma linha cada, em colunas) */
+.sn-chegando ul { gap: 8px; }
+.sn-chega { gap: 10px; padding: 7px 10px 7px 14px; border-radius: 18px; }
+.sn-chega .sn-anel { flex-basis: 38px; width: 38px; height: 38px; }
+.sn-chega .sn-anel > span { width: 30px; height: 30px; font-size: 10px; }
+.sn-chegando[data-n="3"] ul { gap: 6px; }
+.sn-chegando[data-n="3"] .sn-chega { padding: 5px 8px 5px 12px; border-radius: 16px; }
+.sn-chegando[data-n="3"] .sn-chega .sn-anel { flex-basis: 32px; width: 32px; height: 32px; }
+.sn-chegando[data-n="3"] .sn-chega .sn-anel > span { width: 25px; height: 25px; font-size: 9px; }
+.sn-chegando[data-n="5"] ul { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 5px 8px; }
+.sn-chegando[data-n="5"] .sn-chega { padding: 3px 8px 3px 12px; border-radius: 14px; gap: 8px; }
+.sn-chegando[data-n="5"] .sn-chega-miolo { flex-direction: row; align-items: center; gap: 8px; }
+.sn-chegando[data-n="5"] .sn-chega-miolo .rv-titulo { flex: 0 0 auto; max-width: 52%; }
+.sn-chegando[data-n="5"] .sn-chega-miolo .rv-titulo b { font-size: 13px; }
+.sn-chegando[data-n="5"] .sn-chega-miolo > .suave { flex: 1 1 0; min-width: 40px; font-size: 12px; }
+.sn-chegando[data-n="5"] .sn-mesmo-assim { flex: 0 0 auto; align-self: center; font-size: 12px; }
+.sn-chegando[data-n="5"] .sn-chega .sn-anel { flex-basis: 26px; width: 26px; height: 26px; }
+.sn-chegando[data-n="5"] .sn-chega .sn-anel > span { width: 20px; height: 20px; font-size: 7.5px; }
+@media (max-width: 1180px) { .sn-chegando[data-n="5"] ul { grid-template-columns: minmax(0, 1fr); } }
+/* celular */
+.cn-chegando[data-n="3"] ul { gap: 6px; }
+.cn-chegando[data-n="3"] .cn-anel.sn-anel { flex-basis: 34px; width: 34px; height: 34px; }
+.cn-chegando[data-n="3"] .cn-anel.sn-anel > span { font-size: 9px; }
+.cn-chegando[data-n="5"] { padding: 10px 14px 12px; gap: 6px; }
+.cn-chegando[data-n="5"] ul { gap: 3px; }
+.cn-chegando[data-n="5"] .cn-chega { gap: 8px; }
+.cn-chegando[data-n="5"] .cn-chega-tx { flex-direction: row; align-items: baseline; gap: 6px; }
+.cn-chegando[data-n="5"] .cn-chega-tx b { flex: 0 0 auto; max-width: 66%; font-size: 12.5px; }
+.cn-chegando[data-n="5"] .cn-chega-tx .suave { flex: 1 1 0; min-width: 30px; font-size: 11.5px; }
+.cn-chegando[data-n="5"] .cn-anel.sn-anel { flex-basis: 26px; width: 26px; height: 26px; }
+.cn-chegando[data-n="5"] .cn-anel.sn-anel > span { width: 20px; height: 20px; font-size: 7.5px; }
 /* Com o Jota, 11/12/2026 (print 18): cópia pronta = barra verde parada (some em 1 min, igual ao card) */
 .sn-tri.pronto > b { --c: var(--sage); }
 .sn-tri.pronto > b::after { content: none; animation: none; }
