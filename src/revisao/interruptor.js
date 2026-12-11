@@ -17,19 +17,41 @@ export const ligadoNo = (chave, slug) => !chave || chave.todos || chave.ligados.
 
 // O que o cartão mostra sobre o celular. `det` = o detalhe que a ponte espelha do vídeo (copia, celular, preparo,
 // precisaRender). `macLigado` = false quando o Mac está desligado ou dormindo.
-export function estadoNoCelular({ slug, det, chave, macLigado = true, agora = Date.now() }) {
+// O andamento que a ponte publica (`studio-celular-andamento-v1`, 11/12/2026) vale se tem menos de 20 s: ponte que caiu
+// no meio não deixa a barra presa. Nada de andamento = como antes.
+export const ANDAMENTO_VALE = 20000;
+export function andamentoDe(a, agora = Date.now()) {
+  if (!a || typeof a !== "object" || (a.etapa !== "convertendo" && a.etapa !== "enviando")) return null;
+  const em = Date.parse(a.em ?? "");
+  if (!Number.isFinite(em) || agora - em > ANDAMENTO_VALE || em - agora > ANDAMENTO_VALE) return null;
+  const pct = Number(a.pct);
+  return { pct: Number.isFinite(pct) ? Math.min(99, Math.max(0, Math.round(pct))) : null, falta: Number.isFinite(Number(a.falta)) && a.falta !== null ? Math.max(1, Number(a.falta)) : null };
+}
+export const andamentoVivo = (videos, agora = Date.now()) => !!videos && typeof videos === "object" && Object.values(videos).some((a) => andamentoDe(a, agora));
+// "~40 s", "~1 min", "~3 min"
+export function tempoQueFalta(s) {
+  if (!Number.isFinite(s) || s <= 0) return null;
+  return s < 60 ? `~${Math.max(5, Math.round(s / 5) * 5)} s` : `~${Math.round(s / 60)} min`;
+}
+
+export function estadoNoCelular({ slug, det, chave, macLigado = true, agora = Date.now(), andamento = null }) {
   const c = det?.copia;
   if (c?.arq && !c.velha) return { tipo: "pronta", texto: "no celular" };
   const ligado = ligadoNo(chave, slug);
   if (!ligado) return c?.arq ? { tipo: "sem", velha: true, texto: "cópia antiga no celular" } : { tipo: "sem", texto: "sem cópia no celular" };
   if (macLigado === false) return { tipo: "mac", texto: "o pedido ficou guardado; sobe quando o Mac voltar" };
+  const and = andamentoDe(andamento, agora);
+  if (and && and.pct !== null) {
+    const t = tempoQueFalta(and.falta);
+    return { tipo: "subindo", pct: and.pct, texto: `subindo para o celular · ${and.pct}%${t ? ` · ${t}` : ""}` };
+  }
   const p = det?.preparo;
   if (p?.etapa === "renderizando") {
     const passou = Math.max(0, (agora - Date.parse(p.desde ?? "")) / 60000) || 0;
     const falta = Math.max(1, Math.round(MIN_RENDER - passou));
     return { tipo: "renderizando", texto: `renderizando primeiro, ~${falta} min` };
   }
-  if (p?.etapa === "esperando") return { tipo: "esperando", texto: p.render ? "na vez: o Jota está renderizando outro" : "esperando a fila do Jota" };
+  if (p?.etapa === "esperando") return { tipo: "esperando", pct: 0, texto: p.render ? "na vez: o Jota está renderizando outro" : "esperando a fila do Jota" };
   if (c?.velha) return { tipo: "subindo", texto: "cópia nova a caminho" };
   return { tipo: "subindo", texto: "subindo para o celular…" };
 }

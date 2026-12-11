@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { lerCarimbos, lerLinha } from "../demandas/nuvem.js";
+import { andamentoVivo } from "./interruptor.js";
 
 // O espelho do Studio de revisão que a ponte do Mac publica: a lista de vídeos e as capas reduzidas.
 // Só leitura. Para não baixar a lista inteira à toa, primeiro pergunta só o "carimbo" (a hora da última gravação)
@@ -9,8 +10,10 @@ export const LINHA_LISTA = "studio-revisao-lista-v1";
 export const LINHA_CAPAS = "studio-revisao-capas-v1";
 export const LINHA_DETALHE = "studio-revisao-detalhe-v1"; // por vídeo em revisão: onde está a cópia leve, o conferir e as notas
 export const LINHA_CELULAR = "studio-celular-v1"; // o interruptor do celular (09/12/2026): o único que o app grava, por mudarCelular
-const CACHE = { [LINHA_LISTA]: "studio-revisao-lista", [LINHA_CAPAS]: "studio-revisao-capas", [LINHA_DETALHE]: "studio-revisao-detalhe", [LINHA_CELULAR]: "studio-celular" };
-const LINHAS = [LINHA_LISTA, LINHA_CAPAS, LINHA_DETALHE, LINHA_CELULAR];
+// o andamento da cópia leve (11/12/2026): só a ponte grava, a cada ~3 s, só enquanto uma cópia está sendo feita
+export const LINHA_ANDAMENTO = "studio-celular-andamento-v1";
+const CACHE = { [LINHA_LISTA]: "studio-revisao-lista", [LINHA_CAPAS]: "studio-revisao-capas", [LINHA_DETALHE]: "studio-revisao-detalhe", [LINHA_CELULAR]: "studio-celular", [LINHA_ANDAMENTO]: "studio-celular-andamento" };
+const LINHAS = [LINHA_LISTA, LINHA_CAPAS, LINHA_DETALHE, LINHA_CELULAR, LINHA_ANDAMENTO];
 const lerLocal = (k) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch { return null; } };
 const guardarLocal = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* aparelho cheio: fica só na memória */ } };
 
@@ -53,8 +56,16 @@ export function useEspelho(ativa) {
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", vis); window.removeEventListener("online", vis); };
   }, [atualizar, ativa]);
 
+  // com uma cópia andando (marca de menos de 20 s), pergunta a cada 3 s, para a barra do card encher de verdade
+  const vivo = andamentoVivo(dados[LINHA_ANDAMENTO]?.valor?.videos);
+  useEffect(() => {
+    if (!vivo || !ativa) return;
+    const t = setInterval(() => { if (document.visibilityState === "visible") atualizar(); }, 3000);
+    return () => clearInterval(t);
+  }, [vivo, ativa, atualizar]);
+
   // depois de gravar o interruptor, a tela já mostra o que foi gravado (sem esperar a próxima pergunta)
   const gravouCelular = useCallback((novo) => { if (!novo?.valor) return; guardarLocal(CACHE[LINHA_CELULAR], novo); setDados((d) => ({ ...d, [LINHA_CELULAR]: novo })); }, []);
 
-  return { celular: dados[LINHA_CELULAR]?.valor ?? null, gravouCelular, lista: dados[LINHA_LISTA]?.valor ?? null, capas: dados[LINHA_CAPAS]?.valor?.capas ?? {}, detalhe: dados[LINHA_DETALHE]?.valor?.videos ?? {}, ok, lendo, atualizar: () => atualizar(true) };
+  return { andamento: dados[LINHA_ANDAMENTO]?.valor?.videos ?? {}, celular: dados[LINHA_CELULAR]?.valor ?? null, gravouCelular, lista: dados[LINHA_LISTA]?.valor ?? null, capas: dados[LINHA_CAPAS]?.valor?.capas ?? {}, detalhe: dados[LINHA_DETALHE]?.valor?.videos ?? {}, ok, lendo, atualizar: () => atualizar(true) };
 }

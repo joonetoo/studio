@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { chaveDe, ligadoNo, estadoNoCelular, contaNoCelular, oQueFalta, mudarChave } from "../src/revisao/interruptor.js";
+import { chaveDe, ligadoNo, estadoNoCelular, contaNoCelular, oQueFalta, mudarChave, andamentoDe, andamentoVivo, tempoQueFalta } from "../src/revisao/interruptor.js";
 
 // Interruptor do celular (Joel, 09/12/2026). Regra: nada piora; linha ausente ou estranha = todos ligados (como antes).
 const agora = Date.parse("2026-12-09T15:00:00-03:00");
@@ -50,5 +50,45 @@ describe("interruptor do celular", () => {
     expect(mudarChave(um, "desligar", { emRevisao: ["b"], agora: t }).videos).toEqual({});
     // "este" com a linha ausente (todos) continua todos
     expect(mudarChave(null, "este", { slug: "a", emRevisao: ["a"], agora: t }).todos).toBe(true);
+  });
+});
+
+// (Joel, 11/12/2026) a barra "subindo para o celular" anda com o andamento que a ponte publica
+describe("andamento da cópia leve", () => {
+  const agora = Date.parse("2026-12-11T17:00:00Z");
+  const em = (s) => new Date(agora - s * 1000).toISOString();
+  const todos = { todos: true, ligados: new Set() };
+  it("com andamento fresco: % e tempo no texto, barra pelo %", () => {
+    const e = estadoNoCelular({ slug: "z", det: {}, chave: todos, agora, andamento: { etapa: "convertendo", pct: 40, falta: 70, em: em(2) } });
+    expect(e).toEqual({ tipo: "subindo", pct: 40, texto: "subindo para o celular · 40% · ~1 min" });
+    expect(estadoNoCelular({ slug: "z", det: {}, chave: todos, agora, andamento: { etapa: "enviando", pct: 93, falta: 4, em: em(1) } }).texto).toBe("subindo para o celular · 93% · ~5 s");
+    expect(estadoNoCelular({ slug: "z", det: {}, chave: todos, agora, andamento: { etapa: "convertendo", pct: 1, falta: null, em: em(1) } }).texto).toBe("subindo para o celular · 1%");
+  });
+  it("o andamento vence o 'esperando' velho do detalhe; a cópia pronta vence tudo", () => {
+    const and = { etapa: "convertendo", pct: 20, falta: 90, em: em(1) };
+    expect(estadoNoCelular({ slug: "z", det: { preparo: { etapa: "esperando" } }, chave: todos, agora, andamento: and }).pct).toBe(20);
+    expect(estadoNoCelular({ slug: "z", det: { copia: { arq: "z/v.mp4" } }, chave: todos, agora, andamento: and }).tipo).toBe("pronta");
+  });
+  it("esperando a fila: barra vazia (pct 0)", () => {
+    expect(estadoNoCelular({ slug: "z", det: { preparo: { etapa: "esperando" } }, chave: todos, agora })).toEqual({ tipo: "esperando", pct: 0, texto: "esperando a fila do Jota" });
+  });
+  it("sem andamento, velho (mais de 20 s) ou estranho: como antes (sem %, barra cheia)", () => {
+    const antes = { tipo: "subindo", texto: "subindo para o celular…" };
+    expect(estadoNoCelular({ slug: "z", det: {}, chave: todos, agora })).toEqual(antes);
+    expect(estadoNoCelular({ slug: "z", det: {}, chave: todos, agora, andamento: { etapa: "convertendo", pct: 50, em: em(25) } })).toEqual(antes);
+    for (const lixo of [null, "x", { etapa: "outra", pct: 5, em: em(1) }, { etapa: "convertendo", pct: 5 }, { etapa: "enviando", pct: "lixo", em: em(1) }])
+      expect(estadoNoCelular({ slug: "z", det: {}, chave: todos, agora, andamento: lixo })).toEqual(antes);
+  });
+  it("andamentoDe limita o % e andamentoVivo diz quando perguntar mais vezes", () => {
+    expect(andamentoDe({ etapa: "enviando", pct: 140, em: em(0) }, agora).pct).toBe(99);
+    expect(andamentoVivo({ a: { etapa: "convertendo", pct: 3, em: em(5) } }, agora)).toBe(true);
+    expect(andamentoVivo({ a: { etapa: "convertendo", pct: 3, em: em(60) } }, agora)).toBe(false);
+    expect(andamentoVivo(null, agora)).toBe(false);
+  });
+  it("tempo que falta", () => {
+    expect(tempoQueFalta(3)).toBe("~5 s");
+    expect(tempoQueFalta(42)).toBe("~40 s");
+    expect(tempoQueFalta(100)).toBe("~2 min");
+    expect(tempoQueFalta(null)).toBe(null);
   });
 });

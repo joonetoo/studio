@@ -529,10 +529,10 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
     const { pronta, dica } = estadoDaCopia(r.detalhe?.[v.slug]?.copia);
     const copia = <span className={`rv-copia${pronta ? " pronta" : ""}`} role="img" aria-label={dica} title={dica}>{Icone.celular}</span>;
     // interruptor do celular: no celular deitado (largo) nada muda; em pé e no Mac o cartão diz em que pé está a cópia
-    const est = largo ? null : estadoNoCelular({ slug: v.slug, det: r.detalhe?.[v.slug], chave, macLigado: acordado !== false });
+    const est = largo ? null : estadoNoCelular({ slug: v.slug, det: r.detalhe?.[v.slug], chave, macLigado: acordado !== false, andamento: r.andamento?.[v.slug] });
     const ligarEste = (ev) => { ev.preventDefault(); ev.stopPropagation(); mudarCel("este", v.slug); };
     const preparo = est && est.tipo !== "pronta" && est.tipo !== "sem"
-      ? <span className="rv-cel-prep"><span className="rv-estado">{est.texto}</span>{est.tipo !== "mac" && <span className="rv-barra-jota rv-cel-barra" aria-hidden="true"><span style={{ width: "100%" }} /></span>}</span> : null;
+      ? <span className="rv-cel-prep"><span className="rv-estado">{est.texto}</span>{est.tipo !== "mac" && <span className={`rv-barra-jota rv-cel-barra${est.pct === 0 ? " vazia" : ""}`} aria-hidden="true"><span style={{ width: typeof est.pct === "number" ? `${est.pct}%` : "100%" }} /></span>}</span> : null;
     const rod = rodadaDeRevisao(v);
     const recusa = recusado(enviados[v.slug], v, d.mac?.revisoes); // o Mac não aplicou o envio do celular: volta com o motivo
     const etqs = <>{rod && <span className="etiqueta tom-rodada">↻ {rod}ª rodada</span>}<span className={`etiqueta tom-${e.tom}`}>{e.texto}</span>{v.notas > 0 && <span className="etiqueta tom-neutro">{v.notas === 1 ? "1 nota sua" : `${v.notas} notas suas`}</span>}{recusa && <span className="etiqueta tom-recusa" title={recusa}>o Mac não aplicou: {recusa}</span>}</>;

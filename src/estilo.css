@@ -2635,3 +2635,8 @@ html.escuro .sn-tri { background: var(--bv-trilho); }
 .sn-tri[class] > b { position: absolute; }
 /* sem % (editando): a trilha inteira tingida e o brilho passando, sem o "respira" que a deixava apagada */
 .sn-tri.solta[class] > b { opacity: .75; animation: none; box-shadow: none; }
+
+/* Revisão, 11/12/2026 (Joel): a barra "subindo para o celular" anda com a cópia de verdade (andamento da ponte);
+   "esperando a fila do Jota" = trilho vazio. Sem andamento, cheia como antes. */
+.rv-cel-barra > span { transition: width .9s ease; }
+.rv-cel-barra.vazia > span { box-shadow: none !important; }
