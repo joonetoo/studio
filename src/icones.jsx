@@ -60,6 +60,13 @@ export const TRACO = {
   fila: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   aprovado: <path d="M5 12l5 5L20 7" />,
   entregue: <path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8M12 12v7M9 15l3-3 3 3" />,
+  // etapa 2 (Revisão no Mac)
+  mic: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></>,
+  olho: <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
+  tela: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M3 9h18" /></>,
+  celular: <><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></>,
+  atualizar: <path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14.6 4.5M20 20v-3.5h-3.5" />,
+  lista: <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />,
 };
 // "Para revisar" é o play cheio (não é traço)
 export const PLAY_CHEIO = <path d="M8 5v14l11-7z" fill="currentColor" stroke="none" />;

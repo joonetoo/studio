@@ -90,7 +90,11 @@ export function rendersAgora(render, videos) {
     partes.push(a.pista === "rapida" ? "pista rápida" : "pista normal");
     if (a.urgente) partes.push("urgente");
     if (a.restanteMs > 0) partes.push(`falta ~${Math.max(1, Math.round(a.restanteMs / 60000))} min`);
-    return { chave: `${a.pista}-${a.comp}`, nome, pct, rapida: a.pista === "rapida", linha: partes.join(" · ") };
+    // Studio novo (11/12/2026): o painel "Com o Jota" junta o render ao cartão do vídeo (pelo nome da conversa), diz
+    // quanto falta em minutos e que render é (prévia para revisar, cópia para o celular)
+    const min = a.restanteMs > 0 ? Math.max(1, Math.round(a.restanteMs / 60000)) : null;
+    const tipo = /copia-celular/.test(a.saida ?? "") ? "celular" : /previa/.test(a.saida ?? "") ? "previa" : "render";
+    return { chave: `${a.pista}-${a.comp}`, nome, pct, rapida: a.pista === "rapida", linha: partes.join(" · "), video: v ? nomeUnico(v) : null, slug: v?.slug ?? null, min, tipo };
   });
 }
 

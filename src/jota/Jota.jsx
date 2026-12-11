@@ -4,8 +4,11 @@
 // conversa (linha que a ponte espelha). Escrever usa o MESMO caminho dos pedidos de Demandas: a nuvem guarda, a ponte
 // leva à caixinha e o mod do Claude entrega na conversa do Jota.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { acrescentarPedido } from "../demandas/nuvem.js";
-import { Icone, IconeG } from "../marca.jsx";
+import { Icone, IconeG, IconeT } from "../marca.jsx";
+import { SIGLAS } from "../casca-logica.js";
+import { painelComJota, prontasNovas, quemPrecisa } from "./painel.js";
 import { useDitado } from "../ditado.js";
 import { rendersAgora } from "../revisao/logica.js";
 import { AvatarRosto, CenaJota } from "./Avatar.jsx";
@@ -208,12 +211,15 @@ function Fio({ falas, tentar, ultimas, pensando }) {
     </div>
   );
 }
-function Escrever({ j, grande, foco, mic }) {
+function Escrever({ j, grande, foco, mic, falar = 0 }) {
   const [t, setT] = useState(() => { try { return localStorage.getItem("studio-jota-rascunho") ?? ""; } catch { return ""; } });
   const ref = useRef(null);
   useEffect(() => { try { localStorage.setItem("studio-jota-rascunho", t); } catch { /* cheio */ } }, [t]);
   useEffect(() => { if (foco) ref.current?.focus(); }, [foco]);
   const ditado = useDitado(setT);
+  // "Responder falando" (faixa coral da Revisão, 11/12/2026): a janela abre já ouvindo
+  const falarVisto = useRef(0);
+  useEffect(() => { if (falar && falar !== falarVisto.current) { falarVisto.current = falar; if (!ditado.ouvindo) ditado.comecar(t); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [falar]);
   const mandar = () => { if (ditado.ouvindo) ditado.parar(); if (j.enviar(t)) setT(""); };
   if (mic) {
     // toque (Celular 2): caixa grande e o botão redondo. Vazio = microfone; falando, o texto aparece na caixa e o
@@ -269,7 +275,86 @@ function Janela({ titulo, sub, onFechar, onFora = onFechar, rotulo = "Fechar", c
 
 // ---------------------------------------------------------------- Mac: a coluna
 // modo "mini": só o rostinho (trilho fino do Ritmo e barra do editor); tocar nele abre a conversa
-export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "coluna", abrirConversa = 0, rotulo = false }) {
+// ---------------------------------------------------------------- Revisão no Mac (Studio novo, etapa 2, 11/12/2026)
+// Bolinha da agência no tamanho pedido
+const Ag = ({ ag, tam = 22 }) => (ag ? <span className={`bolinha pequena ag-${ag} sn-ag`} style={{ width: tam, height: tam, flexBasis: tam }} aria-hidden="true">{SIGLAS[ag] ?? ""}</span> : null);
+// trilha de luz: com % enche até ele; sem %, a luz passa pela trilha inteira (está andando, sem saber quanto)
+const Trilha = ({ pct, ag, rotulo }) => (
+  <span className={`sn-tri${ag ? ` ${ag}` : ""}${Number.isFinite(pct) ? "" : " solta"}`} role={Number.isFinite(pct) ? "progressbar" : "img"} aria-label={rotulo}
+    {...(Number.isFinite(pct) ? { "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.floor(pct) } : {})}>
+    <b style={{ width: `${Number.isFinite(pct) ? Math.max(3, pct) : 100}%` }} />
+  </span>
+);
+// a faixa coral "O Jota precisa de você" (vai por portal para o alto da Revisão)
+function FaixaPrecisa({ quem, ver, responder }) {
+  if (!quem.length) return null;
+  const q = quem[0];
+  const nome = q.doJota ? "" : ` · ${q.nome.replace(/^(WIDE|F[ÁA]BIO|WAD|AVULSO)\s*·\s*/i, "")}`;
+  return (
+    <div className="sn-precisa" role="status">
+      <span className="sn-precisa-rosto"><AvatarRosto tam={44} /><span className="sn-precisa-mark" aria-hidden="true">!</span></span>
+      <div className="sn-precisa-txt"><b>O Jota precisa de você{nome}{quem.length > 1 ? ` (e mais ${quem.length - 1})` : ""}</b><span>{q.texto}</span></div>
+      {!q.doJota && q.item && podeEspiar(q.item.id) && <button className="botao sn-precisa-ver" onClick={() => ver(q.item)}>{IconeT("olho", 18)}Ver</button>}
+      <button className="botao sn-precisa-falar" onClick={responder}>{IconeT("mic", 20)}Responder falando</button>
+    </div>
+  );
+}
+function PainelRevisao({ j, espiar, abrirLista }) {
+  const p = useMemo(() => painelComJota({ lista: j.lista, renders: j.renders, agoras: j.agoras }), [j.lista, j.renders, j.agoras]);
+  // "ficou pronta": aparece uns segundos quando uma conversa entra em "Prontos para você"
+  const vistos = useRef(null);
+  const [pronta, setPronta] = useState(null);
+  useEffect(() => {
+    const { novas, ids } = prontasNovas(vistos.current, j.lista);
+    vistos.current = ids;
+    if (novas.length) setPronta({ nome: novas[0].nome.replace(/^(WIDE|F[ÁA]BIO|WAD|AVULSO)\s*·\s*/i, ""), mais: novas.length - 1, em: Date.now() });
+  }, [j.lista]);
+  useEffect(() => { if (!pronta) return undefined; const t = setTimeout(() => setPronta(null), 6000); return () => clearTimeout(t); }, [pronta]);
+  const cena = cenaDe(j);
+  return (
+    <aside className="cartao sn-com" aria-label="Com o Jota">
+      <div className="sn-com-cab">
+        <div className="sn-com-tit"><h2 className="wm">Com o Jota</h2><span className="suave">{p.resumo}</span></div>
+        <div className={`jt-palco sn-com-cena ${cena}`} role="img" aria-label={`O Jota: ${j.estado.texto}`}><CenaJota estado={cena} pct={j.renders[0]?.pct ?? null} /></div>
+      </div>
+      {pronta && (
+        <div className="sn-pronta" role="status"><span className="sn-ic ok">{IconeT("aprovado", 16, 3)}</span>
+          <span className="sn-pronta-txt"><b>{pronta.nome} ficou pronta{pronta.mais > 0 ? ` (+${pronta.mais})` : ""}</b><span>foi para "Para você revisar"</span></span></div>
+      )}
+      <div className="sn-com-rola">
+        <h3 className="sn-rotulo">Editando{p.editando.length > 0 && <span>{p.editando.length}</span>}</h3>
+        {p.editando.length ? p.editando.map((x) => (
+          <div className="sn-ed" key={x.id}>
+            <div className="sn-ed-topo"><Ag ag={x.ag} /><b title={x.item.nome}>{x.nome}</b>{x.min != null && <span className="sn-eta">{IconeT("fila", 15, 2.4)}~{x.min} min</span>}</div>
+            <Trilha pct={x.pct} ag={x.ag} rotulo={x.render ?? `${x.etiqueta}: andando`} />
+            <div className="sn-ed-pe"><b>{x.render ?? x.etiqueta}</b>{x.agora && <span className="suave">· {x.agora}</span>}
+              {podeEspiar(x.id) && <button className="botao so-icone sn-olho" onClick={() => espiar(x.item)} aria-label={`Ver o que o Jota está fazendo em ${x.item.nome}`} title="Ver o resumo">{IconeT("olho", 18)}</button>}</div>
+          </div>
+        )) : <p className="suave sn-vazio">Nada sendo editado agora.</p>}
+        {p.envios.length > 0 && <>
+          <h3 className="sn-rotulo">Renders e envios</h3>
+          {p.envios.map((x) => (
+            <div className="sn-env" key={x.chave}>
+              <div className="sn-env-topo"><span className={`sn-ic ${x.tipo}`}>{IconeT(x.tipo === "celular" ? "celular" : "tela", 20, 2.4)}</span><b title={x.titulo}>{x.titulo}</b>
+                <span className="suave">{Number.isFinite(x.pct) ? `${Math.floor(x.pct)}%` : "preparando"}{x.min != null ? ` · ~${x.min} min` : ""}</span></div>
+              <Trilha pct={x.pct} ag={x.ag} rotulo={x.titulo} />
+            </div>
+          ))}
+        </>}
+      </div>
+      <div className="sn-fila">
+        <div className="sn-fila-cab"><b>Na fila · {p.fila.length}</b><button className="botao pequeno sn-fila-tudo" onClick={abrirLista}>{IconeT("lista", 16)}Ver tudo</button></div>
+        {p.fila.length ? (
+          <ol>{p.fila.slice(0, 4).map((x, i) => (
+            <li key={x.id}><span className="sn-fila-n">{i + 1}</span><Ag ag={x.ag} tam={18} /><b title={`${x.item.nome} · ${x.etiqueta}`}>{x.nome}</b></li>
+          ))}{p.fila.length > 4 && <li className="sn-fila-mais suave">+ {p.fila.length - 4} depois</li>}</ol>
+        ) : <p className="suave sn-vazio">Fila vazia.</p>}
+      </div>
+    </aside>
+  );
+}
+
+export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "coluna", abrirConversa = 0, rotulo = false, vagaFaixa = null }) {
   // (cabeça menor que no celular: a coluna precisa da altura para a conversa)
   const j = useJota({ d, r, acordado });
   const [janela, setJanela] = useState(null); // null | "lista" | "conversa"
@@ -284,6 +369,9 @@ export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "colu
   // olho: abre a lista (se veio da coluna) com a conversa ao lado; o mesmo olho de novo fecha
   const espiar = useCallback((x) => { setJanela("lista"); setEspiando((e) => (e?.id === x.id ? null : { id: x.id, nome: x.nome, etiqueta: x.etiqueta })); }, []);
   const falarComJota = useCallback(() => { setEspiando(null); setJanela("conversa"); }, []);
+  const [falar, setFalar] = useState(0); // "Responder falando": abre a conversa já ouvindo
+  const responderFalando = useCallback(() => { setEspiando(null); setJanela("conversa"); setFalar(Date.now()); }, []);
+  const quem = useMemo(() => (modo === "revisao" ? quemPrecisa({ lista: j.lista, agoras: j.agoras, falas: j.falas }) : []), [modo, j.lista, j.agoras, j.falas]);
   const total = j.lista.contas.fazendo + j.lista.contas.esperando + j.lista.contas.fila;
   const janelas = (
     <>
@@ -298,7 +386,7 @@ export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "colu
       {janela === "conversa" && (
         <Janela titulo="Jota" sub={<span className={`jt-estado ${j.estado.tom}`}><span className="ponto" aria-hidden="true" />{j.estado.texto}</span>} onFechar={fechar} rotulo="Diminuir" classe="conversa">
           <Fio falas={j.falas} tentar={j.tentarDeNovo} pensando={j.pensando} />
-          <Escrever j={j} grande foco />
+          <Escrever j={j} grande foco falar={falar} />
         </Janela>
       )}
     </>
@@ -306,6 +394,17 @@ export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "colu
   // Studio novo (11/12/2026): no Ritmo a coluna some e quem abre a conversa é o chip do Jota no topo (abrirConversa);
   // aqui só ficam as janelas
   if (modo === "janelas") return <div className="jt jt-so-janelas">{janelas}</div>;
+  if (modo === "revisao") {
+    return (
+      <>
+        <PainelRevisao j={j} espiar={espiar} abrirLista={() => setJanela("lista")} />
+        {/* o pedido de Demandas continua tendo onde morar (escondido) enquanto a Revisão está na frente */}
+        <div className="jt-vaga" ref={vagaPedido} hidden />
+        {vagaFaixa && createPortal(<FaixaPrecisa quem={quem} ver={espiar} responder={responderFalando} />, vagaFaixa)}
+        <div className="jt jt-so-janelas">{janelas}</div>
+      </>
+    );
+  }
   if (modo === "mini") {
     return (
       <div className="jt jt-mini">

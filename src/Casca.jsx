@@ -307,6 +307,7 @@ function Casca() {
   const [ritmoComErro, setRitmoComErro] = useState(false);
   // o Jota na lateral (04/12/2026): em Demandas o "Pedido ao Jota" é desenhado dentro da coluna dele, nesta vaga
   const [vagaPedido, setVagaPedido] = useState(null);
+  const [vagaFaixa, setVagaFaixa] = useState(null); // Studio novo, etapa 2: a faixa "O Jota precisa de você" no alto da Revisão
   const [comPedido, setComPedido] = useState(false);
   const [ritmoCarregou, setRitmoCarregou] = useState(false);
   // Fluidez: o Ritmo começa a carregar sozinho logo depois que a casca abre (com o aparelho já parado), para a
@@ -523,14 +524,14 @@ function Casca() {
           </section>
           <section className="aba" hidden={aba !== "revisao"}>
             {celular && !tela && topoCel("Revisar")}
-            <Rede><Revisao d={d} r={r} celular={celular} largo={largo} acordado={acordado} ativa={aba === "revisao"} aoEditor={setEditorAberto} vagaNaBarra={celular ? null : vagaDoEditor} lancamento={lancamento} abrirVideo={toque.video} /></Rede>
+            <Rede><Revisao d={d} r={r} celular={celular} largo={largo} acordado={acordado} ativa={aba === "revisao"} aoEditor={setEditorAberto} vagaNaBarra={celular ? null : vagaDoEditor} lancamento={lancamento} abrirVideo={toque.video} vagaFaixa={celular ? null : setVagaFaixa} /></Rede>
           </section>
           {aba === "ritmo" && !ritmoCarregou && <p className="suave abrindo-ritmo" role="status">Abrindo o Ritmo…</p>}
           {ritmoAberto && <iframe ref={quadro} className="quadro-ritmo" title="Ritmo" src={RITMO_URL} hidden={aba !== "ritmo"} onLoad={() => setRitmoCarregou(true)} />}
         </main>
         {topoMac && !lateral && (
           <div className={`col-jota${colunaJota ? "" : " vazia"}`}>
-            <Rede><ColunaJota modo={colunaJota ? "coluna" : "janelas"} d={d} r={r} acordado={acordado} vagaPedido={setVagaPedido} comPedido={aba === "demandas" && comPedido} abrirConversa={toque.jota + cliquesJota} /></Rede>
+            <Rede><ColunaJota modo={!colunaJota ? "janelas" : aba === "revisao" ? "revisao" : "coluna"} vagaFaixa={vagaFaixa} d={d} r={r} acordado={acordado} vagaPedido={setVagaPedido} comPedido={aba === "demandas" && comPedido} abrirConversa={toque.jota + cliquesJota} /></Rede>
           </div>
         )}
       </div>

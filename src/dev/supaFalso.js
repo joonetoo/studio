@@ -143,6 +143,8 @@ function fingirEspiar(b) {
     const f = filhaFalsa(c.id, c.titulo); const ult = f.itens.filter((x) => x.q === "p").at(-1);
     ag[c.id] = { agora: f.agora, passo: ult?.texto ?? null, t: ult?.t ?? null, trabalhando: f.trabalhando };
   }
+  // Studio novo, etapa 2: localStorage "pergunta-falsa" = a primeira conversa fica parada no cartão de pergunta (faixa coral)
+  try { const k = Object.keys(ag)[0]; if (k && localStorage.getItem("pergunta-falsa")) ag[k] = { ...ag[k], agora: "esperando sua resposta no Claude", trabalhando: false }; } catch { /* ok */ }
   if (JSON.stringify(b["studio-jota-agora-v1"]?.data?.conversas ?? null) !== JSON.stringify(ag)) b["studio-jota-agora-v1"] = { data: { versao: 1, conversas: ag, atualizado: new Date().toISOString() }, updated_at: new Date().toISOString() };
 }
 function garantirMac() {
