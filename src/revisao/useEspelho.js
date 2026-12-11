@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { lerCarimbos, lerLinha } from "../demandas/nuvem.js";
-import { andamentoVivo } from "./interruptor.js";
+import { andamentoValido, andamentoVivo, proximaVirada } from "./interruptor.js";
 
 // O espelho do Studio de revisão que a ponte do Mac publica: a lista de vídeos e as capas reduzidas.
 // Só leitura. Para não baixar a lista inteira à toa, primeiro pergunta só o "carimbo" (a hora da última gravação)
@@ -64,8 +64,19 @@ export function useEspelho(ativa, seguirCopias = false) {
     return () => clearInterval(t);
   }, [vivo, ativa, seguirCopias, atualizar]);
 
+  // "pronto" e marca velha vencem pelo relógio, sem dado novo: redesenha na hora da virada (senão a barra fica presa)
+  const bruto = dados[LINHA_ANDAMENTO]?.valor?.videos;
+  const [tique, setTique] = useState(0);
+  useEffect(() => {
+    const ms = proximaVirada(bruto);
+    if (ms === null) return undefined;
+    const t = setTimeout(() => setTique((n) => n + 1), ms);
+    return () => clearTimeout(t);
+  }, [bruto, tique]);
+  const andamento = useMemo(() => andamentoValido(bruto), [bruto, tique]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // depois de gravar o interruptor, a tela já mostra o que foi gravado (sem esperar a próxima pergunta)
   const gravouCelular = useCallback((novo) => { if (!novo?.valor) return; guardarLocal(CACHE[LINHA_CELULAR], novo); setDados((d) => ({ ...d, [LINHA_CELULAR]: novo })); }, []);
 
-  return { andamento: dados[LINHA_ANDAMENTO]?.valor?.videos ?? {}, celular: dados[LINHA_CELULAR]?.valor ?? null, gravouCelular, lista: dados[LINHA_LISTA]?.valor ?? null, capas: dados[LINHA_CAPAS]?.valor?.capas ?? {}, detalhe: dados[LINHA_DETALHE]?.valor?.videos ?? {}, ok, lendo, atualizar: () => atualizar(true) };
+  return { andamento, celular: dados[LINHA_CELULAR]?.valor ?? null, gravouCelular, lista: dados[LINHA_LISTA]?.valor ?? null, capas: dados[LINHA_CAPAS]?.valor?.capas ?? {}, detalhe: dados[LINHA_DETALHE]?.valor?.videos ?? {}, ok, lendo, atualizar: () => atualizar(true) };
 }

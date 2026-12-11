@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { chaveDe, ligadoNo, estadoNoCelular, contaNoCelular, oQueFalta, mudarChave, andamentoDe, andamentoVivo, tempoQueFalta, duracaoCurta } from "../src/revisao/interruptor.js";
+import { chaveDe, ligadoNo, estadoNoCelular, contaNoCelular, oQueFalta, mudarChave, andamentoDe, andamentoVivo, tempoQueFalta, duracaoCurta, andamentoValido, proximaVirada } from "../src/revisao/interruptor.js";
 
 // Interruptor do celular (Joel, 09/12/2026). Regra: nada piora; linha ausente ou estranha = todos ligados (como antes).
 const agora = Date.parse("2026-12-09T15:00:00-03:00");
@@ -102,5 +102,30 @@ describe("andamento da cópia leve", () => {
     expect(tempoQueFalta(100)).toBe("~2 min");
     expect(duracaoCurta(40)).toBe("40 s");
     expect(duracaoCurta(120)).toBe("2 min");
+  });
+});
+
+// (Joel, 11/12/2026) "ele terminou agora de fazer, só que a barra não sumiu": a marca vence pelo relógio, e o espelho
+// precisa saber QUANDO redesenhar, porque depois do fim nenhum dado novo chega
+describe("terminou e a barra ficou", () => {
+  const t0 = Date.parse("2026-12-11T17:17:19.322Z");
+  const linha = { "marcelle-dez-s02": { etapa: "pronto", levou: 71, em: "2026-12-11T17:17:19.322Z" } };
+  const det = { copia: { arq: "marcelle-dez-s02/v-1.mp4" } };
+  const todos = { todos: true, ligados: new Set() };
+  const card = (agora) => estadoNoCelular({ slug: "marcelle-dez-s02", det, chave: todos, agora, andamento: andamentoValido(linha, agora)["marcelle-dez-s02"] });
+  it("pronto por 1 min, depois 'no celular' sem barra", () => {
+    expect(card(t0 + 30000)).toMatchObject({ tipo: "acabou", pct: 100 });
+    expect(card(t0 + 61000)).toEqual({ tipo: "pronta", texto: "no celular" });
+    expect(andamentoValido(linha, t0 + 61000)).toEqual({});
+  });
+  it("o espelho redesenha logo depois da virada", () => {
+    expect(proximaVirada(linha, t0 + 30000)).toBe(30250);
+    expect(proximaVirada(linha, t0 + 61000)).toBe(null);
+    // enviando que ficou para trás (a ponte caiu no meio): some em 20 s
+    const preso = { v: { etapa: "enviando", pct: 99, falta: 1, em: "2026-12-11T17:17:19.322Z" } };
+    expect(proximaVirada(preso, t0 + 5000)).toBe(15250);
+    expect(andamentoValido(preso, t0 + 21000)).toEqual({});
+    expect(proximaVirada({ ...linha, ...preso }, t0 + 5000)).toBe(15250); // a mais próxima das duas
+    expect(proximaVirada(null)).toBe(null);
   });
 });

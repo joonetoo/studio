@@ -34,6 +34,25 @@ export function andamentoDe(a, agora = Date.now()) {
     motivo: typeof a.motivo === "string" ? a.motivo.slice(0, 80) : null, desiste: a.desiste === true,
   };
 }
+// Só o que ainda vale agora (11/12/2026, Joel: "terminou e a barra não sumiu"): o "pronto" vence em 1 min e o
+// "convertendo" sem notícia em 20 s, mas a tela só redesenha quando chega dado novo. O espelho entrega esta cópia
+// filtrada e redesenha sozinho na hora da próxima virada (`proximaVirada`).
+export function andamentoValido(videos, agora = Date.now()) {
+  const r = {};
+  if (!videos || typeof videos !== "object") return r;
+  for (const [slug, a] of Object.entries(videos)) if (andamentoDe(a, agora)) r[slug] = a;
+  return r;
+}
+// quando a próxima marca vence (ms a partir de agora), ou null se nenhuma está valendo
+export function proximaVirada(videos, agora = Date.now()) {
+  let menor = null;
+  for (const a of Object.values(videos && typeof videos === "object" ? videos : {})) {
+    if (!andamentoDe(a, agora)) continue;
+    const fim = Date.parse(a.em) + VALE[a.etapa] - agora;
+    if (menor === null || fim < menor) menor = fim;
+  }
+  return menor === null ? null : Math.max(250, menor + 250);
+}
 // com uma cópia andando, o app pergunta a cada 3 s
 export const andamentoVivo = (videos, agora = Date.now()) => !!videos && typeof videos === "object" && Object.values(videos).some((a) => { const x = andamentoDe(a, agora); return x && (x.etapa === "convertendo" || x.etapa === "enviando"); });
 // "~40 s", "~1 min", "~3 min"
