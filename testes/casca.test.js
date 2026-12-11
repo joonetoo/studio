@@ -52,3 +52,19 @@ describe("leitura dos quadros", () => {
     expect(juntarQuadros(null, null)).toBeNull();
   });
 });
+
+import { textoDoChip } from "../src/casca-logica.js";
+describe("textoDoChip (Studio novo: o chip do Jota no topo)", () => {
+  it("nuvem e Mac vêm antes de tudo", () => {
+    expect(textoDoChip({ filaOk: false, acordado: true, contas: { fazendo: 2 } }).texto).toBe("sem contato com a nuvem");
+    expect(textoDoChip({ filaOk: true, acordado: false, contas: { fazendo: 2 } })).toEqual({ tom: "fora", texto: "Mac desligado" });
+    expect(textoDoChip({ filaOk: null, acordado: null }).tom).toBe("nao-sei");
+  });
+  it("render com % arredondado, depois editando, fila e livre", () => {
+    expect(textoDoChip({ acordado: true, renders: [{ pct: null }, { pct: 61.6 }], contas: { fazendo: 1 } }).texto).toBe("renderizando · 62%");
+    expect(textoDoChip({ acordado: true, renders: [{ pct: null }] }).texto).toBe("renderizando");
+    expect(textoDoChip({ acordado: true, contas: { fazendo: 2, esperando: 1 } }).texto).toBe("editando 2");
+    expect(textoDoChip({ acordado: true, contas: { fazendo: 0, esperando: 1, fila: 2 } }).texto).toBe("na fila · 3");
+    expect(textoDoChip({ acordado: true, contas: { fazendo: 0 } })).toEqual({ tom: "livre", texto: "livre" });
+  });
+});

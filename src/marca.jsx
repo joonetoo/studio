@@ -1,8 +1,21 @@
 import React from "react";
-import { SOLAR } from "./icones.jsx";
+import { SOLAR, TRACO } from "./icones.jsx";
 
-// Studio 2.0 (Joel, 04/12/2026): logo 1, "trilhas e agulha" redesenhado e chapado (três clipes e a agulha amarela).
+// Studio novo (11/12/2026, quadro aprovado): quadradinho de tinta com três trilhas nas cores das agências
+// (WIDE azul, ouro, WAD coral). Cantos de ~32% do lado, como no topo do quadro (34 px → 11 px).
 export function IconeStudio({ tam = 34 }) {
+  return (
+    <svg width={tam} height={tam} viewBox="0 0 34 34" role="img" aria-label="Studio de produção" style={{ flex: "0 0 auto", display: "block" }}>
+      <rect width="34" height="34" rx="11" fill="#1F1C17" />
+      <g transform="translate(8 8) scale(.75)" fill="none" strokeWidth="3" strokeLinecap="round">
+        <path d="M4 7h9" stroke="#A9C0E8" /><path d="M8 12h12" stroke="#E9C766" /><path d="M4 17h7" stroke="#EC9A78" />
+      </g>
+    </svg>
+  );
+}
+// DESLIGADO no Studio novo (11/12/2026), não apagado: o logo "trilhas e agulha" do Studio 2.0. Para religar, trocar
+// o nome desta função por IconeStudio (e renomear a de cima).
+export function IconeStudioAntigo({ tam = 34 }) {
   return (
     <svg width={tam} height={tam} viewBox="0 0 100 100" role="img" aria-label="Studio de produção" style={{ flex: "0 0 auto", display: "block" }}>
       <rect width="100" height="100" rx="28" fill="#18150F" />
@@ -18,6 +31,10 @@ export const Marca = ({ tam = 26 }) => <span className="wm" style={{ fontSize: t
 
 // Uma família só de ícones (Solar, cheio em dois tons). As chaves são as de sempre: quem usa `Icone.x` não muda.
 const svg = (tam, corpo) => <svg className="ic" width={tam} height={tam} viewBox="0 0 24 24" aria-hidden="true">{corpo}</svg>;
+// Studio novo (11/12/2026): ícone de traço grosso (TRACO em icones.jsx), para controles e a barra de baixo
+export const IconeT = (nome, tam = 24, traco = 2.2) => (
+  <svg className="ic ic-traco" width={tam} height={tam} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={traco} strokeLinecap="round" strokeLinejoin="round">{TRACO[nome]}</svg>
+);
 // Celular 2 (05/12/2026): o mesmo ícone num tamanho escolhido (no toque os ícones são maiores)
 export const IconeG = (nome, tam = 24) => svg(tam, SOLAR[nome]);
 export const Icone = {

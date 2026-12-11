@@ -44,3 +44,22 @@ export function cardsNoEstado(colunas, jota, estados) {
 export const prontosParaRevisar = (colunas, jota) => cardsNoEstado(colunas, jota, ["rev"]);
 
 export const SIGLAS = { wide: "WI", fabio: "FA", wad: "WA", avulso: "AV" };
+
+// Studio novo (11/12/2026): a frase curta do chip do Jota no topo ("renderizando · 62%", "editando 2"…).
+// Também carrega o sinal do Mac, que no Studio 2.0 ficava escrito na lateral ("Jota no ar" / "Mac desligado").
+// tom: o mesmo de estadoDoJota (fora, nao-sei, trabalhando, esperando, livre) + "sem-nuvem".
+export function textoDoChip({ filaOk = null, acordado = null, contas = null, renders = [] } = {}) {
+  if (filaOk === false) return { tom: "sem-nuvem", texto: "sem contato com a nuvem" };
+  if (acordado === false) return { tom: "fora", texto: "Mac desligado" };
+  if (acordado == null) return { tom: "nao-sei", texto: "conferindo o Mac…" };
+  const rs = Array.isArray(renders) ? renders : [];
+  if (rs.length > 0) {
+    const pct = rs.map((x) => x?.pct).find((p) => Number.isFinite(p));
+    return { tom: "trabalhando", texto: Number.isFinite(pct) ? `renderizando · ${Math.round(pct)}%` : "renderizando" };
+  }
+  const fazendo = contas?.fazendo ?? 0;
+  if (fazendo > 0) return { tom: "trabalhando", texto: `editando ${fazendo}` };
+  const espera = (contas?.esperando ?? 0) + (contas?.fila ?? 0);
+  if (espera > 0) return { tom: "esperando", texto: `na fila · ${espera}` };
+  return { tom: "livre", texto: "livre" };
+}

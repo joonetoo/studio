@@ -303,6 +303,9 @@ export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "colu
       )}
     </>
   );
+  // Studio novo (11/12/2026): no Ritmo a coluna some e quem abre a conversa é o chip do Jota no topo (abrirConversa);
+  // aqui só ficam as janelas
+  if (modo === "janelas") return <div className="jt jt-so-janelas">{janelas}</div>;
   if (modo === "mini") {
     return (
       <div className="jt jt-mini">

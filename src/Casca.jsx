@@ -1,17 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Demandas from "./demandas/Demandas.jsx";
 import Revisao from "./Revisao.jsx";
-import { IconeStudio, Marca, Icone, IconeG } from "./marca.jsx";
+import { IconeStudio, Marca, Icone, IconeG, IconeT } from "./marca.jsx";
 import { useFormato } from "./formato.js";
 import { LINHA_MAC, LINHA_PEDIDOS, lerCarimbos, lerLinha, lerQuadros } from "./demandas/nuvem.js";
 import { macAcordado, pedidoTravado } from "./demandas/logica.js";
-import { dataLonga, cartoesAbertos, juntarQuadros, prontosParaRevisar } from "./casca-logica.js";
+import { dataLonga, cartoesAbertos, juntarQuadros, prontosParaRevisar, textoDoChip } from "./casca-logica.js";
 import { useEspelho } from "./revisao/useEspelho.js";
 import { dividir, lerEnviados } from "./revisao/comOJota.js";
 import { useRitmo } from "./revisao/useRitmo.js";
 import { proposta } from "./revisao/lancamento.js";
 import { useLancarNoRitmo } from "./revisao/useLancar.js";
 import { ColunaJota, TelaJota } from "./jota/Jota.jsx";
+import { AvatarRosto } from "./jota/Avatar.jsx";
+import { listaDoJota } from "./jota/logica.js";
+import { rendersAgora } from "./revisao/logica.js";
 import { LimitesCelular, LimitesMac } from "./limites/Limites.jsx";
 import { useAvulsos } from "./demandas/useAvulsos.js";
 import { useValores } from "./revisao/useValores.js";
@@ -31,12 +34,17 @@ const ABAS = [
   { id: "ritmo", nome: "Ritmo", icone: Icone.nota },
 ];
 // Celular 2 (05/12/2026): no toque são quatro lugares; o Jota ganha o dele (no Mac ele fica na lateral)
+// Studio novo (11/12/2026, quadro aprovado): Demandas, Revisão, Ritmo e Jota (com o rosto), nesta ordem.
+// (Celular 2 tinha Jota · Revisar · Demandas · Ritmo, com ícones Solar)
 const LUGARES_CEL = [
-  { id: "jota", nome: "Jota", icone: "jota" },
-  { id: "revisao", nome: "Revisar", icone: "revisao" },
   { id: "demandas", nome: "Demandas", icone: "demandas" },
+  { id: "revisao", nome: "Revisão", icone: "revisao" },
   { id: "ritmo", nome: "Ritmo", icone: "ritmo" },
+  { id: "jota", nome: "Jota", icone: "jota" },
 ];
+// DESLIGADO no Studio novo (11/12/2026), não apagado: a lateral do Studio 2.0 no Mac (logo, data, sinal do Mac, abas
+// e o Jota numa coluna à esquerda; trilho fino no Ritmo). Para religar: true (e tirar o topo novo, `topoMac`).
+const LATERAL_2_0 = false;
 const CACHE_QUADROS = "demandas-quadros-cache";
 const CACHE_MAC = "studio-mac-cache"; // a última fila do Mac lida (para abrir já com as listas, mesmo sem sinal)
 const lerLocal = (k, padrao) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : padrao; } catch { return padrao; } };
@@ -258,6 +266,20 @@ function Config({ quadroDoRitmo, icone = Icone.config, rotulo = null }) {
   );
 }
 
+// Studio novo (11/12/2026): o chip do Jota no topo (rosto + o que ele está fazendo). Só faz conta com o que a casca
+// já tem (lista espelhada e fila do Mac): não abre leitura nova da nuvem. Tocar abre a conversa.
+function ChipJota({ d, r, acordado, aoTocar, cel = false }) {
+  const contas = useMemo(() => listaDoJota(r.lista?.conversas).contas, [r.lista]);
+  const renders = useMemo(() => rendersAgora(d.mac?.render, r.lista?.videos), [d.mac, r.lista]);
+  const c = textoDoChip({ filaOk: d.filaOk, acordado, contas, renders });
+  return (
+    <button className={`chip-jota ${c.tom}${cel ? " cel" : ""}`} onClick={aoTocar} aria-label={`Jota: ${c.texto}. Abrir a conversa`} title={`Jota · ${c.texto}`}>
+      <span className="chip-jota-rosto"><AvatarRosto tam={cel ? 36 : 42} fora={c.tom === "fora"} /></span>
+      <span className="chip-jota-txt">{!cel && <b>Jota</b>}<span>{c.texto}</span></span>
+    </button>
+  );
+}
+
 // Rede de segurança em volta de tudo: um dado estranho guardado no aparelho não pode impedir o app de abrir.
 export default function CascaSegura() { return <Rede><Casca /></Rede>; }
 
@@ -342,6 +364,7 @@ function Casca() {
   // Toque numa notificação (avisos, 05/12/2026): o sw.js abre o Studio com ?abrir=… ou, se ele já está aberto, manda
   // um recado. A casca vai para a aba certa e abre a conversa do Jota ou o vídeo. Só navega: não lê nem grava nada.
   const [toque, setToque] = useState({ jota: 0, video: null });
+  const [cliquesJota, setCliquesJota] = useState(0); // Studio novo: tocou no chip do Jota no topo → abre a conversa
   const irParaRef = useRef(null);
   useEffect(() => {
     const seguir = (busca) => {
@@ -403,30 +426,40 @@ function Casca() {
   const alerta = { demandas: pedidoParado || !!travado, revisao: false, ritmo: ritmoComErro && aba !== "ritmo" };
   const compacta = !celular && aba === "revisao" && editorAberto;
   const videoNoCelular = celular && aba === "revisao" && editorAberto; // revisando um vídeo no celular: a tela é toda dele
-  const marca = (id) => (alerta[id] ? <span className="alerta" role="img" aria-label="precisa de atenção" /> : conta[id] > 0 ? <span className="conta">{conta[id]}</span> : null);
+  const marca = (id) => (alerta[id] ? <span className="alerta" role="img" aria-label="precisa de atenção" /> : conta[id] > 0 ? <span key={conta[id]} className={`conta conta-${id}`}>{conta[id]}</span> : null);
   const comJota = !celular && aba !== "ritmo" && !compacta; // Mac: o Jota à esquerda em Demandas e no Studio de revisão
   const textoSinal = d.filaOk === false ? "sem contato com a nuvem" : acordado === null ? "conferindo o Mac…" : acordado ? "Jota no ar" : "Mac desligado";
   // no toque: só "Mac" com a bolinha (o texto inteiro fica no nome para leitor de tela e no toque longo)
   const sinalCel = <span className="sinal-cel" role="status" aria-label={textoSinal} title={textoSinal}><span className={`ponto ${acordado ? "verde" : "cinza"}`} aria-hidden="true" />{acordado === false ? "Mac desligado" : d.filaOk === false ? "sem nuvem" : "Mac"}</span>;
+  // Studio novo (11/12/2026): "Studio" + limites + chip do Jota (que também diz se o Mac está no ar). O nome do lugar
+  // fica para o leitor de tela; o sinal-cel do Celular 2 ficou desligado (o chip diz o mesmo).
+  const chipCel = <Rede><ChipJota d={d} r={r} acordado={acordado} cel aoTocar={() => { irPara("jota"); setCliquesJota((n) => n + 1); }} /></Rede>;
   const topoCel = (titulo, extra = null) => (
-    <header className="topo-aba"><h1>{titulo}</h1><span className="vao" />{extra}{sinalCel}<Rede><LimitesCelular /></Rede></header>
+    <header className="topo-aba topo-novo-cel"><h1><span className="tn-nome">Studio</span><span className="visualmente-oculto"> · {titulo}</span></h1><span className="vao" />{extra}<Rede><LimitesCelular /></Rede>{chipCel}</header>
   );
-  const marcaCel = (id) => (alerta[id] ? <span className="alerta" role="img" aria-label="precisa de atenção" /> : conta[id] > 0 ? <span className="conta">{conta[id]}</span> : null);
+  void sinalCel; // desligado no Studio novo, não apagado
+  const marcaCel = (id) => (alerta[id] ? <span className="alerta" role="img" aria-label="precisa de atenção" /> : conta[id] > 0 ? <span key={conta[id]} className={`conta conta-${id}`}>{conta[id]}</span> : null);
   const botoesCel = LUGARES_CEL.map((a) => (
     <button key={a.id} className={aba === a.id ? "ativa" : ""} aria-current={aba === a.id ? "page" : undefined} onClick={() => irPara(a.id)} aria-label={a.nome}>
-      <span className="lugar-ic">{IconeG(a.icone, 24)}{aba !== a.id && marcaCel(a.id)}</span><span className="lugar-nome">{a.nome}</span>
+      <span className="lugar-ic">{a.id === "jota" ? <AvatarRosto tam={30} fora={acordado === false} /> : IconeT(a.icone, 24, 2.2)}{aba !== a.id && marcaCel(a.id)}</span><span className="lugar-nome">{a.nome}</span>
     </button>
   ));
   const sinal = <span className="sinal"><span className={`ponto ${acordado ? "verde" : "cinza"}`} aria-hidden="true" />{d.filaOk === false ? "sem contato com a nuvem" : acordado === null ? "conferindo o Mac…" : acordado ? "Jota no ar" : "Mac desligado"}</span>;
 
   // Studio 2.0 (04/12/2026): no Mac a barra de cima saiu. Logo, as três abas e o Jota ficam numa lateral só; no Ritmo
   // ela vira um trilho fino (o Ritmo ganha a largura) e, com um vídeo aberto, some: volta a barra única do editor.
-  const lateral = !celular && !compacta;
+  // Studio novo (11/12/2026): no Mac volta um topo em pílula (marca, abas com número, limites, chip do Jota). O Jota
+  // fica numa coluna à direita em Demandas e no Studio de revisão (as etapas 2, 3 e 5 trocam o que vai nela); no Ritmo a
+  // coluna some e a conversa abre pelo chip. Com um vídeo aberto continua a barra única do editor (etapa 4).
+  const topoMac = !celular && !compacta;
+  const colunaJota = topoMac && aba !== "ritmo";
+  const lateral = LATERAL_2_0 && topoMac;
   const fina = lateral && aba === "ritmo";
   // modo: "nome" (lateral: ícone e nome curto lado a lado), "trilho" (Ritmo: nome embaixo do ícone), "icone" (barra do editor)
   const botoesDasAbas = (modo) => ABAS.map((a) => (
     <button key={a.id} className={aba === a.id ? "ativa" : ""} aria-current={aba === a.id ? "page" : undefined} onClick={() => irPara(a.id)} aria-label={a.nome} title={modo === "nome" ? undefined : a.nome}>
-      <span className="nav-ic">{a.icone}{marca(a.id)}</span>{modo !== "icone" && <span className={modo === "nome" ? "nav-nome" : "trilho-nome"}>{a.curto || a.nome}</span>}
+      {modo === "topo" ? <>{a.curto || a.nome}{marca(a.id)}</>
+        : <><span className="nav-ic">{a.icone}{marca(a.id)}</span>{modo !== "icone" && <span className={modo === "nome" ? "nav-nome" : "trilho-nome"}>{a.curto || a.nome}</span>}</>}
     </button>
   ));
 
@@ -445,11 +478,22 @@ function Casca() {
           <Rede><ColunaJota modo="mini" d={d} r={r} acordado={acordado} abrirConversa={toque.jota} /></Rede>
         </header>
       )}
+      {topoMac && (
+        <header className="topo-novo">
+          <div className="tn-marca"><IconeStudio tam={34} /><Marca tam={20} /></div>
+          <nav className="tn-abas" aria-label="Abas do Studio">{botoesDasAbas("topo")}</nav>
+          <div className="tn-dir">
+            <Config quadroDoRitmo={quadro} icone={IconeT("config", 20, 2.2)} />
+            <Rede><LimitesMac topo /></Rede>
+            <Rede><ChipJota d={d} r={r} acordado={acordado} aoTocar={() => setCliquesJota((n) => n + 1)} /></Rede>
+          </div>
+        </header>
+      )}
       {versaoNova && (
         <div className="faixa ok faixa-versao" role="status"><span>Saiu uma versão nova do Studio.</span>
           <button className="botao" onClick={() => location.reload()}>Atualizar</button></div>
       )}
-      <div className={celular ? "corpo corpo-cel" : `corpo${lateral ? " com-lateral" : ""}${fina ? " fina" : ""}`}>
+      <div className={celular ? "corpo corpo-cel" : `corpo${lateral ? " com-lateral" : ""}${fina ? " fina" : ""}${topoMac ? " com-topo" : ""}${colunaJota ? " com-coluna" : ""}`}>
         {lateral && (
           <aside className="lat" aria-label="Studio">
             <div className="lat-topo">
@@ -469,7 +513,7 @@ function Casca() {
         <main className="palco">
           {celular && (
             <section className="aba aba-jota" hidden={aba !== "jota"}>
-              <Rede><TelaJota d={d} r={r} acordado={acordado} largo={largo} abrirConversa={toque.jota}
+              <Rede><TelaJota d={d} r={r} acordado={acordado} largo={largo} abrirConversa={toque.jota + cliquesJota}
                 extras={<><Rede><LimitesCelular /></Rede>{!largo && <Config quadroDoRitmo={quadro} icone={IconeG("config", 24)} />}</>} /></Rede>
             </section>
           )}
@@ -484,6 +528,11 @@ function Casca() {
           {aba === "ritmo" && !ritmoCarregou && <p className="suave abrindo-ritmo" role="status">Abrindo o Ritmo…</p>}
           {ritmoAberto && <iframe ref={quadro} className="quadro-ritmo" title="Ritmo" src={RITMO_URL} hidden={aba !== "ritmo"} onLoad={() => setRitmoCarregou(true)} />}
         </main>
+        {topoMac && !lateral && (
+          <div className={`col-jota${colunaJota ? "" : " vazia"}`}>
+            <Rede><ColunaJota modo={colunaJota ? "coluna" : "janelas"} d={d} r={r} acordado={acordado} vagaPedido={setVagaPedido} comPedido={aba === "demandas" && comPedido} abrirConversa={toque.jota + cliquesJota} /></Rede>
+          </div>
+        )}
       </div>
       {barra4 && <nav className="barra barra-4" aria-label="Lugares do Studio"><div className="barra-pilula">{botoesCel}</div></nav>}
     </div>
