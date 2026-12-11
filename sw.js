@@ -87,7 +87,7 @@ self.addEventListener('push', ev => {
       body: String(d.texto || '').slice(0, 300),
       tag: String(d.tag || 'studio').slice(0, 60),
       renotify: true,
-      icon: new URL('icon-192-v2.png', self.registration.scope).href,
+      icon: new URL('icon-192-v3.png', self.registration.scope).href,
       badge: new URL('badge-96.png', self.registration.scope).href,
       timestamp: Date.parse(d.quando) || Date.now(),
       data: { abrir: typeof d.abrir === 'string' && d.abrir.startsWith('./') ? d.abrir : './' },
