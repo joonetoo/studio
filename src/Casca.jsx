@@ -267,8 +267,32 @@ function AtualizarAba({ aba, d, r, quadroDoRitmo }) {
   );
 }
 
-function Config({ quadroDoRitmo, icone = Icone.config, rotulo = null }) {
-  const [aberta, setAberta] = useState(false);
+// cel: no celular a caixa é um passo no histórico, como as folhas da fila e dos limites: o voltar do Android fecha só
+// ela (antes saía do app). Cada Config tem o seu id (há várias montadas: uma no topo de cada aba e a do trilho).
+function Config({ quadroDoRitmo, icone = Icone.config, rotulo = null, cel = false }) {
+  const id = React.useId();
+  const [aberta, setAbertaJa] = useState(() => { try { return cel && window.history.state?.configDoStudio === id; } catch { return false; } });
+  useEffect(() => {
+    if (!cel) return undefined;
+    const v = () => setAbertaJa(window.history.state?.configDoStudio === id);
+    window.addEventListener("popstate", v); return () => window.removeEventListener("popstate", v);
+  }, [cel, id]);
+  // abrir põe o passo; fechar (tocar fora, Esc, o botão de novo) tira o passo com o voltar, e o popstate fecha
+  const abertaAgora = useRef(aberta);
+  abertaAgora.current = aberta;
+  const setAberta = useCallback((quer) => {
+    const a = abertaAgora.current;
+    const nova = typeof quer === "function" ? quer(a) : quer;
+    if (nova === a) return;
+    abertaAgora.current = nova;
+    if (cel) {
+      try {
+        if (nova) window.history.pushState({ configDoStudio: id }, "");
+        else if (window.history.state?.configDoStudio === id) { window.history.back(); return; } // o popstate fecha
+      } catch { /* ok */ }
+    }
+    setAbertaJa(nova);
+  }, [cel, id]);
   const [tema, setTema] = useState(() => { try { return localStorage.getItem("ritmo-tema") || "auto"; } catch { return "auto"; } });
   const caixa = useRef(null);
   useEffect(() => {
@@ -559,14 +583,14 @@ function Casca() {
           <nav className="trilho" aria-label="Lugares do Studio">
             <span className="trilho-logo"><IconeStudio tam={42} /></span>
             {botoesCel}
-            <span className="trilho-fim"><Config quadroDoRitmo={quadro} icone={IconeG("config", 24)} /></span>
+            <span className="trilho-fim"><Config cel quadroDoRitmo={quadro} icone={IconeG("config", 24)} /></span>
           </nav>
         )}
         <main className="palco">
           {celular && (
             <section className="aba aba-jota" hidden={aba !== "jota"}>
-              <Rede><TelaJota d={d} r={r} acordado={acordado} largo={largo} naFrente={aba === "jota"} abrirConversa={toque.jota + cliquesJota} topo={largo ? null : topoCel("Jota", <Config quadroDoRitmo={quadro} icone={IconeT("config", 20, 2.2)} />)}
-                extras={<><Rede><LimitesCelular /></Rede>{!largo && <Config quadroDoRitmo={quadro} icone={IconeG("config", 24)} />}</>} /></Rede>
+              <Rede><TelaJota d={d} r={r} acordado={acordado} largo={largo} naFrente={aba === "jota"} abrirConversa={toque.jota + cliquesJota} topo={largo ? null : topoCel("Jota", <Config cel quadroDoRitmo={quadro} icone={IconeT("config", 20, 2.2)} />)}
+                extras={<><Rede><LimitesCelular /></Rede>{!largo && <Config cel quadroDoRitmo={quadro} icone={IconeG("config", 24)} />}</>} /></Rede>
             </section>
           )}
           <section className="aba" hidden={aba !== "demandas"}>
