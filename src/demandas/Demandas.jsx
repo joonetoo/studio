@@ -9,6 +9,7 @@ import { Icone, IconeG, IconeT, Seta } from "../marca.jsx";
 import { AvatarRosto } from "../jota/Avatar.jsx";
 import Leitura from "./Leitura.jsx";
 import { useDitado } from "../ditado.js";
+import { usePuxar } from "./puxar.js";
 import Avulso from "./Avulso.jsx";
 import { colunaAvulsos, selecaoParaMandar } from "./avulsos.js";
 
@@ -47,6 +48,8 @@ export default function Demandas({ d, av, valores = null, padroes = null, celula
   const [janelaAv, setJanelaAv] = useState(null); // { avulso } (null dentro = novo) da janela de um avulso
   const [apagadoAv, setApagadoAv] = useState(null); // { item, restam } durante os 10 s de desfazer de um avulso apagado
   const [filtro, setFiltro] = useState("tudo");
+  // celular: puxar a lista para baixo (no topo) lê os quadros de novo (puxar.js)
+  const puxar = usePuxar(() => { if (!lendo) atualizarQuadros(); }, !!celular && DEMANDAS_NOVO);
   // (se o Android descartou a página com a folha aberta, ela volta aberta: o histórico e a tela ficam de acordo)
   const [popMac, setPopMac] = useState(false); // etapa 5: o balão do pedido no Mac
   const [folha, setFolha] = useState(() => { try { return celular && !!window.history.state?.folhaDoPedido; } catch { return false; } });
@@ -738,7 +741,11 @@ export default function Demandas({ d, av, valores = null, padroes = null, celula
       {avisosDosQuadros}
       {faixaAvulsos}{faixaApagado}
       {!folha && avisos}
-      <div className="dm-rola">
+      <div className="dm-rola" {...puxar.props}>
+        {puxar.puxado > 0 && (
+          <div className={`dn-puxar${puxar.pronto ? " pronto" : ""}`} style={{ height: puxar.puxado }} role="status">
+            <span style={{ transform: `rotate(${puxar.puxado * 3}deg)` }}>{Icone.atualizar}</span>{puxar.pronto ? "Solte para atualizar" : "Puxe para atualizar"}</div>
+        )}
         {!DEMANDAS_NOVO && lidosAs && <p className="fraco pequeno lidos-as">{lidosAs}</p>}
         {colunasProntas}
       </div>

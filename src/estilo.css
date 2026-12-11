@@ -2485,3 +2485,19 @@ a.cn-rv-card:active .sn-play { background: var(--play); }
 .tj.cn .topo-novo-cel { gap: 6px; }
 .tj.cn .topo-novo-cel .chip-jota { min-width: 0; flex-shrink: 1; padding-right: 12px; }
 .tj.cn .topo-novo-cel .chip-jota-txt span { max-width: 112px; }
+
+/* ---- Studio novo · correção de 11/12/2026 (Android do Joel, depois da publicação) ----
+   1) Demandas do celular não rolava: cada coluna (.dn-col) era caixa de rolagem (overflow-y: auto, para o Mac) com
+      overscroll-behavior: contain; no celular ela não tem o que rolar, mas segurava o gesto e a lista de fora (.dm-rola)
+      não andava. No celular a coluna só corta o canto (clip não vira caixa de rolagem) e deixa o gesto passar.
+   2) Revisão do celular em pé: o filtro de agência herdava do arranjo antigo `order: 3` e `flex: 1 1 0` (numa coluna,
+      crescer = esticar para baixo): ia para o pé da tela, com as pílulas deformadas e uma barra de rolagem de lado. */
+.dm.cel.dm-novo .dn-col { overflow: clip; overscroll-behavior: auto; }
+.dn-puxar { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px; overflow: hidden; font-size: 13px; font-weight: 600; color: var(--ink-faint); }
+.dn-puxar > span { display: grid; transition: transform 60ms linear; }
+.dn-puxar.pronto { color: var(--ink); }
+.cel .rv.cn-rv { overflow-x: hidden; }
+.cel .rv.cn-rv > .cn-rv-filtro.pilula { order: 0; flex: 0 0 auto; align-self: stretch; align-items: center; min-width: 0; margin: 0 !important; padding: 0; gap: 6px; background: none; }
+.cel .rv.cn-rv > .cn-rv-filtro.pilula button { flex: 0 0 auto; height: 44px; min-height: 44px; padding: 0 14px 0 8px; border-radius: 999px; font-size: 14px; background: var(--surface); }
+.cel .rv.cn-rv > .cn-rv-filtro.pilula button:first-child { padding: 0 16px; }
+.cel .rv.cn-rv > .cn-rv-filtro.pilula button.ativa { background: var(--ink); color: var(--surface); }

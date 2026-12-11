@@ -741,12 +741,15 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
           <button className="cn-rv-b" onClick={() => setVista(vista === "agora" ? "todos" : "agora")} aria-pressed={vista === "todos"} aria-label={vista === "agora" ? "Ver todos os vídeos" : "Ver só o de agora"}>{IconeT(vista === "agora" ? "lista" : "revisao", 20)}</button>
           <button className="cn-rv-b" onClick={r.atualizar} disabled={r.lendo} aria-label="Atualizar a lista"><span className={r.lendo ? "girando" : ""}>{IconeT("atualizar", 20)}</span></button>
         </div>
-        <div className="pilula rv-filtro cn-rv-filtro" role="group" aria-label="Filtrar por agência">
+        {/* filtro por agência (guardado no aparelho, pedido de 04/12): logo abaixo do título e só quando serve para algo
+            (há filtro ligado, a vista é "Todos" ou há vídeos de 2+ agências para revisar). Sem isso ele sumia para o pé
+            da tela, esticado (correção de 11/12/2026, print do Joel) */}
+        {(filtro || vista === "todos" || porAgencia.length > 1) && <div className="pilula rv-filtro cn-rv-filtro" role="group" aria-label="Filtrar por agência">
           <button className={filtro ? "" : "ativa"} aria-pressed={!filtro} onClick={() => filtrar("")}>Todas</button>
           {Object.entries(AGENCIAS).map(([ag, a]) => (
             <button key={ag} className={filtro === ag ? "ativa" : ""} aria-pressed={filtro === ag} onClick={() => filtrar(filtro === ag ? "" : ag)}><Bolinha ag={ag} />{a.nome}</button>
           ))}
-        </div>
+        </div>}
         {vista === "agora" ? (
           <>
             {revisar.length ? <ul className="cn-rv-grade">{revisar.map(linhaRevisar)}</ul> : <p className="vazio">Nada{de} esperando revisão agora.</p>}
