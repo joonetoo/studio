@@ -63,8 +63,8 @@ export function Olhinho({ item, r, renders, previsto = null, onFechar, falarComJ
     <div className="ol-veu" onMouseDown={(e) => { if (e.target === e.currentTarget) onFechar(); }}>
       <section className="ol-folha" role="dialog" aria-modal="true" aria-label={`Resumo da edição: ${s.nome}`}>
         <header className="ol-cab">
-          {s.capa ? <span className="ol-capa" style={{ backgroundImage: `url("${s.capa}")` }} aria-hidden="true" />
-            : <span className={`ol-capa vazia ag-${s.ag ?? "outra"}`} aria-hidden="true">{IconeT("revisao", 20, 2.4)}</span>}
+          {/* sem foto, nada: o quadradinho vazio só ocupava espaço (Joel, 11/12) */}
+          {s.capa && <span className="ol-capa" style={{ backgroundImage: `url("${s.capa}")` }} aria-hidden="true" />}
           <div className="ol-quem">
             <div className="ol-cima">
               <span className={`bolinha pequena ag-${s.ag ?? "outra"}`} aria-hidden="true">{s.sigla}</span>
