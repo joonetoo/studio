@@ -100,7 +100,7 @@ describe("livro: valor de agora e fora do padrão", () => {
     const reg = { cliente: "wide", ym: "2026-12", headline: "Dinâmico 2", valor: 50, valorAgora: 30, lancadoEm: [new Date(2026, 11, 10, 8, 25).toISOString()] };
     expect(valorNoRitmo(reg)).toBe(30);
     expect(textoDoLivro(reg)).toContain("R$ 30,00");
-    expect(somaLancadaHoje([{ slug: "k" }], { k: reg }, new Date(2026, 11, 10, 12))).toBe(30);
+    expect(somaLancadaHoje({ k: reg }, new Date(2026, 11, 10, 12))).toBe(30);
     expect(foraDoPadrao(reg, { wide: 50 })).toBe(50);
   });
   it("padrão e WIDE longa não são fora do padrão", () => {

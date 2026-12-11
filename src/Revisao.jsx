@@ -3,7 +3,7 @@ import { useTravaRecarregar } from "./recarregar.js";
 import { createPortal } from "react-dom";
 import { horaCurta } from "./demandas/logica.js";
 import { agenciaDe, aprovadosHoje, detalhe, emEdicao, estaParaRevisar, estadoCurto, estadoDaCopia, etiqueta, nomeUnico, porMes, quando, soDaAgencia } from "./revisao/logica.js";
-import { LIGADO_EM, foraDoPadrao, proposta, quandoLancado, somaLancadaHoje, textoDoLivro, valorNoRitmo } from "./revisao/lancamento.js";
+import { LIGADO_EM, foraDoPadrao, lancadosHoje, proposta, quandoLancado, textoDoLivro, valorNoRitmo } from "./revisao/lancamento.js";
 import { reais, reaisCurto } from "./revisao/valores.js";
 import { SIGLAS } from "./casca-logica.js";
 import { AGENCIAS } from "./demandas/logica.js";
@@ -504,6 +504,7 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
       {chegando && <p className="faixa neutro" role="status"><span>Esse vídeo ainda não chegou à lista. Puxe de novo daqui a pouco e toque nele.</span></p>}
       {r.ok === false && <p className="faixa neutro"><span>Não consegui atualizar a lista agora{lista?.atualizado ? `: esta é a das ${horaCurta(lista.atualizado)}` : ""}.</span><button className="botao" onClick={r.atualizar} disabled={r.lendo}>{r.lendo ? "Lendo…" : "Tentar de novo"}</button></p>}
       {r.ok !== false && d.filaOk === true && acordado === false && <p className="faixa neutro"><span>O Mac está desligado ou dormindo. A lista é a última que ele mandou{d.mac?.visto ? `, às ${horaCurta(d.mac.visto)}` : ""}.</span></p>}
+      {r.ok !== false && acordado === true && d.mac?.revisaoOcupada === true && <p className="faixa neutro" role="status"><span>O Mac está ocupado e o Studio de revisão demorou a responder. A lista pode estar atrasada{lista?.atualizado ? ` (é a das ${horaCurta(lista.atualizado)})` : ""}.</span></p>}
       {r.ok !== false && acordado === true && d.mac?.revisao === false && <p className="faixa neutro"><span>O Studio de revisão está desligado no Mac. A lista é a última que ele mandou{lista?.atualizado ? `, às ${horaCurta(lista.atualizado)}` : ""}, e o editor não abre até ele ligar.</span></p>}
       {!celular && mac.fase === "pedir" && <p className="faixa neutro"><span>Para o editor abrir aqui dentro, o Chrome pergunta uma vez se esta página pode falar com os programas deste Mac. Escolha <b>Permitir</b>.</span><button className="botao" onClick={mac.pedir}>Permitir agora</button></p>}
       {!celular && mac.fase === "perguntando" && <p className="faixa neutro" role="status"><span>O Chrome está perguntando se esta página pode falar com os programas deste Mac. Escolha <b>Permitir</b> na caixinha perto do endereço.</span></p>}
@@ -749,11 +750,15 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
     </section>
   ));
   // quanto entrou no Ritmo hoje por aqui (só soma o que o livro do Ritmo confirma como lançado HOJE; desfeito não conta)
-  const lancadoHoje = somaLancadaHoje(aprovados, lancamento?.livro);
+  const { total: lancadoHoje, fora: lancadosFora } = lancadosHoje(lancamento?.livro, aprovados, new Date(), filtro || null);
+  // lançado hoje e depois reaberto para ajuste: está no total (o Ritmo tem), mas não na lista de aprovados
+  const notaFora = lancadosFora.length > 0 && (
+    <p className="suave rv-fora">{`Inclui ${lancadosFora.length === 1 ? "1 vídeo lançado hoje que voltou" : `${lancadosFora.length} vídeos lançados hoje que voltaram`} para ajuste (${lancadosFora.reduce((t, x) => t + x.valor, 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}); não lança de novo.`}</p>
+  );
   const porAgencia = filtro ? [] : Object.keys(AGENCIAS).map((ag) => ({ ag, n: soDaAgencia(divididos.revisar, ag).length })).filter((x) => x.n > 0);
   const aprovadosBloco = (
     <section className="cartao rv-bloco">
-      <h2>Aprovados hoje{aprovados.length > 0 && <span className="conta apagada">{aprovados.length}</span>}{lancadoHoje > 0 && <span className="rv-total">{lancadoHoje.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>}</h2>
+      <h2>Aprovados hoje{aprovados.length > 0 && <span className="conta apagada">{aprovados.length}</span>}{lancadoHoje > 0 && <span className="rv-total">{lancadoHoje.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>}</h2>{notaFora}
       {aprovados.length ? (
         <ul>{aprovados.map((v) => <Aprovado key={v.slug} v={v} lancamento={lancamento} />)}</ul>
       ) : <p className="vazio">Nenhum vídeo{de} aprovado hoje ainda.</p>}
@@ -788,7 +793,7 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
             {faixaCel}
             {revisar.length ? <ul className="cn-rv-grade">{revisar.map(linhaRevisar)}</ul> : <p className="vazio">Nada{de} esperando revisão agora.</p>}
             <section className="cartao sn-aprov cn-aprov">
-              <h2><span className="wm">Aprovados hoje</span>{aprovados.length > 0 && <span className="conta apagada">{aprovados.length}</span>}{lancadoHoje > 0 && <span className="rv-total">{lancadoHoje.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>}</h2>
+              <h2><span className="wm">Aprovados hoje</span>{aprovados.length > 0 && <span className="conta apagada">{aprovados.length}</span>}{lancadoHoje > 0 && <span className="rv-total">{lancadoHoje.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>}</h2>{notaFora}
               {aprovados.length ? <ul>{listaAprov.map((v) => <Aprovado key={v.slug} v={v} lancamento={lancamento} />)}</ul> : <p className="vazio">Nenhum vídeo{de} aprovado hoje ainda.</p>}
               {dobrados > 0 && (
                 <button className="sn-ver-todos" onClick={() => setVerTodosAprov((x) => !x)} aria-expanded={verTodosAprov}>
@@ -850,7 +855,7 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
             )}
             {vagaCel ? null : faixaCel}
             <section className="cartao sn-aprov">
-              <h2><span className="wm">Aprovados hoje</span>{aprovados.length > 0 && <span className="conta apagada">{aprovados.length}</span>}{lancadoHoje > 0 && <span className="rv-total">{lancadoHoje.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>}</h2>
+              <h2><span className="wm">Aprovados hoje</span>{aprovados.length > 0 && <span className="conta apagada">{aprovados.length}</span>}{lancadoHoje > 0 && <span className="rv-total">{lancadoHoje.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>}</h2>{notaFora}
               {aprovados.length ? <ul>{listaAprov.map((v) => <Aprovado key={v.slug} v={v} lancamento={lancamento} />)}</ul> : <p className="vazio">Nenhum vídeo{de} aprovado hoje ainda.</p>}
               {dobrados > 0 && (
                 <button className="sn-ver-todos" onClick={() => setVerTodosAprov((x) => !x)} aria-expanded={verTodosAprov}>

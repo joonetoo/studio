@@ -189,8 +189,8 @@ describe("soma do que entrou no Ritmo hoje (10/12/2026)", () => {
   };
   const aprovados = ["andressa-384", "kelen-389", "sem-data", "desfeito"].map((slug) => ({ slug }));
   it("só soma o lançado hoje", () => {
-    expect(somaLancadaHoje(aprovados, livro, agora)).toBe(50);
-    expect(somaLancadaHoje(aprovados, null, agora)).toBe(0);
+    expect(somaLancadaHoje(livro, agora)).toBe(50);
+    expect(somaLancadaHoje(null, agora)).toBe(0);
   });
   it("o dia é o do aparelho, não o UTC", () => {
     expect(lancadoNoDia({ lancadoEm: [new Date(2026, 11, 9, 23, 30).toISOString()] }, agora)).toBe(false); // 09/12 23h30 no aparelho (já é 10/12 no UTC)
@@ -210,5 +210,30 @@ describe("quando o vídeo entrou no Ritmo (10/12/2026)", () => {
     expect(quandoLancado({}, agora)).toEqual({ hoje: false, texto: "" });
     expect(quandoLancado(null, agora)).toEqual({ hoje: false, texto: "" });
     expect(quandoLancado({ lancadoEm: ["lixo"] }, agora)).toEqual({ hoje: false, texto: "" });
+  });
+});
+
+import { lancadosHoje } from "../src/revisao/lancamento.js";
+// (Joel, 11/12/2026) "o Ritmo diz R$ 400 e a Revisão mostrou R$ 400 e de repente R$ 300": as duas Marcelle lançadas hoje
+// voltaram para ajuste, saíram dos aprovados e levavam R$ 100 junto
+describe("total de hoje sai do livro, não da lista", () => {
+  const agora = new Date(2026, 11, 11, 16, 30);
+  const hoje = (h) => [new Date(2026, 11, 11, h, 0).toISOString()];
+  const livro = {
+    "ana-dez-s02": { cliente: "wide", valor: 50, lancadoEm: hoje(13) },
+    "marcelle-dez-s02": { cliente: "wide", valor: 50, lancadoEm: hoje(14) },
+    "marcelle-dez-s03": { cliente: "wide", valor: 50, lancadoEm: hoje(14) },
+    "andressa-393": { cliente: "fabio", valor: 70, lancadoEm: hoje(15) },
+    "nathalia-dez-18": { cliente: "wad", valor: 40, lancadoEm: [new Date(2026, 11, 10, 15, 55).toISOString()] },
+  };
+  const aprovados = [{ slug: "ana-dez-s02" }, { slug: "andressa-393" }, { slug: "nathalia-dez-18" }];
+  it("o reaberto continua no total e aparece em 'fora'", () => {
+    const r = lancadosHoje(livro, aprovados, agora);
+    expect(r.total).toBe(220);
+    expect(r.fora.map((x) => x.slug).sort()).toEqual(["marcelle-dez-s02", "marcelle-dez-s03"]);
+  });
+  it("com o filtro de agência, só aquela", () => {
+    expect(lancadosHoje(livro, aprovados, agora, "fabio")).toEqual({ total: 70, fora: [] });
+    expect(lancadosHoje(livro, aprovados, agora, "wad").total).toBe(0); // o 18 entrou ontem
   });
 });

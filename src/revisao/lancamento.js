@@ -120,12 +120,24 @@ export function lancadoNoDia(reg, agora = new Date()) {
   const ult = horas.length ? horas.slice().sort().at(-1) : null;
   return !!ult && !Number.isNaN(Date.parse(ult)) && diaLocal(new Date(ult)) === diaLocal(agora);
 }
-export function somaLancadaHoje(aprovados, livro, agora = new Date()) {
-  return (aprovados ?? []).reduce((t, v) => {
-    const reg = livro?.[v.slug];
-    const n = reg ? valorNoRitmo(reg) : NaN;
-    return reg && !reg.desfeito && !reg.sumiu && Number.isFinite(n) && lancadoNoDia(reg, agora) ? t + n : t;
-  }, 0);
+// (11/12/2026) A soma sai do LIVRO, não da lista de aprovados: o vídeo lançado hoje que voltou para ajuste deixa de estar
+// aprovado na lista e levava o valor junto (Joel viu R$ 400 no Ritmo e R$ 300 aqui: as duas Marcelle reabertas).
+// `agencia` (o filtro da tela) soma só aquele cliente. Devolve também quem foi lançado hoje e não está entre os aprovados.
+export function lancadosHoje(livro, aprovados = [], agora = new Date(), agencia = null) {
+  const naLista = new Set((aprovados ?? []).map((v) => v?.slug));
+  let total = 0;
+  const fora = [];
+  for (const [slug, reg] of Object.entries(livro && typeof livro === "object" ? livro : {})) {
+    if (!reg || typeof reg !== "object" || reg.desfeito || reg.sumiu || (agencia && reg.cliente !== agencia)) continue;
+    const n = valorNoRitmo(reg);
+    if (!Number.isFinite(n) || !lancadoNoDia(reg, agora)) continue;
+    total += n;
+    if (!naLista.has(slug)) fora.push({ slug, valor: n });
+  }
+  return { total, fora };
+}
+export function somaLancadaHoje(livro, agora = new Date(), agencia = null) {
+  return lancadosHoje(livro, [], agora, agencia).total;
 }
 
 // Quando o vídeo entrou no Ritmo, para mostrar na linha (Joel, 10/12/2026): "hoje às 08:25" ou "em 09/12 às 17:35".
