@@ -496,6 +496,12 @@ function Casca() {
           <div className="tn-marca"><IconeStudio tam={34} /><Marca tam={20} /></div>
           <nav className="tn-abas" aria-label="Abas do Studio">{botoesDasAbas("topo")}</nav>
           <div className="tn-dir">
+            {/* Joel, 11/12/2026: o atualizar de Demandas mora aqui, ao lado do sol (saiu de baixo, do lado do pedido) */}
+            {aba === "demandas" && DEMANDAS_NOVO && (
+              <button className="botao so-icone leve tn-atualizar" onClick={() => d.atualizarQuadros()} disabled={d.lendo}
+                aria-label="Atualizar os quadros" title={d.lendo ? "Lendo os quadros…" : "Atualizar os quadros"}>
+                <span className={d.lendo ? "girando" : ""}>{IconeT("atualizar", 20, 2.2)}</span></button>
+            )}
             <Config quadroDoRitmo={quadro} icone={IconeT("config", 20, 2.2)} />
             <Rede><LimitesMac topo /></Rede>
             <RedeQuieta><ChipJota d={d} r={r} acordado={acordado} aoTocar={() => setCliquesJota((n) => n + 1)} /></RedeQuieta>

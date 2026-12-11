@@ -614,7 +614,7 @@ export default function Demandas({ d, av, valores = null, padroes = null, celula
         <div className="dn-colunas">{colunasProntas}</div>
         <div className="dn-pe-mac">
           {popMac && <div className="dn-pop" role="dialog" aria-label="Pedido ao Jota" ref={balao} tabIndex={-1}>{painelPedido}</div>}
-          <div className="dn-pe-linha">{barraNova}{botaoAtualizar("dn-redondo papel so-icone")}</div>
+          <div className="dn-pe-linha">{barraNova}</div>{/* o atualizar do Mac foi para o topo, ao lado do sol (Casca) */}
         </div>
         {leitura}
         {janelaAvulso}
