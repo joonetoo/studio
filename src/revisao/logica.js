@@ -102,7 +102,9 @@ export function rendersAgora(render, videos) {
 // Drive, cópia para o Drive, zip). Ponte antiga não manda: lista vazia, tela como antes. Drive é exato: está subindo.
 export function andamentosAgora(render) {
   const l = Array.isArray(render?.andamentos) ? render.andamentos : [];
-  return l.filter((a) => a && (a.tipo === "drive" || a.tipo === "trabalho") && typeof a.nome === "string" && a.nome.trim()).slice(0, 8).map((a, i) => {
+  // Joel, 11/12/2026: nada de "Subindo para o Drive" em lugar nenhum ("o resto deixa com o Jota"): a subida e a etapa de
+  // cópia/conferência no Drive (zip do Fábio) não aparecem; fica o que renderiza, exporta e vai para o celular
+  return l.filter((a) => a && a.tipo === "trabalho" && !/drive/i.test(String(a.etapa ?? "")) && typeof a.nome === "string" && a.nome.trim()).slice(0, 8).map((a, i) => {
     const drive = a.tipo === "drive";
     const nome = a.nome.trim().replace(/^Drive\s+/i, "").slice(0, 80);
     const pct = Number.isFinite(a.pct) ? Math.max(0, Math.min(100, a.pct)) : null;

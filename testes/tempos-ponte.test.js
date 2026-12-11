@@ -37,12 +37,13 @@ describe("andamentosAgora (render.andamentos da ponte nova)", () => {
     expect(andamentosAgora({ andamentos: "x" })).toEqual([]);
     expect(andamentosAgora({ andamentos: [null, { tipo: "outro", nome: "x" }, { tipo: "drive", nome: "  " }] })).toEqual([]);
   });
-  it("subida ao Drive vira 'Subindo ao Drive · nome', sem % inventado", () => {
-    const [a] = andamentosAgora({ andamentos: [{ tipo: "drive", nome: "Drive Marcelle S02", etapa: "Subindo para o Drive", pct: null, restanteMs: null }] });
-    expect(a.titulo).toBe("Subindo ao Drive · Marcelle S02");
-    expect(a.pct).toBeNull();
-    expect(a.min).toBeNull();
-    expect(a.estado).toBe("subindo");
+  it("Joel, 11/12: nada de Drive na tela (subida nem etapa de cópia/conferência no Drive)", () => {
+    expect(andamentosAgora({ andamentos: [
+      { tipo: "drive", nome: "Drive Marcelle S02", etapa: "Subindo para o Drive" },
+      { tipo: "trabalho", nome: "zip andressa", etapa: "Copiando para o Drive", pct: 40 },
+      { tipo: "trabalho", nome: "zip andressa", etapa: "Conferindo a cópia no Drive" },
+    ] })).toEqual([]);
+    expect(andamentosAgora({ andamentos: [{ tipo: "trabalho", nome: "zip andressa", etapa: "Montando o zip", pct: 30 }] }).map((x) => x.titulo)).toEqual(["Montando o zip · zip andressa"]);
   });
   it("trabalho com % e tempo: limita o % e arredonda os minutos", () => {
     const [a] = andamentosAgora({ andamentos: [{ tipo: "trabalho", nome: "zip", etapa: "Compactando", pct: 140, restanteMs: 125000 }] });
@@ -66,11 +67,11 @@ describe("painelComJota com os campos novos", () => {
     const p = painelComJota({ lista, renders, agoras: { conversas: { b: { previsto: daqui(25) } } }, agora: AGORA });
     expect(p.editando.find((x) => x.id === "b").min).toBe(25);
   });
-  it("outros (Drive) entram em renders e envios e contam à parte no resumo", () => {
-    const outros = andamentosAgora({ andamentos: [{ tipo: "drive", nome: "Drive Kelen 6" }] });
+  it("outros (zip) entram em renders e envios e contam à parte no resumo; Drive não", () => {
+    const outros = andamentosAgora({ andamentos: [{ tipo: "drive", nome: "Drive Kelen 6" }, { tipo: "trabalho", nome: "zip Kelen 6", etapa: "Montando o zip" }] });
     const renders = [{ chave: "r-y", video: "WIDE · Kelen 5", pct: 34, min: null, tipo: "celular" }];
     const p = painelComJota({ lista, renders, outros, agora: AGORA });
-    expect(p.envios.map((x) => x.estado)).toEqual(["34%", "subindo"]);
+    expect(p.envios.map((x) => x.estado)).toEqual(["34%", "rodando"]);
     expect(p.resumo).toBe("editando 2 · 1 render · 1 envio · 1 na fila");
     expect([p.nRenders, p.nEnviando]).toEqual([1, 1]);
   });
