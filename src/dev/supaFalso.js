@@ -47,7 +47,7 @@ function listaFalsa() {
       { id: "local_0f1e2d3c-4b5a-4697-8877-aa11bb22cc02", titulo: "🔁 FÁBIO · Alice Moura 1 (v02)", emoji: "🔁", estado: "AJUSTE", alteracao: true, desde: haHoras(0.6) },
       { id: "0f1e2d3c-4b5a-4697-8877-aa11bb22cc03", titulo: "⏸️ WAD · Clínica Sorriso (cortes)", emoji: "⏸️", estado: "FILA", alteracao: false, desde: haHoras(0.2) },
       { id: "0f1e2d3c-4b5a-4697-8877-aa11bb22cc04", titulo: "👀 WIDE · Dr. Caio Nery (dez S01)", emoji: "👀", estado: "REVISAR", alteracao: false, desde: haHoras(3) },
-      { id: "0f1e2d3c-4b5a-4697-8877-aa11bb22cc05", titulo: "⏳ WIDE · Dra. Lívia Prates (jan S01 · ajustes)", emoji: "⏳", estado: "NA FILA DE AJUSTE", alteracao: false, desde: haHoras(2) },
+      { id: "0f1e2d3c-4b5a-4697-8877-aa11bb22cc05", titulo: "⏳ WIDE · Dra. Lívia Prates (jan S02 · ajustes)", emoji: "⏳", estado: "NA FILA DE AJUSTE", alteracao: false, desde: haHoras(2) },
       { id: "0f1e2d3c-4b5a-4697-8877-aa11bb22cc06", titulo: "⏳ WIDE · Dra. Sofia Jardim (dez S05 · ajustes)", emoji: "⏳", estado: "NA FILA DE AJUSTE", alteracao: false, desde: haHoras(1.8) },
       { id: "0f1e2d3c-4b5a-4697-8877-aa11bb22cc07", titulo: "✅ WIDE · Dra. Lívia Prates (dez S03)", emoji: "✅", estado: "ENTREGUE", alteracao: false, desde: haHoras(5) },
     ],

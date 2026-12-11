@@ -67,6 +67,10 @@ export const TRACO = {
   celular: <><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></>,
   atualizar: <path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14.6 4.5M20 20v-3.5h-3.5" />,
   lista: <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />,
+  // etapa 3 (olhinho e conversa no Mac)
+  x: <path d="M6 6l12 12M18 6L6 18" />,
+  musica: <><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></>,
+  enviar: <path d="M5 12h14M13 6l6 6-6 6" />,
 };
 // "Para revisar" é o play cheio (não é traço)
 export const PLAY_CHEIO = <path d="M8 5v14l11-7z" fill="currentColor" stroke="none" />;

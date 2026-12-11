@@ -13,6 +13,8 @@ import { useDitado } from "../ditado.js";
 import { rendersAgora } from "../revisao/logica.js";
 import { AvatarRosto, CenaJota } from "./Avatar.jsx";
 import { BlocoPassos, FolhaFilha, JanelaFilha, PainelFilha } from "./Espiar.jsx";
+import { ConversaPop } from "./ConversaPop.jsx";
+import { Olhinho } from "./Olhinho.jsx";
 import { agoraNaLista, blocosDoFio, conversaComPassos, podeEspiar, semOPassoDeAgora } from "./espiar.js";
 import { aReenviar, conversaNaTela, enviadasQueFicam, estadoDoJota, horaDaFala, listaDoJota, SITUACAO } from "./logica.js";
 import Texto from "./Texto.jsx";
@@ -20,6 +22,11 @@ import { ESPERA_MS, useConversa } from "./useConversa.js";
 import { useAgoraDasConversas } from "./useEspiar.js";
 
 const GUARDADAS = "studio-jota-enviadas";
+// Studio novo, etapa 3 (11/12/2026), só no Mac. OLHINHO_NOVO: o olho abre o resumo da edição numa folha à direita
+// (Olhinho.jsx) em vez da conversa espiada ao lado da lista (JanelaFilha). CONVERSA_NOVA: a conversa abre no pop-up
+// novo (ConversaPop.jsx) em vez da janela grande. Religar o de antes: `false` (nada foi apagado).
+const OLHINHO_NOVO = true;
+const CONVERSA_NOVA = true;
 const lerEnviadas = () => { try { const l = JSON.parse(localStorage.getItem(GUARDADAS)); return Array.isArray(l) ? l : []; } catch { return []; } };
 const EXPANDIR = Icone.expandir;
 const DIMINUIR = Icone.diminuir;
@@ -367,7 +374,10 @@ export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "colu
   const fecharFilha = useCallback(() => setEspiando(null), []);
   const foraDaLista = useCallback(() => (espiando ? setEspiando(null) : fechar()), [espiando, fechar]);
   // olho: abre a lista (se veio da coluna) com a conversa ao lado; o mesmo olho de novo fecha
-  const espiar = useCallback((x) => { setJanela("lista"); setEspiando((e) => (e?.id === x.id ? null : { id: x.id, nome: x.nome, etiqueta: x.etiqueta })); }, []);
+  const espiar = useCallback((x) => {
+    if (!OLHINHO_NOVO) setJanela("lista"); // o olhinho novo abre sozinho, por cima de onde estiver
+    setEspiando((e) => (e?.id === x.id ? null : { id: x.id, nome: x.nome, etiqueta: x.etiqueta, desde: x.desde ?? null }));
+  }, []);
   const falarComJota = useCallback(() => { setEspiando(null); setJanela("conversa"); }, []);
   const [falar, setFalar] = useState(0); // "Responder falando": abre a conversa já ouvindo
   const responderFalando = useCallback(() => { setEspiando(null); setJanela("conversa"); setFalar(Date.now()); }, []);
@@ -377,13 +387,15 @@ export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "colu
     <>
       {janela === "lista" && (
         <Janela titulo="O que o Jota está fazendo" sub={<span className="jt-estado-sub">{j.lista.contas.fazendo} fazendo · {j.lista.contas.esperando + j.lista.contas.fila} esperando · {j.lista.contas.voce} para você</span>}
-          onFechar={fechar} onFora={foraDaLista} classe={`lista${espiando ? " com-filha" : ""}`}
-          aoLado={espiando && <JanelaFilha id={espiando.id} titulo={espiando.nome} etiqueta={espiando.etiqueta} onFechar={fecharFilha} falarComJota={falarComJota} />}>
+          onFechar={fechar} onFora={foraDaLista} classe={`lista${espiando && !OLHINHO_NOVO ? " com-filha" : ""}`}
+          aoLado={espiando && !OLHINHO_NOVO && <JanelaFilha id={espiando.id} titulo={espiando.nome} etiqueta={espiando.etiqueta} onFechar={fecharFilha} falarComJota={falarComJota} />}>
           <Renders rs={j.renders} />
           <div className="jt-rola grande"><Grupos lista={j.lista} comVoce desde agoras={j.agoras} espiar={espiar} espiando={espiando?.id} /></div>
         </Janela>
       )}
-      {janela === "conversa" && (
+      {OLHINHO_NOVO && espiando && <Olhinho key={espiando.id} item={espiando} r={r} renders={j.renders} onFechar={fecharFilha} falarComJota={falarComJota} />}
+      {janela === "conversa" && CONVERSA_NOVA && <ConversaPop j={j} cena={cenaDe(j)} onFechar={fechar} falar={falar} />}
+      {janela === "conversa" && !CONVERSA_NOVA && (
         <Janela titulo="Jota" sub={<span className={`jt-estado ${j.estado.tom}`}><span className="ponto" aria-hidden="true" />{j.estado.texto}</span>} onFechar={fechar} rotulo="Diminuir" classe="conversa">
           <Fio falas={j.falas} tentar={j.tentarDeNovo} pensando={j.pensando} />
           <Escrever j={j} grande foco falar={falar} />

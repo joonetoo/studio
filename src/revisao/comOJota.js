@@ -106,6 +106,17 @@ export function dividir(lista, { enviados = {}, revisoes = null, render = null, 
   return { revisar, comJota };
 }
 
+// Studio novo, etapa 3 (11/12/2026): o vídeo de uma conversa do Jota (para o olhinho mostrar capa, número e título).
+// O nome do vídeo É o título da conversa de edição sem o emoji; a conversa de ajustes termina em "· ajustes)".
+// Sem igualdade, nada (melhor sem capa do que a capa de outro vídeo).
+const chaveDoNome = (s) => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").replace(/^[^\p{L}\p{N}]+/u, "")
+  .replace(/\s*·\s*ajustes?\s*\)\s*$/i, ")").replace(/\s+/g, " ").trim().toLowerCase();
+export function videoDaConversa(nome, videos) {
+  const k = chaveDoNome(nome);
+  if (!k) return null;
+  return (Array.isArray(videos) ? videos : []).find((v) => v && chaveDoNome(v.titulo || v.cliente) === k) ?? null;
+}
+
 // o selo da volta: "2ª rodada" na primeira volta depois de um ajuste (o conferir.json conta os ajustes: rodada 1 = 1º ajuste).
 // Só com ajuste de verdade (Joel, 06/12/2026: vídeo na 1ª entrega aparecia "2ª rodada", porque as conversas gravam o
 // conferir já na entrega com "rodada": 1). `ajustes` = recados de ajuste que o vídeo teve (3200 → ponte); sem ajuste e
