@@ -2640,3 +2640,4 @@ html.escuro .sn-tri { background: var(--bv-trilho); }
    "esperando a fila do Jota" = trilho vazio. Sem andamento, cheia como antes. */
 .rv-cel-barra > span { transition: width .9s ease; }
 .rv-cel-barra.vazia > span { box-shadow: none !important; }
+.rv-cel-barra.acabou > span::after { content: none; }

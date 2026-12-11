@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { chaveDe, ligadoNo, estadoNoCelular, contaNoCelular, oQueFalta, mudarChave, andamentoDe, andamentoVivo, tempoQueFalta } from "../src/revisao/interruptor.js";
+import { chaveDe, ligadoNo, estadoNoCelular, contaNoCelular, oQueFalta, mudarChave, andamentoDe, andamentoVivo, tempoQueFalta, duracaoCurta } from "../src/revisao/interruptor.js";
 
 // Interruptor do celular (Joel, 09/12/2026). Regra: nada piora; linha ausente ou estranha = todos ligados (como antes).
 const agora = Date.parse("2026-12-09T15:00:00-03:00");
@@ -53,42 +53,54 @@ describe("interruptor do celular", () => {
   });
 });
 
-// (Joel, 11/12/2026) a barra "subindo para o celular" anda com o andamento que a ponte publica
+// (Joel, 11/12/2026) cada etapa da cópia leve com um texto e um estado diferente na barra
 describe("andamento da cópia leve", () => {
   const agora = Date.parse("2026-12-11T17:00:00Z");
   const em = (s) => new Date(agora - s * 1000).toISOString();
   const todos = { todos: true, ligados: new Set() };
-  it("com andamento fresco: % e tempo no texto, barra pelo %", () => {
-    const e = estadoNoCelular({ slug: "z", det: {}, chave: todos, agora, andamento: { etapa: "convertendo", pct: 40, falta: 70, em: em(2) } });
-    expect(e).toEqual({ tipo: "subindo", pct: 40, texto: "subindo para o celular · 40% · ~1 min" });
-    expect(estadoNoCelular({ slug: "z", det: {}, chave: todos, agora, andamento: { etapa: "enviando", pct: 93, falta: 4, em: em(1) } }).texto).toBe("subindo para o celular · 93% · ~5 s");
-    expect(estadoNoCelular({ slug: "z", det: {}, chave: todos, agora, andamento: { etapa: "convertendo", pct: 1, falta: null, em: em(1) } }).texto).toBe("subindo para o celular · 1%");
+  const est = (andamento, det = {}, extra = {}) => estadoNoCelular({ slug: "z", det, chave: todos, agora, andamento, ...extra });
+  it("1. na fila: nº da vez; pedido só deste vídeo: vai converter na hora", () => {
+    expect(est(null, { preparo: { etapa: "esperando", pos: 2 } })).toEqual({ tipo: "esperando", pct: 0, texto: "esperando a fila do Jota · nº 2" });
+    expect(est(null, { preparo: { etapa: "esperando" } }).texto).toBe("esperando a fila do Jota");
+    expect(est(null, { preparo: { etapa: "esperando", render: true } }).texto).toBe("na vez: o Jota está renderizando outro");
+    expect(est(null, {}, { pedidoEm: em(20) })).toEqual({ tipo: "esperando", pct: 0, texto: "vai converter na hora" });
+    expect(est(null, {}, { pedidoEm: em(600) }).texto).toBe("subindo para o celular…"); // pedido velho: como antes
   });
-  it("o andamento vence o 'esperando' velho do detalhe; a cópia pronta vence tudo", () => {
-    const and = { etapa: "convertendo", pct: 20, falta: 90, em: em(1) };
-    expect(estadoNoCelular({ slug: "z", det: { preparo: { etapa: "esperando" } }, chave: todos, agora, andamento: and }).pct).toBe(20);
-    expect(estadoNoCelular({ slug: "z", det: { copia: { arq: "z/v.mp4" } }, chave: todos, agora, andamento: and }).tipo).toBe("pronta");
+  it("2. convertendo: % e tempo", () => {
+    expect(est({ etapa: "convertendo", pct: 45, falta: 42, em: em(2) })).toEqual({ tipo: "convertendo", pct: 45, texto: "convertendo · 45% · ~40 s" });
+    expect(est({ etapa: "convertendo", pct: 1, falta: null, em: em(1) }).texto).toBe("convertendo · 1%");
+    expect(est({ etapa: "convertendo", pct: 20, em: em(1) }, { preparo: { etapa: "esperando" } }).tipo).toBe("convertendo"); // vence o "esperando" velho
   });
-  it("esperando a fila: barra vazia (pct 0)", () => {
-    expect(estadoNoCelular({ slug: "z", det: { preparo: { etapa: "esperando" } }, chave: todos, agora })).toEqual({ tipo: "esperando", pct: 0, texto: "esperando a fila do Jota" });
+  it("3. enviando: % e MB", () => {
+    expect(est({ etapa: "enviando", pct: 70, falta: 3, mb: 7.5, enviados: 3.2, em: em(1) })).toEqual({ tipo: "subindo", pct: 70, texto: "subindo para o celular · 70% · 3,2 de 7,5 MB" });
   });
-  it("sem andamento, velho (mais de 20 s) ou estranho: como antes (sem %, barra cheia)", () => {
+  it("4. pronto: com quanto levou, por 1 min; depois 'no celular'", () => {
+    const fim = { etapa: "pronto", levou: 70, em: em(10) };
+    expect(est(fim, { copia: { arq: "z/v.mp4" } })).toEqual({ tipo: "acabou", pct: 100, texto: "no celular ✓ · levou 1 min 10 s" });
+    expect(est({ ...fim, em: em(90) }, { copia: { arq: "z/v.mp4" } }).tipo).toBe("pronta");
+  });
+  it("5. falhou: motivo e se tenta de novo", () => {
+    expect(est({ etapa: "falhou", motivo: "a conversão falhou", em: em(30) }).texto).toBe("não subiu · a conversão falhou · tenta de novo");
+    expect(est({ etapa: "falhou", motivo: "passou de 50 MB", desiste: true, em: em(30) }).texto).toBe("não subiu · passou de 50 MB · espera um render novo");
+    expect(est({ etapa: "falhou", motivo: "x", em: em(400) }).texto).toBe("subindo para o celular…");
+  });
+  it("sem andamento, velho ou estranho: como antes (sem %, barra cheia)", () => {
     const antes = { tipo: "subindo", texto: "subindo para o celular…" };
-    expect(estadoNoCelular({ slug: "z", det: {}, chave: todos, agora })).toEqual(antes);
-    expect(estadoNoCelular({ slug: "z", det: {}, chave: todos, agora, andamento: { etapa: "convertendo", pct: 50, em: em(25) } })).toEqual(antes);
-    for (const lixo of [null, "x", { etapa: "outra", pct: 5, em: em(1) }, { etapa: "convertendo", pct: 5 }, { etapa: "enviando", pct: "lixo", em: em(1) }])
-      expect(estadoNoCelular({ slug: "z", det: {}, chave: todos, agora, andamento: lixo })).toEqual(antes);
+    expect(est(null)).toEqual(antes);
+    expect(est({ etapa: "convertendo", pct: 50, em: em(25) })).toEqual(antes);
+    for (const lixo of ["x", { etapa: "outra", pct: 5, em: em(1) }, { etapa: "convertendo", pct: 5 }, { etapa: "enviando", pct: "lixo", em: em(1) }]) expect(est(lixo)).toEqual(antes);
   });
-  it("andamentoDe limita o % e andamentoVivo diz quando perguntar mais vezes", () => {
+  it("andamentoDe limita o %; andamentoVivo só com cópia andando", () => {
     expect(andamentoDe({ etapa: "enviando", pct: 140, em: em(0) }, agora).pct).toBe(99);
     expect(andamentoVivo({ a: { etapa: "convertendo", pct: 3, em: em(5) } }, agora)).toBe(true);
+    expect(andamentoVivo({ a: { etapa: "pronto", levou: 3, em: em(5) } }, agora)).toBe(false);
     expect(andamentoVivo({ a: { etapa: "convertendo", pct: 3, em: em(60) } }, agora)).toBe(false);
     expect(andamentoVivo(null, agora)).toBe(false);
   });
-  it("tempo que falta", () => {
+  it("tempos", () => {
     expect(tempoQueFalta(3)).toBe("~5 s");
-    expect(tempoQueFalta(42)).toBe("~40 s");
     expect(tempoQueFalta(100)).toBe("~2 min");
-    expect(tempoQueFalta(null)).toBe(null);
+    expect(duracaoCurta(40)).toBe("40 s");
+    expect(duracaoCurta(120)).toBe("2 min");
   });
 });
