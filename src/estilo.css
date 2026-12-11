@@ -2507,12 +2507,13 @@ a.cn-rv-card:active .sn-play { background: var(--play); }
 .cel .rv.cn-rv > .cn-rv-filtro.pilula button:first-child { padding: 0 16px; }
 .cel .rv.cn-rv > .cn-rv-filtro.pilula button.ativa { background: var(--ink); color: var(--surface); }
 
-/* ---- puxar para recarregar o app inteiro (celular, 11/12/2026; PuxarApp.jsx + recarregar.js) ---- */
+/* ---- puxar para recarregar no celular = puxar NATIVO do Chrome (11/12/2026; PuxarApp.jsx + recarregar.js) ----
+   html.puxar-nativo só existe no celular. Libera o puxar do Chrome na página e nas caixas que rolam (antes "contain"
+   segurava o gesto), menos nas telas por cima (folha, janela, tela cheia, vídeo), que seguem presas.
+   html.sem-puxar: algo pela metade ou tela por cima → o Chrome não recarrega. */
+html.puxar-nativo, html.puxar-nativo body { overscroll-behavior-y: auto; }
+html.puxar-nativo .casca:not(.com-video) *:not(:is([aria-modal="true"], .folha, .tv-ch, .tv-esc, .tv-ch-folha, [aria-modal="true"] *, .folha *, .tv-ch *, .tv-esc *, .tv-ch-folha *)) { overscroll-behavior-y: auto !important; }
+html.puxar-nativo.sem-puxar, html.puxar-nativo.sem-puxar body { overscroll-behavior-y: none; }
 .puxar-app { position: fixed; z-index: 120; top: calc(env(safe-area-inset-top) + 6px); left: 0; right: 0; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
-.puxar-bola { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--surface); color: var(--ink-soft); box-shadow: var(--sombra-folha, 0 8px 24px rgba(31, 28, 23, .25)); }
-.puxar-bola > span { display: grid; }
-.puxar-bola.pronto { background: var(--ink); color: var(--surface); }
-.puxar-desce { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.puxar-dica { padding: 5px 12px; border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 600; box-shadow: var(--sombra); }
 .puxar-aviso { max-width: calc(100% - 32px); margin: 0; padding: 10px 16px; border-radius: 18px; background: var(--ink); color: var(--surface); font-size: 13.5px; line-height: 1.35; text-align: center; box-shadow: var(--sombra-folha, 0 8px 24px rgba(31, 28, 23, .25)); animation: sn-chega var(--t-medio) var(--ease) both; }
 .puxar-aviso.erro { background: var(--coral-wash); color: var(--coral-texto); }

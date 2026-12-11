@@ -70,3 +70,19 @@ export function noTopo(alvo, doc) {
   }
   return (doc.scrollingElement?.scrollTop ?? 0) <= 0;
 }
+
+// ---- puxar NATIVO do Chrome (como no Oink, pedido do Joel em 11/12/2026) ----
+// Quem recarrega é o próprio Chrome (o círculo azul). O app só desliga esse puxar enquanto há algo pela metade
+// (classe "sem-puxar" no <html>, que põe overscroll-behavior-y: none) e diz por quê quando ele tenta.
+// Telas abertas por cima onde o arrastar é da própria tela (folha, janela, tela cheia, vídeo): também desliga.
+export const TELAS_POR_CIMA = '[aria-modal="true"], .folha, .tv-ch, .tv-esc, .tv-ch-folha';
+export function telaSemPuxar(doc) {
+  const c = doc.querySelector(".casca");
+  if (!c) return "sem casca";
+  if (c.classList.contains("com-teclado")) return "teclado aberto";
+  if (c.classList.contains("com-video")) return "vídeo aberto";
+  if (doc.querySelector(TELAS_POR_CIMA)) return "tela por cima";
+  return null;
+}
+// O puxar nativo fica desligado agora? (qualquer trava, mesmo a que só espera gravar, ou tela por cima)
+export const puxarDesligado = (travasJuntas, tela) => !!tela || travasJuntas.length > 0;

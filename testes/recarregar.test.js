@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { PUXAR_LIMITE, PUXAR_MAX, decidir, direcaoDoGesto, puxadoDe, soltouParaRecarregar, travar, travasAgora } from "../src/recarregar.js";
+import { PUXAR_LIMITE, PUXAR_MAX, decidir, direcaoDoGesto, puxadoDe, puxarDesligado, soltouParaRecarregar, telaSemPuxar, travar, travasAgora } from "../src/recarregar.js";
 
 describe("puxar para recarregar o app", () => {
   it("subir o dedo não puxa; a faixa anda metade do dedo, até o máximo", () => {
@@ -29,5 +30,23 @@ describe("puxar para recarregar o app", () => {
     expect(travasAgora().length).toBe(antes + 1);
     soltar();
     expect(travasAgora().length).toBe(antes);
+  });
+  it("puxar nativo: desliga com qualquer trava (até a que só espera gravar) ou tela por cima", () => {
+    expect(puxarDesligado([], null)).toBe(false);
+    expect(puxarDesligado([{ motivo: "gravando", espera: true }], null)).toBe(true);
+    expect(puxarDesligado([], "teclado aberto")).toBe(true);
+  });
+  it("tela por cima: teclado, vídeo, folha e janela desligam; a casca sozinha não", () => {
+    document.body.innerHTML = '<div class="casca cel pe"><section class="aba"><p>lista</p></section></div>';
+    expect(telaSemPuxar(document)).toBe(null);
+    document.querySelector(".casca").classList.add("com-teclado");
+    expect(telaSemPuxar(document)).toBe("teclado aberto");
+    document.querySelector(".casca").className = "casca cel pe com-video";
+    expect(telaSemPuxar(document)).toBe("vídeo aberto");
+    document.querySelector(".casca").className = "casca cel pe";
+    document.querySelector(".aba").insertAdjacentHTML("beforeend", '<div class="folha cn-fila"></div>');
+    expect(telaSemPuxar(document)).toBe("tela por cima");
+    document.body.innerHTML = "";
+    expect(telaSemPuxar(document)).toBe("sem casca");
   });
 });
