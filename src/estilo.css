@@ -2597,3 +2597,41 @@ html.escuro .puxar-bola { background: var(--wash); box-shadow: 0 2px 6px rgba(0,
 .cel .cn-rv-acao { margin-top: auto; display: flex; justify-content: flex-end; padding-top: 4px; }
 .cel .cn-rv-acao .botao { min-height: 40px; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; }
 .sn-rv .rv-titulo b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+
+/* ---------- BARRA VIVA (11/12/2026, Joel): toda barra de andamento do Studio com o mesmo desenho ----------
+   Sem listras. Cor da barra (--c: agência, render, limite) puxada para mais saturada, trilho que contrasta,
+   brilho que passa e glow leve. Para barra nova: usar .rv-barra (ou pôr o seletor aqui) e definir --c. */
+:root { --bv-trilho: rgba(31, 28, 23, .12); }
+html.escuro { --bv-trilho: rgba(255, 255, 255, .13); }
+.rv-barra, .rv-barra-jota, .lim-mini-b, .sn-tri { position: relative; overflow: hidden; background: var(--bv-trilho); }
+.rv-barra-jota > span { --c: var(--ouro); }
+.rv-cel-barra > span { --c: var(--sage); }
+.sn-tri > b { --c: var(--ouro); }
+.sn-tri.wide > b { --c: var(--wi); } .sn-tri.wad > b { --c: var(--wa); } .sn-tri.fabio > b { --c: var(--fa); } .sn-tri.avulso > b { --c: var(--av); }
+.rv-barra:not(.tinta) > span, .rv-barra-jota > span, .lim-mini-b > span, .sn-tri[class] > b {
+  --viva: oklch(from var(--c) calc(l - .07) calc(c * 1.5 + .06) h);
+  position: relative; overflow: hidden; animation: none;
+  background: linear-gradient(90deg, color-mix(in oklch, var(--viva) 70%, var(--c)), var(--viva));
+  box-shadow: 0 0 8px -1px color-mix(in srgb, var(--viva) 55%, transparent);
+}
+html.escuro .rv-barra:not(.tinta) > span, html.escuro .rv-barra-jota > span, html.escuro .lim-mini-b > span, html.escuro .sn-tri[class] > b {
+  --viva: oklch(from var(--c) calc(l + .03) calc(c * 1.5 + .07) h);
+  box-shadow: 0 0 12px 0 color-mix(in srgb, var(--viva) 65%, transparent);
+}
+/* parada ou sem dado recente: cor apagada, sem glow nem brilho */
+.lim-mini-b.cinza > span, .lim-med.velho .lim-barra > span, .rv-barra.sem-pct > span,
+html .lim-mini-b.cinza > span, html .lim-med.velho .lim-barra > span, html .rv-barra.sem-pct > span { box-shadow: none !important; }
+.lim-mini-b.cinza > span, .lim-med.velho .lim-barra > span { background: var(--c); }
+@media (prefers-reduced-motion: no-preference) {
+  .rv-barra:not(.tinta) > span::after, .rv-barra-jota > span::after, .lim-mini-b > span::after, .sn-tri > b::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: -50%; width: 50%;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .9), rgba(255, 255, 255, 0));
+    animation: bv-flare 1.7s cubic-bezier(.45, 0, .25, 1) infinite;
+  }
+  .lim-mini-b.cinza > span::after, .lim-med.velho .lim-barra > span::after, .rv-barra.sem-pct > span::after { content: none; }
+}
+@keyframes bv-flare { to { left: 100%; } }
+html.escuro .sn-tri { background: var(--bv-trilho); }
+.sn-tri[class] > b { position: absolute; }
+/* sem % (editando): a trilha inteira tingida e o brilho passando, sem o "respira" que a deixava apagada */
+.sn-tri.solta[class] > b { opacity: .75; animation: none; box-shadow: none; }
