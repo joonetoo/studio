@@ -300,7 +300,7 @@ const Ag = ({ ag, tam = 22 }) => (ag ? <span className={`bolinha pequena ag-${ag
 const CopiaNoCard = ({ c, ag }) => (
   <span className={`sn-ed-cel ${c.tipo}`}>
     <span className="sn-ed-cel-tx"><b>{IconeT("celular", 15, 2.4)}Cópia</b><span className="suave">{c.texto}</span></span>
-    <Trilha pct={c.pct} ag={ag} rotulo={`Cópia para o celular: ${c.texto}`} />
+    <Trilha pct={c.pct} ag={c.tipo === "acabou" ? "pronto" : ag} rotulo={`Cópia para o celular: ${c.texto}`} />
   </span>
 );
 const Trilha = ({ pct, ag, rotulo }) => (

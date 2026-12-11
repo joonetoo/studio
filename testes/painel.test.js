@@ -90,3 +90,24 @@ describe("cópia do celular no Com o Jota", () => {
     expect(painelComJota({ lista, agora }).editando[0].copia).toBe(null); // sem cópias: como antes
   });
 });
+
+// (Joel, 11/12/2026, print 18) "pronto ✓" preso em Renders e envios: a coluna segue a mesma regra do card
+describe("pronto some da coluna em 1 min, igual ao card", () => {
+  const t0 = Date.parse("2026-12-11T17:17:19.322Z");
+  const videos = [{ slug: "marcelle-dez-s02", titulo: "WIDE · Marcelle Garboggini (dez S02)" }];
+  const detalhe = { "marcelle-dez-s02": { copia: { arq: "marcelle-dez-s02/v-1.mp4" } } };
+  const andamento = { "marcelle-dez-s02": { etapa: "pronto", levou: 71, em: "2026-12-11T17:17:19.322Z" } };
+  const chave = { todos: true, ligados: new Set() };
+  const envios = (agora) => painelComJota({ lista: { grupos: [] }, copias: copiasAgora({ videos, detalhe, chave, andamento, agora }), agora }).envios;
+  it("até 1 min: 'pronto ✓' com barra verde cheia; depois some", () => {
+    expect(envios(t0 + 30000)).toMatchObject([{ estado: "pronto ✓", detalhe: "no celular ✓ · levou 1 min 11 s", pct: 100, ag: "pronto" }]);
+    expect(envios(t0 + 61000)).toEqual([]);
+    expect(envios(t0 + 10 * 60000)).toEqual([]);
+  });
+  it("convertendo parado (a ponte caiu) também some da coluna", () => {
+    const parado = { "marcelle-dez-s02": { etapa: "convertendo", pct: 40, em: "2026-12-11T17:17:19.322Z" } };
+    const c = (agora) => copiasAgora({ videos, detalhe: {}, chave, andamento: parado, agora });
+    expect(c(t0 + 5000)).toHaveLength(1);
+    expect(c(t0 + 2 * 60000)).toEqual([]);
+  });
+});

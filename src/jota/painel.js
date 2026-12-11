@@ -88,7 +88,8 @@ export function painelComJota({ lista, renders = [], agoras = null, outros = [],
   }));
   const soltas = (Array.isArray(copias) ? copias : []).filter((c) => !copiasUsadas.has(c.slug)).map((c) => ({
     chave: `cel-${c.slug}`, titulo: `Cópia para o celular · ${nomeSemAgencia(c.video)}`, pct: c.pct, min: null, tipo: "celular",
-    ag: agenciaDe({ titulo: c.video }), linha: null, estado: c.curto, detalhe: c.texto, etapa: c.tipo,
+    // pronto: barra verde e parada (a cor da agência é de coisa andando); some em 1 min, igual ao card
+    ag: c.tipo === "acabou" ? "pronto" : agenciaDe({ titulo: c.video }), linha: null, estado: c.curto, detalhe: c.texto, etapa: c.tipo,
   }));
   const nEnviando = (Array.isArray(outros) ? outros : []).length + soltas.length;
   for (const a of Array.isArray(outros) ? outros : []) envios.push(a);

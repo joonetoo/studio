@@ -2650,3 +2650,6 @@ html.escuro .sn-tri { background: var(--bv-trilho); }
 .sn-ed-cel-tx > b { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; font-weight: 600; }
 .sn-ed-cel-tx > .suave { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sn-ed-cel .sn-tri { height: 6px; }
+/* Com o Jota, 11/12/2026 (print 18): cópia pronta = barra verde parada (some em 1 min, igual ao card) */
+.sn-tri.pronto > b { --c: var(--sage); }
+.sn-tri.pronto > b::after { content: none; animation: none; }
