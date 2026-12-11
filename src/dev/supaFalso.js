@@ -33,6 +33,8 @@ function listaFalsa() {
       vid("spa-jardim-jan-s04", "WIDE · Spa Jardim (jan S04)", "358 · jan S04 (que parte desse dia você dividiria com alguém?)", 2, { capa: false }),
       vid("caio-nery-dez-s01", "WIDE · Dr. Caio Nery (dez S01)", "355 · dez S01 · Título de exemplo do vídeo, com tamanho de verdade (Wide)", 3),
       vid("livia-prates-jan-s02", "WIDE · Dra. Lívia Prates (jan S02)", "353 · jan S02 · Outro título de exemplo, um pouco mais comprido que o normal (Wide)", 4, { conferir: { itens: 3, pendentes: 2, rodada: 2 } }),
+      // em edição agora, como no app real: o render dele aparece DENTRO do card de Editando, não em "Renders e envios"
+      vid("spa-jardim-jan-s03", "WIDE · Spa Jardim (jan S03)", "359 · jan S03 · exemplo em edição (Wide)", 1.2, { emoji: "✂️", titulo: "✂️ WIDE · Spa Jardim (jan S03)" }),
       vid("sofia-jardim-dez-s04", "WIDE · Dra. Sofia Jardim (dez S04)", "352 · dez S04 · Natal (Wide)", 18),
       vid("livia-prates-dez-s04", "WIDE · Dra. Lívia Prates (dez S04)", "351 · dez S04 · Título curto (Wide)", 19, { notas: 1 }),
       vid("juliana-prado-2", "FÁBIO · Juliana Prado 2 (06/12)", "349 · rotina de exemplo", 20, { conferir: { itens: 2, pendentes: 0, rodada: 2 } }),
@@ -185,7 +187,7 @@ function garantirMac() {
   m.data.visto = new Date().toISOString();
   m.data.revisao = true;
   // window.__render = false no console tira o render de mentira (para ver o "Nenhum render agora")
-  m.data.render = window.__render === false ? { agora: null, espera: 0, segurada: false } : { agora: { comp: "livia-prates-jan-s02", saida: "previa-v2.mp4", pista: "normal", urgente: true, pct: 62.4, feito: 1248, total: 2000, restanteMs: 70000 }, rodando: [{ comp: "livia-prates-jan-s02", saida: "previa-v2.mp4", pista: "normal", urgente: true, pct: 62.4, feito: 1248, total: 2000, restanteMs: 70000 }, { comp: "caio-nery-dez-s01", saida: "copia-celular.mp4", pista: "rapida", urgente: false, pct: 18, feito: 270, total: 1500, restanteMs: 160000 }], espera: 1, segurada: false, ...(window.__semAndamentos ? {} : { andamentos: [{ tipo: "drive", nome: "Drive Dra. Sofia Jardim (dez S05)", etapa: "Subindo para o Drive", pct: null, restanteMs: null, desdeMs: 90000 }] }) };
+  m.data.render = window.__render === false ? { agora: null, espera: 0, segurada: false } : { agora: { comp: "spa-jardim-jan-s03", saida: "previa-v1.mp4", pista: "normal", urgente: true, pct: 62.4, feito: 1248, total: 2000, restanteMs: 70000 }, rodando: [{ comp: "spa-jardim-jan-s03", saida: "previa-v1.mp4", pista: "normal", urgente: true, pct: 62.4, feito: 1248, total: 2000, restanteMs: 70000 }, { comp: "caio-nery-dez-s01", saida: "copia-celular.mp4", pista: "rapida", urgente: false, pct: 18, feito: 270, total: 1500, restanteMs: 160000 }], espera: 1, segurada: false, ...(window.__semAndamentos ? {} : { andamentos: [{ tipo: "drive", nome: "Drive Dra. Sofia Jardim (dez S05)", etapa: "Subindo para o Drive", pct: null, restanteMs: null, desdeMs: 90000 }] }) };
   salvar(b);
 }
 function fingirMac(pedidoId) {
