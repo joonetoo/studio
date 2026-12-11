@@ -254,7 +254,7 @@ function textoDaEtapa(x) {
   return { nome: "Em ajuste", estado: "o Jota está ajustando" };
 }
 
-export default function Revisao({ d, r, celular, largo = false, acordado, ativa, aoEditor, vagaNaBarra, lancamento, abrirVideo = null, vagaFaixa = null }) {
+export default function Revisao({ d, r, celular, largo = false, acordado, ativa, aoEditor, vagaNaBarra, lancamento, abrirVideo = null, vagaFaixa = null, vagaCel = null }) {
   const { lista, capas } = r;
   const [vista, setVista] = useState("agora"); // agora | todos
   const [verTodosAprov, setVerTodosAprov] = useState(false); // Mac novo: "Aprovados hoje" mostra 3 e abre o resto
@@ -540,7 +540,8 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
             <span className="cn-rv-sub">{e.texto}{qd ? ` · ${qd}` : ""}</span>
             {extras && <span className="rv-etqs">{rod && <span className="etiqueta tom-rodada">↻ {rod}ª rodada</span>}{v.notas > 0 && <span className="etiqueta tom-neutro">{v.notas === 1 ? "1 nota sua" : `${v.notas} notas suas`}</span>}{recusa && <span className="etiqueta tom-recusa" title={recusa}>o Mac não aplicou: {recusa}</span>}</span>}
             {preparo}
-            {sem && <span className="cn-rv-sem"><span className="suave">{est.texto}</span><button className="botao tinta" onClick={ligarEste} disabled={cel.gravando}>{Icone.celular}Ligar só este</button></span>}</span>
+            {sem && <span className="cn-rv-sem"><span className="suave">{est.texto}</span><button className="botao tinta" onClick={ligarEste} disabled={cel.gravando}>{Icone.celular}Ligar só este</button></span>}
+            {!sem && <span className="cn-rv-acao"><span className="botao tinta" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24">{PLAY_CHEIO}</svg>Revisar</span></span>}</span>
         </>
       );
       return (
@@ -698,6 +699,24 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
       {cel.confirmar && <ConfirmarTodos celular={celular} falta={oQueFalta(divididos.revisar, r.detalhe)} aoLigar={() => mudarCel("todos")} aoFechar={fecharConfirma} />}
     </>
   ) : null;
+  // Joel, 11/12/2026: no Mac a faixa vai para o topo, curta, ao lado das abas (vê sem rolar). O aviso de "Ligar todos" e
+  // o erro abrem logo abaixo dela. Mesmos botões e a mesma gravação (mudarCel) da faixa de sempre.
+  const faixaTopo = vagaCel && ativa && divididos.revisar.length > 0 ? createPortal(
+    <div className="tn-cel">
+      <div className="rv-cel-faixa tn-cel-faixa" title={chave.todos ? "Todos os vídeos sobem sozinhos para o celular" : "Só sobem para o celular os vídeos que você ligar. Aqui no Mac o editor abre direto, com ou sem isso."}>
+        <span className="rv-cel-ic" aria-hidden="true">{Icone.celular}</span>
+        <b>No celular: {conta.n} de {conta.m}</b>
+        {chave.todos
+          ? <button className="botao rv-cel-desligar" onClick={() => mudarCel("desligar")} disabled={cel.gravando}>Desligar</button>
+          : <button className="botao ouro" onClick={() => setCel((c) => ({ ...c, confirmar: true, erro: null }))} disabled={cel.gravando}>Ligar todos</button>}
+      </div>
+      {(cel.erro || cel.confirmar) && (
+        <div className="tn-cel-pop">
+          {cel.erro && <p className="faixa erro" role="alert"><span>Não consegui mudar o celular ({cel.erro}). Nada mudou.</span></p>}
+          {cel.confirmar && <ConfirmarTodos celular={false} falta={oQueFalta(divididos.revisar, r.detalhe)} aoLigar={() => mudarCel("todos")} aoFechar={fecharConfirma} />}
+        </div>
+      )}
+    </div>, vagaCel) : null;
   const agora = (
     <>
       {faixaCel}
@@ -791,6 +810,7 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
     return raiz(
       <div className="rv sn-revisao">
         <div className="sn-vaga-faixa" ref={vagaFaixa} />
+        {faixaTopo}
         {avisos}
         <div className="sn-rv-cab">
           {vista === "agora"
@@ -816,7 +836,7 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
                 <ul>{comJota.map(linhaComJota)}</ul>
               </section>
             )}
-            {faixaCel}
+            {vagaCel ? null : faixaCel}
             <section className="cartao sn-aprov">
               <h2><span className="wm">Aprovados hoje</span>{aprovados.length > 0 && <span className="conta apagada">{aprovados.length}</span>}{lancadoHoje > 0 && <span className="rv-total">{lancadoHoje.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>}</h2>
               {aprovados.length ? <ul>{listaAprov.map((v) => <Aprovado key={v.slug} v={v} lancamento={lancamento} />)}</ul> : <p className="vazio">Nenhum vídeo{de} aprovado hoje ainda.</p>}

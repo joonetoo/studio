@@ -2527,3 +2527,56 @@ a.cn-rv-card:active .sn-play { background: var(--play); }
 html.escuro .puxar-bola { background: var(--wash); box-shadow: 0 2px 6px rgba(0, 0, 0, .45), 0 8px 20px rgba(0, 0, 0, .35); }
 .puxar-aviso { max-width: calc(100% - 32px); margin: 0; padding: 10px 16px; border-radius: 18px; background: var(--ink); color: var(--surface); font-size: 13.5px; line-height: 1.35; text-align: center; box-shadow: var(--sombra-folha, 0 8px 24px rgba(31, 28, 23, .25)); animation: sn-chega var(--t-medio) var(--ease) both; }
 .puxar-aviso.erro { background: var(--coral-wash); color: var(--coral-texto); }
+
+/* ---- Revisão, 11/12/2026 (Joel): fotinhas, faixa do celular no topo do Mac, cards menores ----
+   1) Mac sem fotinha: a capa com foto é um <span> dentro do link .sn-capa (display: block); como span ela ficava
+      inline, largura e altura não valiam e a foto sumia (0×0). Só a capa vazia (.vazia, display: flex) aparecia, por
+      isso o card mostrava só o play e a duração. A nuvem e a ponte estavam certas.
+   2) Mac: "No celular · Ligar todos" curta no topo, ao lado das abas (que vão um pouco para a esquerda).
+   3) Mac: cards menores e todos do mesmo tamanho; cabem 3 (ou mais) onde cabiam 2.
+   4) Celular em pé: cards deitados, um embaixo do outro, com a fotinha vertical inteira (9:16, sem corte) no canto. */
+.sn-capa .rv-capa { display: block; }
+.tn-marca { flex-basis: 170px; }
+.tn-abas { flex: 0 0 auto; justify-content: flex-start; }
+.tn-vaga-cel { flex: 1 1 auto; min-width: 0; display: flex; justify-content: center; }
+.tn-cel { position: relative; min-width: 0; max-width: 100%; }
+.tn-cel-faixa.rv-cel-faixa { margin: 0; height: 40px; padding: 0 4px 0 12px; gap: 8px; border-radius: 999px; white-space: nowrap; }
+.tn-cel-faixa b { font-size: 13px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tn-cel-faixa .rv-cel-ic svg { width: 18px; height: 18px; }
+.tn-cel-faixa .botao { height: 32px; min-height: 32px; padding: 0 14px; font-size: 13px; }
+.tn-cel-pop { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); width: 340px; z-index: 40; display: flex; flex-direction: column; gap: 8px; }
+.tn-cel-pop .rv-cel-confirma { margin: 0; box-shadow: var(--sombra); }
+.tn-cel-pop .faixa { margin: 0; }
+@media (max-width: 1180px) { .tn-marca { flex-basis: auto; } }
+
+.sn-rv-grade { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+@media (max-width: 1180px) { .sn-rv-grade { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); } }
+.sn-rv { gap: 10px; padding: 10px; border-radius: 22px; }
+.sn-capa, .sn-capa .rv-capa.alta { flex: 0 0 64px; width: 64px; height: 114px; border-radius: 14px; }
+.sn-capa .sn-play { width: 28px; height: 28px; margin: -14px 0 0 -14px; }
+.sn-rv .rv-nome { gap: 5px; padding-top: 2px; }
+.sn-rv .rv-titulo { gap: 6px; }
+.sn-rv .rv-titulo b { font-size: 14px; }
+.sn-rv .rv-sub { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sn-rv .etiqueta { height: 22px; padding: 0 8px; font-size: 11.5px; }
+.sn-rv .rv-cel-linha { margin-top: 0; }
+.sn-rv .rv-cel-linha .suave { display: none; } /* "sem cópia no celular": o botão já diz */
+.sn-rv .rv-cel-ligar { min-height: 28px; padding: 0 10px; font-size: 12px; }
+.sn-rv .rv-pe { flex-wrap: wrap; gap: 6px; }
+.sn-rv .rv-pe .fraco { font-size: 12px; }
+.sn-rv .rv-pe .botao.tinta { height: 34px; min-height: 34px; padding: 0 14px; margin-left: auto; }
+
+.cel .cn-rv-grade { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.cel .cn-rv-card { flex-direction: row; align-items: stretch; gap: 12px; padding: 8px; border-radius: 22px; }
+.cel .cn-capa { flex: 0 0 72px; width: 72px; height: 128px; border-radius: 14px; }
+.cel .cn-capa .sn-play { width: 32px; height: 32px; margin: -16px 0 0 -16px; }
+.cel .cn-capa .sn-dur { right: 5px; bottom: 5px; height: 18px; padding: 0 6px; font-size: 11px; }
+.cel .cn-novo { top: 5px; left: 5px; height: 20px; padding: 0 7px; font-size: 11px; }
+.cel .cn-rv-nome { flex: 1 1 auto; gap: 3px; padding: 2px 2px 0 0; }
+.cel .cn-rv-nome .rv-titulo b { font-size: 14px; }
+.cel .cn-rv-det { font-size: 12.5px; }
+.cel .cn-rv-sem { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; }
+.cel .cn-rv-sem .botao { min-height: 40px; padding: 0 14px; gap: 6px; }
+.cel .cn-rv-acao { margin-top: auto; display: flex; justify-content: flex-end; padding-top: 4px; }
+.cel .cn-rv-acao .botao { min-height: 40px; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; }
+.sn-rv .rv-titulo b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }

@@ -402,6 +402,7 @@ function Casca() {
   // o Jota na lateral (04/12/2026): em Demandas o "Pedido ao Jota" é desenhado dentro da coluna dele, nesta vaga
   const [vagaPedido, setVagaPedido] = useState(null);
   const [vagaFaixa, setVagaFaixa] = useState(null); // Studio novo, etapa 2: a faixa "O Jota precisa de você" no alto da Revisão
+  const [vagaCel, setVagaCel] = useState(null); // Joel, 11/12/2026: a faixa "No celular · Ligar todos" mora no topo do Mac, ao lado das abas
   const [comPedido, setComPedido] = useState(false);
   const [ritmoCarregou, setRitmoCarregou] = useState(false);
   // Fluidez: o Ritmo começa a carregar sozinho logo depois que a casca abre (com o aparelho já parado), para a
@@ -580,6 +581,7 @@ function Casca() {
         <header className="topo-novo">
           <div className="tn-marca"><IconeStudio tam={34} /><Marca tam={20} /></div>
           <nav className="tn-abas" aria-label="Abas do Studio">{botoesDasAbas("topo")}</nav>
+          <div className="tn-vaga-cel" ref={setVagaCel} />
           <div className="tn-dir">
             {/* Joel, 11/12/2026: o atualizar do Mac mora aqui, ao lado do sol, em todas as abas (saiu de cada tela) */}
             <AtualizarAba aba={aba} d={d} r={r} quadroDoRitmo={quadro} />
@@ -623,7 +625,7 @@ function Casca() {
           </section>
           <section className="aba" hidden={aba !== "revisao"}>
             {celular && !tela && topoCel("Revisar")}
-            <Rede><Revisao d={d} r={r} celular={celular} largo={largo} acordado={acordado} ativa={aba === "revisao"} aoEditor={setEditorAberto} vagaNaBarra={celular ? null : vagaDoEditor} lancamento={lancamento} abrirVideo={toque.video} vagaFaixa={celular ? null : setVagaFaixa} /></Rede>
+            <Rede><Revisao d={d} r={r} celular={celular} largo={largo} acordado={acordado} ativa={aba === "revisao"} aoEditor={setEditorAberto} vagaNaBarra={celular ? null : vagaDoEditor} lancamento={lancamento} abrirVideo={toque.video} vagaFaixa={celular ? null : setVagaFaixa} vagaCel={celular || !topoMac || lateral ? null : vagaCel} /></Rede>
           </section>
           {aba === "ritmo" && !ritmoCarregou && <p className="suave abrindo-ritmo" role="status">Abrindo o Ritmo…</p>}
           {ritmoAberto && <iframe ref={quadro} className="quadro-ritmo" title="Ritmo" src={RITMO_URL} hidden={aba !== "ritmo"} onLoad={() => setRitmoCarregou(true)} />}
