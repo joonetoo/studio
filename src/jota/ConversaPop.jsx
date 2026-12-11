@@ -88,7 +88,7 @@ export function BarraDeFala({ j, falar = 0, foco, paraEManda = false }) {
     <>
       {ditado.erro && <p className="aviso-erro cp-erro" role="alert">{ditado.erro}</p>}
       <div className="cp-atalhos" aria-label="Perguntas prontas">
-        {atalhosDePergunta(painelComJota({ lista: j.lista, renders: j.renders, agoras: j.agoras })).map((a) => (
+        {atalhosDePergunta(painelComJota({ lista: j.lista, renders: j.renders, agoras: j.agoras, outros: j.andamentos })).map((a) => (
           <button key={a} className="cp-atalho" onClick={() => mandar(a)} title="Mandar esta pergunta ao Jota">{a}</button>
         ))}
       </div>
@@ -131,7 +131,7 @@ function Agora({ p }) {
 
 export function ConversaPop({ j, cena, onFechar, falar }) {
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onFechar(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onFechar]);
-  const p = useMemo(() => painelComJota({ lista: j.lista, renders: j.renders, agoras: j.agoras }), [j.lista, j.renders, j.agoras]);
+  const p = useMemo(() => painelComJota({ lista: j.lista, renders: j.renders, agoras: j.agoras, outros: j.andamentos }), [j.lista, j.renders, j.agoras, j.andamentos]);
   const fora = j.estado.tom === "fora" || j.estado.tom === "nao-sei";
   return (
     <div className="cp-veu" onMouseDown={(e) => { if (e.target === e.currentTarget) onFechar(); }}>

@@ -143,6 +143,8 @@ function fingirEspiar(b) {
     const f = filhaFalsa(c.id, c.titulo); const ult = f.itens.filter((x) => x.q === "p").at(-1);
     ag[c.id] = { agora: f.agora, passo: ult?.texto ?? null, t: ult?.t ?? null, trabalhando: f.trabalhando };
   }
+  // etapa 8: "pronto por volta de" da ponte nova na primeira que está editando (window.__semPrevisto = ponte antiga)
+  try { const k = Object.keys(ag)[0]; if (k && !window.__semPrevisto) ag[k] = { ...ag[k], previsto: new Date(Math.ceil(Date.now() / 600000) * 600000 + 20 * 60000).toISOString() }; } catch { /* ok */ }
   // Studio novo, etapa 2: localStorage "pergunta-falsa" = a primeira conversa fica parada no cartão de pergunta (faixa coral)
   try { const k = Object.keys(ag)[0]; if (k && localStorage.getItem("pergunta-falsa")) ag[k] = { ...ag[k], agora: "esperando sua resposta no Claude", trabalhando: false }; } catch { /* ok */ }
   if (JSON.stringify(b["studio-jota-agora-v1"]?.data?.conversas ?? null) !== JSON.stringify(ag)) b["studio-jota-agora-v1"] = { data: { versao: 1, conversas: ag, atualizado: new Date().toISOString() }, updated_at: new Date().toISOString() };
@@ -183,7 +185,7 @@ function garantirMac() {
   m.data.visto = new Date().toISOString();
   m.data.revisao = true;
   // window.__render = false no console tira o render de mentira (para ver o "Nenhum render agora")
-  m.data.render = window.__render === false ? { agora: null, espera: 0, segurada: false } : { agora: { comp: "livia-prates-jan-s02", saida: "previa-v2.mp4", pista: "normal", urgente: true, pct: 62.4, feito: 1248, total: 2000, restanteMs: 70000 }, rodando: [{ comp: "livia-prates-jan-s02", saida: "previa-v2.mp4", pista: "normal", urgente: true, pct: 62.4, feito: 1248, total: 2000, restanteMs: 70000 }, { comp: "caio-nery-dez-s01", saida: "copia-celular.mp4", pista: "rapida", urgente: false, pct: 18, feito: 270, total: 1500, restanteMs: 160000 }], espera: 1, segurada: false };
+  m.data.render = window.__render === false ? { agora: null, espera: 0, segurada: false } : { agora: { comp: "livia-prates-jan-s02", saida: "previa-v2.mp4", pista: "normal", urgente: true, pct: 62.4, feito: 1248, total: 2000, restanteMs: 70000 }, rodando: [{ comp: "livia-prates-jan-s02", saida: "previa-v2.mp4", pista: "normal", urgente: true, pct: 62.4, feito: 1248, total: 2000, restanteMs: 70000 }, { comp: "caio-nery-dez-s01", saida: "copia-celular.mp4", pista: "rapida", urgente: false, pct: 18, feito: 270, total: 1500, restanteMs: 160000 }], espera: 1, segurada: false, ...(window.__semAndamentos ? {} : { andamentos: [{ tipo: "drive", nome: "Drive Dra. Sofia Jardim (dez S05)", etapa: "Subindo para o Drive", pct: null, restanteMs: null, desdeMs: 90000 }] }) };
   salvar(b);
 }
 function fingirMac(pedidoId) {

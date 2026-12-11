@@ -47,13 +47,13 @@ function ItemDoTempo({ x, ultimoFeito }) {
   );
 }
 
-export function Olhinho({ item, r, renders, onFechar, falarComJota }) {
+export function Olhinho({ item, r, renders, previsto = null, onFechar, falarComJota }) {
   const { filha, pedido } = useEspiar(item.id);
   const [, tique] = useState(0);
   useEffect(() => { const t = setInterval(() => tique((x) => x + 1), 5000); return () => clearInterval(t); }, []); // "há N s" anda
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onFechar(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onFechar]);
   const enviados = useMemo(() => lerEnviados(), []);
-  const s = resumoDaEdicao({ item, filha, lista: r?.lista, detalhe: r?.detalhe, capas: r?.capas, renders, enviados });
+  const s = resumoDaEdicao({ item, filha, lista: r?.lista, detalhe: r?.detalhe, capas: r?.capas, renders, enviados, previsto });
   const est = pedido === "falhou" && !filha ? { tom: "fora", texto: "sem contato com a nuvem" } : estadoDaFilha(filha);
   const feitos = s.linha.filter((x) => x.tipo === "feito").length;
   const aviso = !filha ? (pedido === "falhou" ? "Sem contato com a nuvem agora. Tento de novo sozinho." : "Pedindo ao Mac a conversa… aparece em alguns segundos.")

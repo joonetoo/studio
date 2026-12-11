@@ -8,7 +8,7 @@ import { notasDaEdicao } from "../revisao/celular.js";
 import { rodadaDeRevisao, videoDaConversa } from "../revisao/comOJota.js";
 import { fioDaFilha, partesDoPasso, resumoDosPassos, semOPassoDeAgora } from "./espiar.js";
 import { horaDaFala } from "./logica.js";
-import { ESPERANDO_RESPOSTA } from "./painel.js";
+import { ESPERANDO_RESPOSTA, minDoPrevisto, minJunto } from "./painel.js";
 
 export const NOME_DA_AGENCIA = { wide: "WIDE", fabio: "FÁBIO", wad: "WAD", avulso: "AVULSO" };
 const SIGLA = { wide: "WI", fabio: "FA", wad: "WA", avulso: "AV" };
@@ -74,7 +74,7 @@ export function linhaDoTempo(filha, agora = Date.now()) {
 
 // O resumo do olhinho: tudo o que o painel desenha, a partir do que já existe
 // item = a conversa da lista ({ id, nome, etiqueta, desde }); filha = o espelho dela (pode faltar)
-export function resumoDaEdicao({ item, filha = null, lista = null, detalhe = null, capas = null, renders = [], enviados = {}, agora = Date.now() }) {
+export function resumoDaEdicao({ item, filha = null, lista = null, detalhe = null, capas = null, renders = [], enviados = {}, previsto = null, agora = Date.now() }) {
   const nome = item?.nome ?? filha?.titulo ?? "";
   const v = videoDaConversa(nome, lista?.videos);
   const ag = agenciaDe({ titulo: nome }) ?? (v ? agenciaDe(v) : null);
@@ -83,7 +83,8 @@ export function resumoDaEdicao({ item, filha = null, lista = null, detalhe = nul
   const rodada = v ? rodadaDeRevisao(v) : null;
   // o render deste vídeo (pelo slug; sem vídeo achado, pelo nome da conversa, como no painel "Com o Jota")
   const rd = (renders ?? []).find((r) => v && r.slug === v.slug) ?? (renders ?? []).find((r) => r.video && r.video === nome) ?? null;
-  const min = Number.isFinite(rd?.min) ? rd.min : null;
+  // etapa 8: com a previsão da ponte (mediana de cada etapa), o "~min" aparece também fora do render
+  const min = minJunto(Number.isFinite(rd?.min) ? rd.min : null, minDoPrevisto(previsto, agora));
   const etapas = etapasEmBolinhas(filha?.etapas);
   const feitas = etapas.filter((e) => e.estado === "feita").length, fazendo = etapas.some((e) => e.estado === "fazendo");
   const pct = Number.isFinite(rd?.pct) ? rd.pct : etapas.length ? (100 * (feitas + (fazendo ? 0.5 : 0))) / etapas.length : null;

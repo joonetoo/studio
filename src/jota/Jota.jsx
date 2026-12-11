@@ -10,7 +10,7 @@ import { Icone, IconeG, IconeT } from "../marca.jsx";
 import { SIGLAS } from "../casca-logica.js";
 import { painelComJota, prontasNovas, quemPrecisa } from "./painel.js";
 import { useDitado } from "../ditado.js";
-import { rendersAgora } from "../revisao/logica.js";
+import { andamentosAgora, rendersAgora } from "../revisao/logica.js";
 import { AvatarRosto, CenaJota } from "./Avatar.jsx";
 import { BlocoPassos, FolhaFilha, JanelaFilha, PainelFilha } from "./Espiar.jsx";
 import { BarraDeFala, ConversaPop, Fio as FioNovo, usarFalar } from "./ConversaPop.jsx";
@@ -89,6 +89,8 @@ function useJota({ d, r, acordado }) {
 
   const lista = useMemo(() => listaDoJota(r.lista?.conversas), [r.lista]);
   const renders = useMemo(() => rendersAgora(d.mac?.render, r.lista?.videos), [d.mac, r.lista]);
+  // o que o Mac faz fora do render (ex.: subindo ao Drive): campo novo da ponte (etapa 8); sem ele, lista vazia
+  const andamentos = useMemo(() => andamentosAgora(d.mac?.render), [d.mac]);
   const estado = estadoDoJota({ contas: lista.contas, renders: renders.length, acordado });
   // as falas com os passos do Jota no meio (Joel, 05/12/2026: "ver o que ele está fazendo, como no Claude")
   const falas = useMemo(() => conversaComPassos(conversaNaTela(espelho, enviadas, d.mac), espelho?.passos), [espelho, enviadas, d.mac]);
@@ -107,7 +109,7 @@ function useJota({ d, r, acordado }) {
   const ativo = acordado !== false && espelho?.trabalhando && Date.now() - (Date.parse(espelho.atualizado) || 0) < 15 * 60 * 1000
     ? (typeof espelho.agora === "string" && espelho.agora && espelho.agora !== "pensando" ? espelho.agora : "pensando") : null;
   const pensandoAgora = pensando === "Jota está pensando" || pensando === null ? (ativo ?? pensando) : pensando;
-  return { lista, renders, estado, falas, pensando: pensandoAgora, enviar, tentarDeNovo, temConversa: !!espelho, agoras };
+  return { lista, renders, andamentos, estado, falas, pensando: pensandoAgora, enviar, tentarDeNovo, temConversa: !!espelho, agoras };
 }
 
 // ---------------------------------------------------------------- pedaços
@@ -311,7 +313,7 @@ function FaixaPrecisa({ quem, ver, responder }) {
   );
 }
 function PainelRevisao({ j, espiar, abrirLista }) {
-  const p = useMemo(() => painelComJota({ lista: j.lista, renders: j.renders, agoras: j.agoras }), [j.lista, j.renders, j.agoras]);
+  const p = useMemo(() => painelComJota({ lista: j.lista, renders: j.renders, agoras: j.agoras, outros: j.andamentos }), [j.lista, j.renders, j.agoras, j.andamentos]);
   // "ficou pronta": aparece uns segundos quando uma conversa entra em "Prontos para você"
   const vistos = useRef(null);
   const [pronta, setPronta] = useState(null);
@@ -346,8 +348,8 @@ function PainelRevisao({ j, espiar, abrirLista }) {
           <h3 className="sn-rotulo">Renders e envios</h3>
           {p.envios.map((x) => (
             <div className="sn-env" key={x.chave}>
-              <div className="sn-env-topo"><span className={`sn-ic ${x.tipo}`}>{IconeT(x.tipo === "celular" ? "celular" : "tela", 20, 2.4)}</span><b title={x.titulo}>{x.titulo}</b>
-                <span className="suave">{Number.isFinite(x.pct) ? `${Math.floor(x.pct)}%` : "preparando"}{x.min != null ? ` · ~${x.min} min` : ""}</span></div>
+              <div className="sn-env-topo"><span className={`sn-ic ${x.tipo}`}>{IconeT(x.tipo === "celular" ? "celular" : x.tipo === "drive" ? "enviar" : "tela", 20, 2.4)}</span><b title={x.titulo}>{x.titulo}</b>
+                <span className="suave">{x.estado ?? (Number.isFinite(x.pct) ? `${Math.floor(x.pct)}%` : "preparando")}{x.min != null ? ` · ~${x.min} min` : ""}</span></div>
               <Trilha pct={x.pct} ag={x.ag} rotulo={x.titulo} />
             </div>
           ))}
@@ -397,7 +399,7 @@ export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "colu
           <div className="jt-rola grande"><Grupos lista={j.lista} comVoce desde agoras={j.agoras} espiar={espiar} espiando={espiando?.id} /></div>
         </Janela>
       )}
-      {OLHINHO_NOVO && espiando && <Olhinho key={espiando.id} item={espiando} r={r} renders={j.renders} onFechar={fecharFilha} falarComJota={falarComJota} />}
+      {OLHINHO_NOVO && espiando && <Olhinho key={espiando.id} item={espiando} r={r} renders={j.renders} previsto={j.agoras?.conversas?.[espiando.id]?.previsto} onFechar={fecharFilha} falarComJota={falarComJota} />}
       {janela === "conversa" && CONVERSA_NOVA && <ConversaPop j={j} cena={cenaDe(j)} onFechar={fechar} falar={falar} />}
       {janela === "conversa" && !CONVERSA_NOVA && (
         <Janela titulo="Jota" sub={<span className={`jt-estado ${j.estado.tom}`}><span className="ponto" aria-hidden="true" />{j.estado.texto}</span>} onFechar={fechar} rotulo="Diminuir" classe="conversa">
@@ -485,13 +487,13 @@ function FolhaFila({ p, quem, onFechar }) {
 }
 
 function Trabalhos({ j, quem, espiar, abrirFila, responder, verTudo, setVerTudo }) {
-  const p = useMemo(() => painelComJota({ lista: j.lista, renders: j.renders, agoras: j.agoras }), [j.lista, j.renders, j.agoras]);
+  const p = useMemo(() => painelComJota({ lista: j.lista, renders: j.renders, agoras: j.agoras, outros: j.andamentos }), [j.lista, j.renders, j.agoras, j.andamentos]);
   const cena = cenaDe(j);
   const q = quem[0];
   return (
     <div className="tj-rola cn-trab">
       <div className="cartao cn-resumo">
-        <div className="cn-resumo-tx"><b className="wm">Editando {p.editando.length}</b><span className="suave">{p.fila.length} na fila{p.envios.length ? ` · ${p.envios.length === 1 ? "1 render" : `${p.envios.length} renders`}` : ""}</span></div>
+        <div className="cn-resumo-tx"><b className="wm">Editando {p.editando.length}</b><span className="suave">{p.fila.length} na fila{p.nRenders ? ` · ${p.nRenders === 1 ? "1 render" : `${p.nRenders} renders`}` : ""}{p.nEnviando ? <span style={{ whiteSpace: "nowrap" }}>{` · ${p.nEnviando === 1 ? "1 envio" : `${p.nEnviando} envios`}`}</span> : null}</span></div>
         <div className={`jt-palco cn-cena ${cena}`} role="img" aria-label={`O Jota: ${j.estado.texto}`}><CenaJota estado={cena} pct={j.renders[0]?.pct ?? null} /></div>
       </div>
       {q && (
@@ -517,7 +519,7 @@ function Trabalhos({ j, quem, espiar, abrirFila, responder, verTudo, setVerTudo 
       {p.envios.length > 0 && (
         <div className="cartao cn-envios">{p.envios.map((x) => (
           <div className="cn-env" key={x.chave}>
-            <span className="cn-env-topo"><b title={x.titulo}>{x.titulo}</b><span className="suave">{Number.isFinite(x.pct) ? `${Math.floor(x.pct)}%` : "preparando"}{x.min != null ? ` · ~${x.min} min` : ""}</span></span>
+            <span className="cn-env-topo"><b title={x.titulo}>{x.titulo}</b><span className="suave">{x.estado ?? (Number.isFinite(x.pct) ? `${Math.floor(x.pct)}%` : "preparando")}{x.min != null ? ` · ~${x.min} min` : ""}</span></span>
             <Trilha pct={x.pct} ag={x.ag} rotulo={x.titulo} />
           </div>
         ))}</div>
@@ -568,7 +570,7 @@ export function TelaJota({ d, r, acordado, largo, abrirConversa = 0, extras = nu
   const abrirFila = useCallback(() => { try { window.history.pushState({ filaDoJota: 1 }, ""); } catch { /* ok */ } setFila(true); }, []);
   const fecharFila = useCallback(() => { try { if (window.history.state?.filaDoJota) { window.history.back(); return; } } catch { /* ok */ } setFila(false); }, []);
   const quem = useMemo(() => quemPrecisa({ lista: j.lista, agoras: j.agoras, falas: j.falas }), [j.lista, j.agoras, j.falas]);
-  const painel = useMemo(() => painelComJota({ lista: j.lista, renders: j.renders, agoras: j.agoras }), [j.lista, j.renders, j.agoras]);
+  const painel = useMemo(() => painelComJota({ lista: j.lista, renders: j.renders, agoras: j.agoras, outros: j.andamentos }), [j.lista, j.renders, j.agoras, j.andamentos]);
   const [falar, setFalar] = useState(0);
   const responderFalando = useCallback(() => { trocar("conversa"); setFalar(Date.now()); }, []);
   const [verTudo, setVerTudo] = useState(false);

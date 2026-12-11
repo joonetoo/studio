@@ -31,29 +31,46 @@ export function quemPrecisa({ lista, agoras, falas }) {
 const nomeSemAgencia = (n) => String(n ?? "").replace(/^(WIDE|F[ÁA]BIO|WAD|AVULSO)\s*·\s*/i, "");
 const TIPO_RENDER = { previa: "Prévia para revisar", celular: "Cópia para o celular", render: "Render" };
 
+// Etapa 8 (11/12/2026): "pronto por volta de" que a ponte calcula pela mediana de cada etapa (`previsto` em
+// studio-jota-agora-v1). Vira "~N min"; some quando não vem (ponte antiga, sem base) ou quando a hora já passou.
+export function minDoPrevisto(previsto, agora = Date.now()) {
+  const t = Date.parse(previsto);
+  if (!Number.isFinite(t)) return null;
+  const m = Math.round((t - agora) / 60000);
+  return m >= 1 ? m : null;
+}
+// junta o "falta" do render (exato) com o da previsão (vídeo inteiro até a revisão): o maior dos dois
+export const minJunto = (render, previsto) => (render != null && previsto != null ? Math.max(render, previsto) : render ?? previsto ?? null);
+
 // o painel: editando (com o render do mesmo vídeo junto, quando há), os outros renders e a fila
-export function painelComJota({ lista, renders = [], agoras = null }) {
+// `outros` = o que roda fora da fila de render (subida para o Drive, cópia, zip; `andamentosAgora`), etapa 8
+export function painelComJota({ lista, renders = [], agoras = null, outros = [], agora = Date.now() }) {
   const grupo = (id) => lista?.grupos?.find((g) => g.id === id)?.itens ?? [];
   const usados = new Set();
   const editando = grupo("fazendo").map((x) => {
     const rd = renders.find((r) => r.video && r.video === x.nome && !usados.has(r.chave)) ?? null;
     if (rd) usados.add(rd.chave);
-    const agora = agoras?.conversas?.[x.id]?.agora;
+    const frase = agoras?.conversas?.[x.id]?.agora;
     return {
       id: x.id, item: x, nome: nomeSemAgencia(x.nome), ag: agenciaDe({ titulo: x.nome }), etiqueta: x.etiqueta,
-      agora: agora && agora !== "pensando" && agora !== ESPERANDO_RESPOSTA ? agora : agora === "pensando" ? "pensando" : null,
-      pct: rd?.pct ?? null, min: rd?.min ?? null, render: rd ? `${TIPO_RENDER[rd.tipo] ?? "Render"} ${Number.isFinite(rd.pct) ? `${Math.floor(rd.pct)}%` : "preparando"}` : null,
+      agora: frase && frase !== "pensando" && frase !== ESPERANDO_RESPOSTA ? frase : frase === "pensando" ? "pensando" : null,
+      pct: rd?.pct ?? null, min: minJunto(rd?.min ?? null, minDoPrevisto(agoras?.conversas?.[x.id]?.previsto, agora)), render: rd ? `${TIPO_RENDER[rd.tipo] ?? "Render"} ${Number.isFinite(rd.pct) ? `${Math.floor(rd.pct)}%` : "preparando"}` : null,
     };
   });
   const envios = renders.filter((r) => !usados.has(r.chave)).map((r) => ({
     chave: r.chave, titulo: `${TIPO_RENDER[r.tipo] ?? "Render"} · ${nomeSemAgencia(r.video ?? r.nome)}`, pct: r.pct, min: r.min, tipo: r.tipo,
     ag: r.video ? agenciaDe({ titulo: r.video }) : null, linha: r.linha,
+    estado: Number.isFinite(r.pct) ? `${Math.floor(r.pct)}%` : "preparando",
   }));
+  const nEnviando = (Array.isArray(outros) ? outros : []).length;
+  for (const a of Array.isArray(outros) ? outros : []) envios.push(a);
   const fila = [...grupo("esperando"), ...grupo("fila")].map((x) => ({ id: x.id, item: x, nome: nomeSemAgencia(x.nome), ag: agenciaDe({ titulo: x.nome }), etiqueta: x.etiqueta }));
   const partes = [`editando ${editando.length}`];
-  if (envios.length) partes.push(`${envios.length === 1 ? "1 render" : `${envios.length} renders`}`);
+  const nRenders = envios.length - nEnviando;
+  if (nRenders) partes.push(`${nRenders === 1 ? "1 render" : `${nRenders} renders`}`);
+  if (nEnviando) partes.push(`${nEnviando === 1 ? "1 envio" : `${nEnviando} envios`}`);
   partes.push(`${fila.length} na fila`);
-  return { editando, envios, fila, resumo: partes.join(" · ") };
+  return { editando, envios, fila, nRenders, nEnviando, resumo: partes.join(" · ") };
 }
 
 // "ficou pronta": conversas que entraram agora em "Prontos para você" (comparando com a leitura anterior).

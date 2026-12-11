@@ -98,6 +98,21 @@ export function rendersAgora(render, videos) {
   });
 }
 
+// Etapa 8 (11/12/2026): o que roda fora da fila de render e a ponte nova manda em `render.andamentos` (subida para o
+// Drive, cópia para o Drive, zip). Ponte antiga não manda: lista vazia, tela como antes. Drive é exato: está subindo.
+export function andamentosAgora(render) {
+  const l = Array.isArray(render?.andamentos) ? render.andamentos : [];
+  return l.filter((a) => a && (a.tipo === "drive" || a.tipo === "trabalho") && typeof a.nome === "string" && a.nome.trim()).slice(0, 8).map((a, i) => {
+    const drive = a.tipo === "drive";
+    const nome = a.nome.trim().replace(/^Drive\s+/i, "").slice(0, 80);
+    const pct = Number.isFinite(a.pct) ? Math.max(0, Math.min(100, a.pct)) : null;
+    const min = a.restanteMs > 0 ? Math.max(1, Math.round(a.restanteMs / 60000)) : null;
+    const oque = drive ? "Subindo ao Drive" : typeof a.etapa === "string" && a.etapa.trim() ? a.etapa.trim().slice(0, 60) : "Rodando";
+    return { chave: `and-${i}-${nome}`, titulo: `${oque} · ${nome}`, pct, min, tipo: drive ? "drive" : "trabalho", ag: null,
+      estado: pct != null ? `${Math.floor(pct)}%` : drive ? "subindo" : "rodando", linha: null };
+  });
+}
+
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 // "Todos os vídeos": por mês de criação, do mais novo para o mais antigo
 export function porMes(lista) {
