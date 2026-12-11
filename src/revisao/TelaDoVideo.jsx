@@ -61,14 +61,31 @@ function TelaEscrever({ titulo, ctxTitulo, ctxTexto, tempo, capa, valor, dica, a
 // "Salvar e voltar" grava a nota pelo MESMO caminho de sempre (o rascunho do vídeo, que vai no envio) e volta a tocar.
 // O texto em andamento fica no aparelho a cada letra (como na tela de escrever). Religar a antiga: CHEIA_NOVA = false.
 const CHEIA_NOVA = true;
-function AnotarCheia({ seg, nJa, chave, aoSalvar }) {
+// auditoria #4: o ponto da nota é o da pausa em que ele COMEÇOU a escrever (fica em "<chave>:quadro"), não o da hora
+// de salvar ou de sair da tela cheia; o texto que espera pausas seguintes continua preso a esse ponto.
+const quadroDaCheia = (chave) => { const n = parseInt(lerEscrita(chave ? `${chave}:quadro` : null), 10); return Number.isFinite(n) && n >= 0 ? n : null; };
+// vídeo cuja nota da tela cheia acabou de ser recuperada (fora do componente: o React pode desenhar duas vezes ao abrir)
+const CHEIA_RECUPERADA = new Map();
+const recuperouAgora = (slug) => Date.now() - (CHEIA_RECUPERADA.get(slug) ?? 0) < 1500;
+function AnotarCheia({ seg, fps, nJa, chave, aoSalvar }) {
   const [t, setT0] = useState(() => lerEscrita(chave));
-  const setT = useCallback((x) => setT0((a) => { const n = typeof x === "function" ? x(a) : x; guardarEscrita(chave, n); return n; }), [chave]);
+  const setT = useCallback((x) => setT0((a) => {
+    const n = typeof x === "function" ? x(a) : x;
+    if (n && quadroDaCheia(chave) == null) guardarEscrita(`${chave}:quadro`, String(Math.round(seg * fps)));
+    guardarEscrita(chave, n);
+    if (!n) guardarEscrita(`${chave}:quadro`, "");
+    return n;
+  }), [chave, seg, fps]);
   const ditado = useDitado(setT);
-  const salvar = () => { if (ditado.ouvindo) ditado.parar(); const texto = String(t ?? "").trim(); guardarEscrita(chave, ""); setT0(""); aoSalvar(texto); };
+  // ainda pausado, acertou o ponto com ±1 s: a nota vai junto para o ponto novo (o texto de uma pausa anterior não muda)
+  const segInicial = useRef(seg);
+  useEffect(() => { if (seg === segInicial.current) return; segInicial.current = seg; if (lerEscrita(chave)) guardarEscrita(`${chave}:quadro`, String(Math.round(seg * fps))); }, [seg, chave, fps]);
+  const q = t ? quadroDaCheia(chave) : null;
+  const segNota = q != null ? q / fps : seg;
+  const salvar = () => { if (ditado.ouvindo) ditado.parar(); const texto = String(t ?? "").trim(); const quadro = quadroDaCheia(chave); guardarEscrita(chave, ""); guardarEscrita(`${chave}:quadro`, ""); setT0(""); aoSalvar(texto, quadro); };
   return (
-    <section className="tv-ch-folha" role="dialog" aria-label={`Anotar em ${relogio(seg)}`} onClick={(e) => e.stopPropagation()}>
-      <div className="tv-ch-cab"><b>Anotar em {relogio(seg)}</b>{nJa > 0 && <span>{nJa === 1 ? "1 nota já" : `${nJa} notas já`}</span>}</div>
+    <section className="tv-ch-folha" role="dialog" aria-label={`Anotar em ${relogio(segNota)}`} onClick={(e) => e.stopPropagation()}>
+      <div className="tv-ch-cab"><b>Anotar em {relogio(segNota)}</b>{nJa > 0 && <span>{nJa === 1 ? "1 nota já" : `${nJa} notas já`}</span>}</div>
       <textarea className="tv-ch-area" value={t} maxLength={2000} placeholder="O que é para fazer aqui?" aria-label="Texto da nota"
         onChange={(e) => { if (ditado.ouvindo) ditado.parar(); setT(e.target.value); }} />
       {ditado.erro && <p className="aviso-erro" role="alert">{ditado.erro}</p>}
@@ -84,14 +101,27 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, aoMandado = nu
   const fps = det?.copia?.fps || 30;
   // o rascunho de um envio antigo não vale para uma entrega nova do mesmo vídeo (o Jota devolveu: começa limpo)
   // (sem nada esperando o Mac e sem nada novo escrito aqui; o que espera o Mac nunca some sozinho)
+  // auditoria #3: nota escrita na tela cheia e não salva quando o app fechou (descartado pelo sistema, aba fechada) entra
+  // nas notas ao abrir o vídeo de novo, pelo mesmo rascunho. Feito aqui (e não num efeito) para nenhuma gravação velha
+  // passar por cima; só limpa o texto guardado DEPOIS de o rascunho com a nota estar gravado (rodar 2x não duplica).
   const [rasc, setRasc] = useState(() => {
     const r = lerRascunho(v.slug), livre = rascunhoLivre(r);
     const vazio = !(r.pendentes ?? []).length && !Object.keys(livre.conferir).length && !livre.notas.length && !livre.gerais.length;
-    return r.enviado && vazio && r.enviadoDesde !== (v.desde ?? null) ? rascunhoVazio() : r;
+    const base = r.enviado && vazio && r.enviadoDesde !== (v.desde ?? null) ? rascunhoVazio() : r;
+    const k = `studio-revisao-escrita:${v.slug}:cheia`;
+    const texto = lerEscrita(k).trim();
+    if (!CHEIA_NOVA || !texto) return base;
+    const quadro = quadroDaCheia(k);
+    // sem o ponto guardado (texto de antes desta correção) vira nota geral, sem tempo
+    const n = quadro != null ? { ...base, notas: [...base.notas, { quadro, texto }] } : { ...base, gerais: [...base.gerais, texto] };
+    if (!guardarRascunho(v.slug, n)) return base; // não gravou: o texto continua no aparelho e volta na folha da tela cheia
+    guardarEscrita(k, ""); guardarEscrita(`${k}:quadro`, "");
+    CHEIA_RECUPERADA.set(v.slug, Date.now());
+    return n;
   });
   const [naoGuardou, setNaoGuardou] = useState(false);
   const mudar = useCallback((f) => setRasc((r) => { const n = f(r); setNaoGuardou(!guardarRascunho(v.slug, n)); return n; }), [v.slug]);
-  const [aba, setAba] = useState(() => (det?.conferir?.itens?.length ? "conferir" : "notas"));
+  const [aba, setAba] = useState(() => (!recuperouAgora(v.slug) && det?.conferir?.itens?.length ? "conferir" : "notas"));
   const [item, setItem] = useState(null); // id do item do conferir em foco
   // notas da edição (Joel, 10/12/2026): o bilhete da conversa, só leitura; o ponto some depois de abrir a aba uma vez
   const ned = useMemo(() => notasDaEdicao(det), [det]);
@@ -107,7 +137,7 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, aoMandado = nu
   const [lerTudo, setLerTudo] = useState(false);
   const [confirma, setConfirma] = useState(null); // "mandar" | "aprovar"
   const [mandando, setMandando] = useState(false);
-  const [aviso, setAviso] = useState(null); // { texto, tom }
+  const [aviso, setAviso] = useState(() => (recuperouAgora(v.slug) ? { texto: "A nota que você escreveu na tela cheia e não salvou entrou nas notas.", tom: "neutro" } : null)); // { texto, tom }
   // Mandou os ajustes: a tela fecha e o vídeo fica apagado na lista, "com o Jota" (Joel, 06/12/2026). Fecha só DEPOIS de
   // o rascunho com o envio ter sido guardado no aparelho (o `mudar` grava ao desenhar; fechar antes perderia a gravação).
   const [fecharApos, setFecharApos] = useState(null);
@@ -216,8 +246,8 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, aoMandado = nu
     fecharEscrever();
   };
   // nota feita na tela cheia nova: mesmo caminho do guardarNota (rascunho do vídeo), no ponto em que pausou
-  const anotarNaCheia = (texto) => {
-    if (texto) mudar((r) => ({ ...r, notas: [...r.notas, { quadro: Math.round((video.current?.currentTime ?? agora) * fps), texto }] }));
+  const anotarNaCheia = (texto, quadro = null) => {
+    if (texto) mudar((r) => ({ ...r, notas: [...r.notas, { quadro: quadro ?? Math.round((video.current?.currentTime ?? agora) * fps), texto }] }));
     if (texto) setAba("notas");
     video.current?.play().catch(() => {});
   };
@@ -230,9 +260,10 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, aoMandado = nu
     estavaCheia.current = false;
     const k = `studio-revisao-escrita:${v.slug}:cheia`;
     const texto = lerEscrita(k).trim();
-    if (!texto) return;
-    mudar((r) => ({ ...r, notas: [...r.notas, { quadro: Math.round((video.current?.currentTime ?? agora) * fps), texto }] }));
-    guardarEscrita(k, "");
+    if (!texto) { guardarEscrita(`${k}:quadro`, ""); return; }
+    const quadro = quadroDaCheia(k) ?? Math.round((video.current?.currentTime ?? agora) * fps);
+    mudar((r) => ({ ...r, notas: [...r.notas, { quadro, texto }] }));
+    guardarEscrita(k, ""); guardarEscrita(`${k}:quadro`, "");
     setAba("notas");
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cheia]);
@@ -322,7 +353,7 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, aoMandado = nu
               <button className="tv-ch-b" onClick={() => ir(agora + 1)} aria-label="Avançar 1 segundo"><b>+1s</b></button>
             </div>
           </div>
-          {!tocando && ok && <AnotarCheia seg={agora} nJa={(det?.notas?.length ?? 0) + notasDaqui.length} chave={`studio-revisao-escrita:${v.slug}:cheia`} aoSalvar={anotarNaCheia} />}
+          {!tocando && ok && <AnotarCheia seg={agora} fps={fps} nJa={(det?.notas?.length ?? 0) + notasDaqui.length} chave={`studio-revisao-escrita:${v.slug}:cheia`} aoSalvar={anotarNaCheia} />}
         </div>
       )}
       {cheia && !CHEIA_NOVA && (

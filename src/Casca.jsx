@@ -43,7 +43,8 @@ const LUGARES_CEL = [
   { id: "jota", nome: "Jota", icone: "jota" },
 ];
 // DESLIGADO no Studio novo (11/12/2026), não apagado: a lateral do Studio 2.0 no Mac (logo, data, sinal do Mac, abas
-// e o Jota numa coluna à esquerda; trilho fino no Ritmo). Para religar: true (e tirar o topo novo, `topoMac`).
+// e o Jota numa coluna à esquerda; trilho fino no Ritmo). Para religar: só true (o topo novo sai sozinho quando a
+// lateral liga; auditoria #20). Para ter também a faixa coral "O Jota precisa de você", religar junto NOVO_MAC = false.
 const LATERAL_2_0 = false;
 const CACHE_QUADROS = "demandas-quadros-cache";
 const CACHE_MAC = "studio-mac-cache"; // a última fila do Mac lida (para abrir já com as listas, mesmo sem sinal)
@@ -274,10 +275,18 @@ function ChipJota({ d, r, acordado, aoTocar, cel = false }) {
   const c = textoDoChip({ filaOk: d.filaOk, acordado, contas, renders });
   return (
     <button className={`chip-jota ${c.tom}${cel ? " cel" : ""}`} onClick={aoTocar} aria-label={`Jota: ${c.texto}. Abrir a conversa`} title={`Jota · ${c.texto}`}>
-      <span className="chip-jota-rosto"><AvatarRosto tam={cel ? 36 : 42} fora={c.tom === "fora"} /></span>
-      <span className="chip-jota-txt">{!cel && <b>Jota</b>}<span>{c.texto}</span></span>
+      <span className="chip-jota-rosto"><AvatarRosto tam={cel ? 34 : 42} fora={c.tom === "fora"} /></span>
+      {/* auditoria #24: no celular "sem contato com a nuvem" não cabe; o texto inteiro fica no nome para leitor de tela */}
+      <span className="chip-jota-txt">{!cel && <b>Jota</b>}<span>{cel && c.tom === "sem-nuvem" ? "sem nuvem" : c.texto}</span></span>
     </button>
   );
+}
+
+// auditoria #25: o chip do Jota tem rede própria; se ele cair, some sozinho (sem a caixa grande no topo e sem limpar cache)
+class RedeQuieta extends React.Component {
+  constructor(p) { super(p); this.state = { caiu: false }; }
+  static getDerivedStateFromError() { return { caiu: true }; }
+  render() { return this.state.caiu ? null : this.props.children; }
 }
 
 // Rede de segurança em volta de tudo: um dado estranho guardado no aparelho não pode impedir o app de abrir.
@@ -434,7 +443,7 @@ function Casca() {
   const sinalCel = <span className="sinal-cel" role="status" aria-label={textoSinal} title={textoSinal}><span className={`ponto ${acordado ? "verde" : "cinza"}`} aria-hidden="true" />{acordado === false ? "Mac desligado" : d.filaOk === false ? "sem nuvem" : "Mac"}</span>;
   // Studio novo (11/12/2026): "Studio" + limites + chip do Jota (que também diz se o Mac está no ar). O nome do lugar
   // fica para o leitor de tela; o sinal-cel do Celular 2 ficou desligado (o chip diz o mesmo).
-  const chipCel = <Rede><ChipJota d={d} r={r} acordado={acordado} cel aoTocar={() => { irPara("jota"); setCliquesJota((n) => n + 1); }} /></Rede>;
+  const chipCel = <RedeQuieta><ChipJota d={d} r={r} acordado={acordado} cel aoTocar={() => { irPara("jota"); setCliquesJota((n) => n + 1); }} /></RedeQuieta>;
   const topoCel = (titulo, extra = null) => (
     <header className="topo-aba topo-novo-cel"><h1><span className="tn-nome">Studio</span><span className="visualmente-oculto"> · {titulo}</span></h1><span className="vao" />{extra}<Rede><LimitesCelular /></Rede>{chipCel}</header>
   );
@@ -481,14 +490,14 @@ function Casca() {
           <Rede><ColunaJota modo="mini" d={d} r={r} acordado={acordado} abrirConversa={toque.jota} /></Rede>
         </header>
       )}
-      {topoMac && (
+      {topoMac && !lateral && (
         <header className="topo-novo">
           <div className="tn-marca"><IconeStudio tam={34} /><Marca tam={20} /></div>
           <nav className="tn-abas" aria-label="Abas do Studio">{botoesDasAbas("topo")}</nav>
           <div className="tn-dir">
             <Config quadroDoRitmo={quadro} icone={IconeT("config", 20, 2.2)} />
             <Rede><LimitesMac topo /></Rede>
-            <Rede><ChipJota d={d} r={r} acordado={acordado} aoTocar={() => setCliquesJota((n) => n + 1)} /></Rede>
+            <RedeQuieta><ChipJota d={d} r={r} acordado={acordado} aoTocar={() => setCliquesJota((n) => n + 1)} /></RedeQuieta>
           </div>
         </header>
       )}
@@ -516,7 +525,7 @@ function Casca() {
         <main className="palco">
           {celular && (
             <section className="aba aba-jota" hidden={aba !== "jota"}>
-              <Rede><TelaJota d={d} r={r} acordado={acordado} largo={largo} abrirConversa={toque.jota + cliquesJota} topo={largo ? null : topoCel("Jota", <Config quadroDoRitmo={quadro} icone={IconeT("config", 20, 2.2)} />)}
+              <Rede><TelaJota d={d} r={r} acordado={acordado} largo={largo} naFrente={aba === "jota"} abrirConversa={toque.jota + cliquesJota} topo={largo ? null : topoCel("Jota", <Config quadroDoRitmo={quadro} icone={IconeT("config", 20, 2.2)} />)}
                 extras={<><Rede><LimitesCelular /></Rede>{!largo && <Config quadroDoRitmo={quadro} icone={IconeG("config", 24)} />}</>} /></Rede>
             </section>
           )}

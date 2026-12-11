@@ -32,7 +32,7 @@ const DESFAZER_S = 5; // Joel, 05/12/2026: 10 s era muito
 const TRES_MIN = 3 * 60 * 1000;
 const MAX_POR_SECAO = 60;
 // Studio novo, etapa 5 (11/12/2026): o arranjo do quadro aprovado (colunas com faixa de cor, abas em pílula, cartão
-// com o Jota, valor e prazo, barra escura "N escolhidos / Falar o pedido"; no Mac sem a coluna do Jota, o pedido abre
+// com o Jota, valor e prazo, barra escura "N escolhidos / Fazer um pedido"; no Mac sem a coluna do Jota, o pedido abre
 // num balão em cima da barra). Só muda o desenho: tocar, mandar, os 5 s de Desfazer, o valor e os avulsos são os
 // mesmos de antes. Religar o arranjo antigo: false (e a coluna do Jota volta em Demandas, ver Casca.jsx).
 export const DEMANDAS_NOVO = true;
@@ -580,7 +580,7 @@ export default function Demandas({ d, av, valores = null, padroes = null, celula
       <button className="botao ouro" onClick={() => atualizarQuadros()}>Tentar de novo</button></div></div>
   );
 
-  // ---- etapa 5: a barra escura "N escolhidos / Falar o pedido" (Mac e celular) ----
+  // ---- etapa 5: a barra escura "N escolhidos / Fazer um pedido" (Mac e celular) ----
   const nEsc = selecao.length;
   const barraNova = (
     <div className={`dn-barra${celular ? " cel" : ""}`}>
@@ -590,8 +590,10 @@ export default function Demandas({ d, av, valores = null, padroes = null, celula
       </span>
       {nEsc > 0 && !travaEdicao && <button className="dn-redondo" onClick={limpar} aria-label="Tirar todos os escolhidos">{IconeT("x", 20, 2.4)}</button>}
       {envio && <button className="dn-bt claro" onClick={desfazer}>Desfazer</button>}
+      {envio && <button className="dn-bt claro" onClick={() => enviar(envio.pedido)}>Já</button>}
       <button className="dn-bt ouro grande" onClick={celular ? abrirFolha : () => setPopMac((x) => !x)} aria-expanded={celular ? undefined : popMac}>
-        {IconeT("mic", 20, 2.4)}{envio ? `Mandando em ${envio.restam} s` : mandando ? "Mandando…" : parado ? "Pedido parado" : "Falar o pedido"}</button>
+        {/* auditoria #11: o botão só abre o pedido (falar é no microfone de dentro), então o ícone não é mais o de microfone */}
+        {IconeT("enviar", 20, 2.4)}{envio ? `Mandando em ${envio.restam} s` : mandando ? "Mandando…" : parado ? "Pedido parado" : "Fazer um pedido"}</button>
     </div>
   );
 
@@ -605,7 +607,7 @@ export default function Demandas({ d, av, valores = null, padroes = null, celula
         {avisos}
         <div className="dn-colunas">{colunasProntas}</div>
         <div className="dn-pe-mac">
-          {popMac && <div className="dn-pop" role="dialog" aria-modal="true" aria-label="Pedido ao Jota" ref={balao} tabIndex={-1}>{painelPedido}</div>}
+          {popMac && <div className="dn-pop" role="dialog" aria-label="Pedido ao Jota" ref={balao} tabIndex={-1}>{painelPedido}</div>}
           <div className="dn-pe-linha">{barraNova}{botaoAtualizar("dn-redondo papel so-icone")}</div>
         </div>
         {leitura}
@@ -705,7 +707,7 @@ export default function Demandas({ d, av, valores = null, padroes = null, celula
         <span>{nSel ? "na ordem do toque" : textoUltimo || "toque nos vídeos, ou só fale"}</span>
       </span>
       {nSel > 0 && !travaEdicao && <button className="tv-redondo" onClick={limpar} aria-label="Tirar todos os escolhidos">{IconeG("x", 22)}</button>}
-      <button className="botao ouro grande" onClick={abrirFolha}>{IconeG("mic", 22)}{envio ? `Mandando em ${envio.restam} s` : mandando ? "Mandando…" : parado ? "Pedido parado" : "Falar o pedido"}</button>
+      <button className="botao ouro grande" onClick={abrirFolha}>{IconeG("mic", 22)}{envio ? `Mandando em ${envio.restam} s` : mandando ? "Mandando…" : parado ? "Pedido parado" : "Fazer um pedido"}</button>
     </div>
   );
   const filtrosCel = (
@@ -747,7 +749,7 @@ export default function Demandas({ d, av, valores = null, padroes = null, celula
     return (
       <div className={`dm cel largo${DEMANDAS_NOVO ? " dm-novo" : ""}`}>
         <div className="dm-lado">{quadrosCel}</div>
-        <div className="dm-leitura">{leitura || <p className="vazio dm-leitura-vazia">{IconeG("ler", 28)}Toque em “Ler o card” para ler aqui, ao lado.</p>}</div>
+        <div className="dm-leitura">{leitura || <p className="vazio dm-leitura-vazia">{IconeG("ler", 28)}Toque em {DEMANDAS_NOVO ? "“Ver o que está escrito”" : "“Ler o card”"} para ler aqui, ao lado.</p>}</div>
         {folha && pedidoCel}
         {janelaAvulso}
       </div>

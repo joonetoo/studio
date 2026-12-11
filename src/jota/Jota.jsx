@@ -539,7 +539,7 @@ function Trabalhos({ j, quem, espiar, abrirFila, responder, verTudo, setVerTudo 
 // Em pé: cabeça com o Jota, "Conversa | O que ele faz" e a caixa com microfone. Largo (deitado, Fold aberto): a lista
 // à esquerda e a conversa (ou a conversa espiada) à direita. A faixa do topo que abria a folha saiu: o Jota virou lugar.
 const VISTA = "studio-jota-vista";
-export function TelaJota({ d, r, acordado, largo, abrirConversa = 0, extras = null, topo = null }) {
+export function TelaJota({ d, r, acordado, largo, abrirConversa = 0, extras = null, topo = null, naFrente = true }) {
   const j = useJota({ d, r, acordado });
   const [vista, setVista] = useState(() => { try { return localStorage.getItem(VISTA) === "agora" ? "agora" : "conversa"; } catch { return "conversa"; } });
   const trocar = (v) => { setVista(v); try { localStorage.setItem(VISTA, v); } catch { /* ok */ } };
@@ -562,13 +562,30 @@ export function TelaJota({ d, r, acordado, largo, abrirConversa = 0, extras = nu
   useEffect(() => { if (largo && filha) { const x = j.lista.grupos.flatMap((g) => g.itens).find((i) => i.id === filha); fecharFilha(); if (x) setLado({ id: x.id, nome: x.nome, etiqueta: x.etiqueta }); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [largo]);
   // tocou no aviso "O Jota respondeu": mostra a conversa (só um toque novo)
   const toqueVisto = useRef(abrirConversa);
-  useEffect(() => { if (abrirConversa === toqueVisto.current) return; toqueVisto.current = abrirConversa; setLado(null); trocar("conversa"); }, [abrirConversa]);
 
   // etapa 6: a folha da fila (passo no histórico), quem precisa dele, "Responder falando" e a lista inteira dobrada
   const [fila, setFila] = useState(() => { try { return !!window.history.state?.filaDoJota; } catch { return false; } });
   useEffect(() => { const v = () => setFila(!!window.history.state?.filaDoJota); window.addEventListener("popstate", v); return () => window.removeEventListener("popstate", v); }, []);
   const abrirFila = useCallback(() => { try { window.history.pushState({ filaDoJota: 1 }, ""); } catch { /* ok */ } setFila(true); }, []);
   const fecharFila = useCallback(() => { try { if (window.history.state?.filaDoJota) { window.history.back(); return; } } catch { /* ok */ } setFila(false); }, []);
+  // fecha a fila e a conversa espiada de uma vez (um passo só no histórico: as duas nunca ficam abertas juntas)
+  // (saindo da aba: troca o passo em vez de voltar, porque a outra aba pode estar empilhando o dela no mesmo instante)
+  const fecharFolhas = useCallback((semVoltar = false) => {
+    let st = null;
+    try { st = window.history.state; } catch { /* ok */ }
+    if (st?.filhaDoJota || st?.filaDoJota) {
+      try {
+        if (semVoltar) { const n = { ...st }; delete n.filhaDoJota; delete n.filaDoJota; window.history.replaceState(n, ""); }
+        else window.history.back();
+      } catch { /* ok */ }
+    }
+    setFilha(null); setFila(false);
+  }, []);
+  // auditoria #6: tocou no aviso "O Jota respondeu" com a fila (ou uma conversa espiada) aberta: ela fecha e a conversa aparece
+  useEffect(() => { if (abrirConversa === toqueVisto.current) return; toqueVisto.current = abrirConversa; setLado(null); trocar("conversa"); fecharFolhas(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [abrirConversa]);
+  // auditoria #5: saiu da aba Jota (barra de baixo) com a fila aberta: ela fecha junto, senão o voltar do Android
+  // fecharia uma folha escondida e pareceria não fazer nada
+  useEffect(() => { if (!naFrente) fecharFolhas(true); }, [naFrente, fecharFolhas]);
   const quem = useMemo(() => quemPrecisa({ lista: j.lista, agoras: j.agoras, falas: j.falas }), [j.lista, j.agoras, j.falas]);
   const painel = useMemo(() => painelComJota({ lista: j.lista, renders: j.renders, agoras: j.agoras, outros: j.andamentos }), [j.lista, j.renders, j.agoras, j.andamentos]);
   const [falar, setFalar] = useState(0);
@@ -620,7 +637,7 @@ export function TelaJota({ d, r, acordado, largo, abrirConversa = 0, extras = nu
           <button role="tab" aria-selected={vista === "agora"} className={vista === "agora" ? "ativa" : ""} onClick={() => trocar("agora")}>Trabalhos{quem.length > 0 && vista !== "agora" && <span className="cn-seg-alerta" role="img" aria-label="precisa de você" />}</button>
         </div>
         {vista === "conversa"
-          ? <div className="cn-conversa"><FioNovo falas={j.falas} tentar={j.tentarDeNovo} pensando={j.pensando} /><BarraDeFala j={j} falar={falar} paraEManda /></div>
+          ? <div className="cn-conversa"><FioNovo falas={j.falas} tentar={j.tentarDeNovo} pensando={j.pensando} /><BarraDeFala j={j} falar={falar} /></div>
           : <Trabalhos j={j} quem={quem} espiar={espiar} abrirFila={abrirFila} responder={responderFalando} verTudo={verTudo} setVerTudo={setVerTudo} />}
         {filha && <FolhaFilha id={filha} titulo={itemDaFilha?.nome ?? ""} onFechar={fecharFilha} falarComJota={falarComJota} />}
         {fila && <FolhaFila p={painel} quem={quem} onFechar={fecharFila} />}
