@@ -60,6 +60,11 @@ function ConfirmarTodos({ celular, falta, aoLigar, aoFechar }) {
 const EDITOR_TESTE = import.meta.env.DEV ? (() => { try { return localStorage.getItem("editor-teste"); } catch { return null; } })() : null;
 const NO_MAC = EDITOR_TESTE || "http://localhost:3200/";
 const ORIGEM_DO_EDITOR = new URL(NO_MAC).origin;
+// Studio novo, etapa 4 (11/12/2026): o editor abre com o arranjo novo (novo=1 no endereço) e "Mandar ao Jota" e
+// "Aprovar" moram na barra de cima do app. Para voltar ao editor de antes: EDITOR_NOVO = false.
+// A pílula Edição/Cor ficou desligada (o plano tira a aba Cor do editor). Para religar: COR_NO_TOPO = true.
+const EDITOR_NOVO = true;
+const COR_NO_TOPO = false;
 
 // O Studio de revisão está respondendo neste computador? (a resposta vem "opaca": só interessa se chegou)
 async function responde(prazo) {
@@ -373,10 +378,10 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
   useEffect(() => { aoEditor?.(telaCheia); return () => aoEditor?.(false); }, [telaCheia, aoEditor]);
   // o editor conta o modo (Edição/Cor) e o "tudo salvo"; daqui vai a troca de modo
   const quadro = useRef(null);
-  const [ed, setEd] = useState({ modo: "edicao", salvo: "", tipo: "" });
+  const [ed, setEd] = useState({ modo: "edicao", salvo: "", tipo: "", acoes: null });
   useEffect(() => {
     if (!temEditor) return;
-    setEd({ modo: "edicao", salvo: "", tipo: "" });
+    setEd({ modo: "edicao", salvo: "", tipo: "", acoes: null });
     try { quadro.current?.contentWindow?.postMessage({ para: "studio-revisao", pedir: "estado" }, ORIGEM_DO_EDITOR); } catch { /* ainda abrindo: o onLoad pede */ }
   }, [temEditor, video]);
   const abertoRef = useRef(null);
@@ -409,7 +414,13 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
       }
       if (typeof dd.solto === "string") { setSaindo((s) => (s?.id === dd.solto ? null : s)); return; }
       if (!abertoRef.current) return;
-      setEd({ modo: dd.modo === "cor" ? "cor" : "edicao", salvo: String(dd.salvo ?? "").slice(0, 60), tipo: String(dd.tipo ?? "") });
+      // Studio novo: o editor conta também como estão os botões de mandar e aprovar (a barra de cima desenha os dois)
+      const ac = EDITOR_NOVO && dd.acoes && typeof dd.acoes === "object" ? dd.acoes : null;
+      const acoes = ac ? {
+        gerar: { mostra: !!ac.gerar?.mostra, desliga: !!ac.gerar?.desliga, n: Math.max(0, Number(ac.gerar?.n) || 0) },
+        aprovar: { mostra: !!ac.aprovar?.mostra, desliga: !!ac.aprovar?.desliga, dica: String(ac.aprovar?.dica ?? "").slice(0, 120) },
+      } : null;
+      setEd({ modo: dd.modo === "cor" ? "cor" : "edicao", salvo: String(dd.salvo ?? "").slice(0, 60), tipo: String(dd.tipo ?? ""), acoes });
     };
     window.addEventListener("message", ouvir);
     return () => window.removeEventListener("message", ouvir);
@@ -421,8 +432,8 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
   // (revisão de 06/12) trocar o tema durante a contagem não pode recarregar o editor escondido (perderia o Desfazer)
   const temaQuadro = !aberto && saindo ? saindo.escuro : escuro;
   const quadroEl = slugQuadro ? (
-    <iframe ref={quadro} key={`${slugQuadro}:${temaQuadro}`} className="quadro-revisao" hidden={!aberto} title={`Editor de ${aberto ? nomeUnico(aberto) : "vídeo"}`} src={`${NO_MAC}?video=${encodeURIComponent(slugQuadro)}&tema=${temaQuadro ? "escuro" : "claro"}`}
-      onLoad={() => falar({ pedir: "estado" })} allow="fullscreen; autoplay; clipboard-write; local-network-access" />
+    <iframe ref={quadro} key={`${slugQuadro}:${temaQuadro}`} className="quadro-revisao" hidden={!aberto} title={`Editor de ${aberto ? nomeUnico(aberto) : "vídeo"}`} src={`${NO_MAC}?video=${encodeURIComponent(slugQuadro)}&tema=${temaQuadro ? "escuro" : "claro"}${EDITOR_NOVO ? "&novo=1" : ""}`}
+      onLoad={() => { falar({ pedir: "estado" }); if (EDITOR_NOVO) falar({ barraAcoes: true }); }} allow="fullscreen; autoplay; clipboard-write; local-network-access" />
   ) : null;
   const avisoBaixo = avisoEnvio ? <AvisoEnvio key={avisoEnvio.em} aviso={avisoEnvio} podeDesfazer={!celular && !!saindo && saindo.id === avisoEnvio.id} aoDesfazer={desfazerEnvio} aoFechar={fecharAviso} /> : null;
   const raiz = (conteudo) => (
@@ -441,12 +452,17 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
         <span className="be-nome"><b>{nomeUnico(aberto)}</b><span className="suave">{detalhe(aberto)}</span></span>
         {e && <span className={`etiqueta tom-${e.tom}`}>{e.texto}</span>}
         <span className="be-dir">
-          <span className="pilula" role="tablist" aria-label="Modo do editor">
+          {(COR_NO_TOPO || ed.modo === "cor") && <span className="pilula" role="tablist" aria-label="Modo do editor">
             {[["edicao", "Edição"], ["cor", "Cor"]].map(([m, nome]) => (
               <button key={m} role="tab" aria-selected={ed.modo === m} className={ed.modo === m ? "ativa" : ""} onClick={() => falar({ modo: m })}>{nome}</button>
             ))}
-          </span>
+          </span>}
           {ed.salvo && <span className={`be-salvo${ed.tipo === "erro" ? " erro" : ""}`} role="status"><span className={`ponto ${ed.tipo === "erro" ? "vermelho" : ed.tipo === "gravando" ? "cinza" : "verde"}`} aria-hidden="true" />{ed.salvo}</span>}
+          {/* os mesmos botões do editor, só que aqui em cima: o clique vai para o editor, que faz o de sempre
+              ("Mandar" abre a gaveta de conferir o pedido; quem manda de verdade é o botão dela) */}
+          {ed.acoes?.gerar.mostra && <button className="botao be-acao" disabled={ed.acoes.gerar.desliga} onClick={() => falar({ clicar: "gerar" })}>
+            {ed.acoes.gerar.n ? `Mandar ${ed.acoes.gerar.n} ${ed.acoes.gerar.n > 1 ? "ajustes" : "ajuste"} ao Jota` : "Mandar ao Jota"}</button>}
+          {ed.acoes?.aprovar.mostra && <button className="botao be-acao escuro" disabled={ed.acoes.aprovar.desliga} title={ed.acoes.aprovar.dica || undefined} onClick={() => falar({ clicar: "aprovar" })}>Aprovar</button>}
           <a className="botao so-icone leve" href={endereco(aberto.slug)} target="_blank" rel="noreferrer" aria-label="Abrir o editor numa janela" title="Abrir numa janela">{Icone.abrir}</a>
         </span>
       </>

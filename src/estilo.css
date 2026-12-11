@@ -2187,3 +2187,9 @@ html.escuro .cp-barra { background: #171511; box-shadow: inset 0 0 0 1px var(--h
 .cp-mic:hover { filter: brightness(1.06); }
 .cp-parar { width: 14px; height: 14px; border-radius: 3px; background: #1F1C17; }
 .cp-nota { flex: 0 0 auto; margin: 0; font-size: 12px; text-align: center; color: var(--ink-faint); }
+
+/* ================================================================ STUDIO NOVO · etapa 4, editor no Mac (11/12/2026)
+   "Mandar ao Jota" (contorno) e "Aprovar" (cheio, na cor da tinta) na barra de cima do editor. */
+.be-acao { height: 38px; padding: 0 16px; border-radius: 999px; border-color: var(--hair-forte); }
+.be-acao.escuro { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.be-acao.escuro:hover:not(:disabled) { background: var(--ink); filter: brightness(1.15); }
