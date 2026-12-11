@@ -13,7 +13,7 @@ import { useDitado } from "../ditado.js";
 import { rendersAgora } from "../revisao/logica.js";
 import { AvatarRosto, CenaJota } from "./Avatar.jsx";
 import { BlocoPassos, FolhaFilha, JanelaFilha, PainelFilha } from "./Espiar.jsx";
-import { ConversaPop } from "./ConversaPop.jsx";
+import { BarraDeFala, ConversaPop, Fio as FioNovo, usarFalar } from "./ConversaPop.jsx";
 import { Olhinho } from "./Olhinho.jsx";
 import { agoraNaLista, blocosDoFio, conversaComPassos, podeEspiar, semOPassoDeAgora } from "./espiar.js";
 import { aReenviar, conversaNaTela, enviadasQueFicam, estadoDoJota, horaDaFala, listaDoJota, SITUACAO } from "./logica.js";
@@ -27,6 +27,10 @@ const GUARDADAS = "studio-jota-enviadas";
 // novo (ConversaPop.jsx) em vez da janela grande. Religar o de antes: `false` (nada foi apagado).
 const OLHINHO_NOVO = true;
 const CONVERSA_NOVA = true;
+// Studio novo, etapa 6 (11/12/2026), só no celular em pé: a aba Jota com "Conversa | Trabalhos" (quadro Tela-Cel-Jota,
+// Tela-Cel-Conversa) e a folha da fila (Tela-Cel-Fila). Religar a aba de antes (cabeça + "Conversa | O que ele faz"):
+// `false`. O deitado/Fold (largo) continua o de antes.
+const CEL_NOVO = true;
 const lerEnviadas = () => { try { const l = JSON.parse(localStorage.getItem(GUARDADAS)); return Array.isArray(l) ? l : []; } catch { return []; } };
 const EXPANDIR = Icone.expandir;
 const DIMINUIR = Icone.diminuir;
@@ -226,7 +230,7 @@ function Escrever({ j, grande, foco, mic, falar = 0 }) {
   const ditado = useDitado(setT);
   // "Responder falando" (faixa coral da Revisão, 11/12/2026): a janela abre já ouvindo
   const falarVisto = useRef(0);
-  useEffect(() => { if (falar && falar !== falarVisto.current) { falarVisto.current = falar; if (!ditado.ouvindo) ditado.comecar(t); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [falar]);
+  useEffect(() => { if (falar && falar !== falarVisto.current) { falarVisto.current = falar; if (usarFalar(falar) && !ditado.ouvindo) ditado.comecar(t); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [falar]);
   const mandar = () => { if (ditado.ouvindo) ditado.parar(); if (j.enviar(t)) setT(""); };
   if (mic) {
     // toque (Celular 2): caixa grande e o botão redondo. Vazio = microfone; falando, o texto aparece na caixa e o
@@ -450,11 +454,90 @@ export function ColunaJota({ d, r, acordado, vagaPedido, comPedido, modo = "colu
   );
 }
 
+// ---------------------------------------------------------------- celular em pé, Studio novo (etapa 6)
+// a folha da fila: um passo no histórico (o voltar do Android fecha), ✕ e arrastar a alça para baixo também
+function FolhaFila({ p, quem, onFechar }) {
+  const toque = useRef(null);
+  const precisa = new Set(quem.map((q) => q.id));
+  return (
+    <div className="folha-fundo cn-fila-fundo" onClick={(e) => e.target === e.currentTarget && onFechar()}>
+      <section className="folha cn-fila" role="dialog" aria-modal="true" aria-label="Na fila do Jota"
+        onTouchStart={(e) => { toque.current = e.touches[0].clientY; }}
+        onTouchEnd={(e) => { const y0 = toque.current; toque.current = null; if (y0 != null && e.changedTouches[0].clientY - y0 > 90 && e.currentTarget.scrollTop <= 0) onFechar(); }}>
+        <span className="alca" aria-hidden="true" />
+        <header className="cn-fila-cab">
+          <div><h2 className="wm">Na fila · {p.fila.length}</h2><span className="suave">na ordem do Jota</span></div>
+          <button className="cp-fechar" onClick={onFechar} aria-label="Fechar a fila">{IconeT("x", 18, 2.6)}</button>
+        </header>
+        {p.fila.length ? (
+          <ol className="cn-fila-lista">{p.fila.map((x, i) => (
+            <li key={x.id} className={precisa.has(x.id) ? "precisa" : ""}>
+              <span className="cn-n">{i + 1}</span><Ag ag={x.ag} tam={26} />
+              <span className="cn-fila-nome"><b>{x.nome}</b><span className="suave">{precisa.has(x.id) ? "esperando você" : x.etiqueta}</span></span>
+              {precisa.has(x.id) && <span className="cn-fila-pede">precisa de você</span>}
+            </li>
+          ))}</ol>
+        ) : <p className="suave sn-vazio">Fila vazia.</p>}
+        <p className="fraco cn-fila-dica">Arraste para baixo para fechar</p>
+      </section>
+    </div>
+  );
+}
+
+function Trabalhos({ j, quem, espiar, abrirFila, responder, verTudo, setVerTudo }) {
+  const p = useMemo(() => painelComJota({ lista: j.lista, renders: j.renders, agoras: j.agoras }), [j.lista, j.renders, j.agoras]);
+  const cena = cenaDe(j);
+  const q = quem[0];
+  return (
+    <div className="tj-rola cn-trab">
+      <div className="cartao cn-resumo">
+        <div className="cn-resumo-tx"><b className="wm">Editando {p.editando.length}</b><span className="suave">{p.fila.length} na fila{p.envios.length ? ` · ${p.envios.length === 1 ? "1 render" : `${p.envios.length} renders`}` : ""}</span></div>
+        <div className={`jt-palco cn-cena ${cena}`} role="img" aria-label={`O Jota: ${j.estado.texto}`}><CenaJota estado={cena} pct={j.renders[0]?.pct ?? null} /></div>
+      </div>
+      {q && (
+        <div className="cn-precisa" role="status">
+          <span className="sn-precisa-rosto"><AvatarRosto tam={38} /><span className="sn-precisa-mark" aria-hidden="true">!</span></span>
+          <span className="cn-precisa-tx"><b>{q.doJota ? "O Jota precisa de você" : `${q.nome.replace(/^(WIDE|F[ÁA]BIO|WAD|AVULSO)\s*·\s*/i, "")} precisa de você`}{quem.length > 1 ? ` (+${quem.length - 1})` : ""}</b><span>{q.texto}</span></span>
+          {!q.doJota && q.item && podeEspiar(q.item.id) && <button className="cn-redondo claro" onClick={() => espiar(q.item)} aria-label="Ver a conversa">{IconeT("olho", 20)}</button>}
+          <button className="cn-redondo" onClick={responder} aria-label="Responder falando">{IconeT("mic", 20, 2.4)}</button>
+        </div>
+      )}
+      {p.editando.map((x) => {
+        const pode = podeEspiar(x.id);
+        const corpo = <>
+          <span className="sn-ed-topo"><Ag ag={x.ag} /><b title={x.item.nome}>{x.nome}</b>{x.min != null && <span className="sn-eta">{IconeT("fila", 15, 2.4)}~{x.min} min</span>}{pode && <span className="cn-olho" aria-hidden="true">{IconeT("olho", 18)}</span>}</span>
+          <Trilha pct={x.pct} ag={x.ag} rotulo={x.render ?? `${x.etiqueta}: andando`} />
+          <span className="sn-ed-pe"><b>{x.render ?? x.etiqueta}</b>{x.agora && <span className="suave">· {x.agora}</span>}</span>
+        </>;
+        return pode
+          ? <button key={x.id} className="cartao cn-ed" onClick={() => espiar(x.item)} aria-label={`${x.item.nome}: ver o que o Jota está fazendo`}>{corpo}</button>
+          : <div key={x.id} className="cartao cn-ed">{corpo}</div>;
+      })}
+      {!p.editando.length && <p className="suave cn-vazio">Nada sendo editado agora.</p>}
+      {p.envios.length > 0 && (
+        <div className="cartao cn-envios">{p.envios.map((x) => (
+          <div className="cn-env" key={x.chave}>
+            <span className="cn-env-topo"><b title={x.titulo}>{x.titulo}</b><span className="suave">{Number.isFinite(x.pct) ? `${Math.floor(x.pct)}%` : "preparando"}{x.min != null ? ` · ~${x.min} min` : ""}</span></span>
+            <Trilha pct={x.pct} ag={x.ag} rotulo={x.titulo} />
+          </div>
+        ))}</div>
+      )}
+      <button className="cn-fila-b" onClick={abrirFila} aria-label={`Na fila: ${p.fila.length}. Abrir a fila`}>
+        <span className="cn-fila-b-topo"><b>Na fila · {p.fila.length}</b>{IconeG("direita", 20)}</span>
+        <span className="suave">{p.fila.length ? `${p.fila.slice(0, 2).map((x) => x.nome).join(" · ")}${p.fila.length > 2 ? ` · +${p.fila.length - 2}` : ""}` : "Fila vazia"}</span>
+      </button>
+      {/* a lista inteira de antes (todas as conversas, com "Prontos para você" e o olho): nada some, só fica dobrada */}
+      <button className="cn-todas" onClick={() => setVerTudo((v) => !v)} aria-expanded={verTudo}>{verTudo ? "Esconder todas as conversas" : "Ver todas as conversas"}</button>
+      {verTudo && <div className="cn-todas-lista"><Renders rs={j.renders} /><Grupos lista={j.lista} comVoce desde agoras={j.agoras} espiar={espiar} linhaToda /></div>}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- toque: o lugar do Jota (Celular 2, 05/12/2026)
 // Em pé: cabeça com o Jota, "Conversa | O que ele faz" e a caixa com microfone. Largo (deitado, Fold aberto): a lista
 // à esquerda e a conversa (ou a conversa espiada) à direita. A faixa do topo que abria a folha saiu: o Jota virou lugar.
 const VISTA = "studio-jota-vista";
-export function TelaJota({ d, r, acordado, largo, abrirConversa = 0, extras = null }) {
+export function TelaJota({ d, r, acordado, largo, abrirConversa = 0, extras = null, topo = null }) {
   const j = useJota({ d, r, acordado });
   const [vista, setVista] = useState(() => { try { return localStorage.getItem(VISTA) === "agora" ? "agora" : "conversa"; } catch { return "conversa"; } });
   const trocar = (v) => { setVista(v); try { localStorage.setItem(VISTA, v); } catch { /* ok */ } };
@@ -479,6 +562,16 @@ export function TelaJota({ d, r, acordado, largo, abrirConversa = 0, extras = nu
   const toqueVisto = useRef(abrirConversa);
   useEffect(() => { if (abrirConversa === toqueVisto.current) return; toqueVisto.current = abrirConversa; setLado(null); trocar("conversa"); }, [abrirConversa]);
 
+  // etapa 6: a folha da fila (passo no histórico), quem precisa dele, "Responder falando" e a lista inteira dobrada
+  const [fila, setFila] = useState(() => { try { return !!window.history.state?.filaDoJota; } catch { return false; } });
+  useEffect(() => { const v = () => setFila(!!window.history.state?.filaDoJota); window.addEventListener("popstate", v); return () => window.removeEventListener("popstate", v); }, []);
+  const abrirFila = useCallback(() => { try { window.history.pushState({ filaDoJota: 1 }, ""); } catch { /* ok */ } setFila(true); }, []);
+  const fecharFila = useCallback(() => { try { if (window.history.state?.filaDoJota) { window.history.back(); return; } } catch { /* ok */ } setFila(false); }, []);
+  const quem = useMemo(() => quemPrecisa({ lista: j.lista, agoras: j.agoras, falas: j.falas }), [j.lista, j.agoras, j.falas]);
+  const painel = useMemo(() => painelComJota({ lista: j.lista, renders: j.renders, agoras: j.agoras }), [j.lista, j.renders, j.agoras]);
+  const [falar, setFalar] = useState(0);
+  const responderFalando = useCallback(() => { trocar("conversa"); setFalar(Date.now()); }, []);
+  const [verTudo, setVerTudo] = useState(false);
   const c = j.lista.contas;
   const total = c.fazendo + c.esperando + c.fila;
   const itemDaFilha = filha ? j.lista.grupos.flatMap((g) => g.itens).find((x) => x.id === filha) : null;
@@ -513,6 +606,22 @@ export function TelaJota({ d, r, acordado, largo, abrirConversa = 0, extras = nu
         <div className="tj-principal">
           {lado ? <PainelFilha id={lado.id} titulo={lado.nome} etiqueta={lado.etiqueta} onFechar={() => setLado(null)} falarComJota={falarComJota} /> : <>{cabeca}{conversa}</>}
         </div>
+      </div>
+    );
+  }
+  if (CEL_NOVO && topo) {
+    return (
+      <div className="tj pe cn">
+        {topo}
+        <div className="seg tj-seg cn-seg" role="tablist" aria-label="O que mostrar">
+          <button role="tab" aria-selected={vista === "conversa"} className={vista === "conversa" ? "ativa" : ""} onClick={() => trocar("conversa")}>Conversa</button>
+          <button role="tab" aria-selected={vista === "agora"} className={vista === "agora" ? "ativa" : ""} onClick={() => trocar("agora")}>Trabalhos{quem.length > 0 && vista !== "agora" && <span className="cn-seg-alerta" role="img" aria-label="precisa de você" />}</button>
+        </div>
+        {vista === "conversa"
+          ? <div className="cn-conversa"><FioNovo falas={j.falas} tentar={j.tentarDeNovo} pensando={j.pensando} /><BarraDeFala j={j} falar={falar} paraEManda /></div>
+          : <Trabalhos j={j} quem={quem} espiar={espiar} abrirFila={abrirFila} responder={responderFalando} verTudo={verTudo} setVerTudo={setVerTudo} />}
+        {filha && <FolhaFilha id={filha} titulo={itemDaFilha?.nome ?? ""} onFechar={fecharFilha} falarComJota={falarComJota} />}
+        {fila && <FolhaFila p={painel} quem={quem} onFechar={fecharFila} />}
       </div>
     );
   }

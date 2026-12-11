@@ -57,6 +57,29 @@ function TelaEscrever({ titulo, ctxTitulo, ctxTexto, tempo, capa, valor, dica, a
   );
 }
 
+// Tela cheia nova (Studio novo, etapa 6, 11/12/2026): pausou, sobe uma folha "Anotar em 0:41" por cima do vídeo.
+// "Salvar e voltar" grava a nota pelo MESMO caminho de sempre (o rascunho do vídeo, que vai no envio) e volta a tocar.
+// O texto em andamento fica no aparelho a cada letra (como na tela de escrever). Religar a antiga: CHEIA_NOVA = false.
+const CHEIA_NOVA = true;
+function AnotarCheia({ seg, nJa, chave, aoSalvar }) {
+  const [t, setT0] = useState(() => lerEscrita(chave));
+  const setT = useCallback((x) => setT0((a) => { const n = typeof x === "function" ? x(a) : x; guardarEscrita(chave, n); return n; }), [chave]);
+  const ditado = useDitado(setT);
+  const salvar = () => { if (ditado.ouvindo) ditado.parar(); const texto = String(t ?? "").trim(); guardarEscrita(chave, ""); setT0(""); aoSalvar(texto); };
+  return (
+    <section className="tv-ch-folha" role="dialog" aria-label={`Anotar em ${relogio(seg)}`} onClick={(e) => e.stopPropagation()}>
+      <div className="tv-ch-cab"><b>Anotar em {relogio(seg)}</b>{nJa > 0 && <span>{nJa === 1 ? "1 nota já" : `${nJa} notas já`}</span>}</div>
+      <textarea className="tv-ch-area" value={t} maxLength={2000} placeholder="O que é para fazer aqui?" aria-label="Texto da nota"
+        onChange={(e) => { if (ditado.ouvindo) ditado.parar(); setT(e.target.value); }} />
+      {ditado.erro && <p className="aviso-erro" role="alert">{ditado.erro}</p>}
+      <div className="tv-ch-pe">
+        <button className={`botao tv-ch-falar${ditado.ouvindo ? " ouvindo" : ""}`} onClick={() => (ditado.ouvindo ? ditado.parar() : ditado.comecar(t))} aria-pressed={ditado.ouvindo}>{IconeG("mic", 22)}{ditado.ouvindo ? "Parar" : "Falar"}</button>
+        <button className="botao ouro tv-ch-salvar" onClick={salvar}>{t.trim() ? "Salvar e voltar" : "Voltar a tocar"}</button>
+      </div>
+    </section>
+  );
+}
+
 export default function TelaDoVideo({ v, det, enviados, aoFechar, aoMandado = null, largo = false, capa = null, fresco = false }) {
   const fps = det?.copia?.fps || 30;
   // o rascunho de um envio antigo não vale para uma entrega nova do mesmo vídeo (o Jota devolveu: começa limpo)
@@ -141,6 +164,8 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, aoMandado = nu
     document.addEventListener("fullscreenchange", f); document.addEventListener("webkitfullscreenchange", f);
     return () => { document.removeEventListener("fullscreenchange", f); document.removeEventListener("webkitfullscreenchange", f); if ((document.fullscreenElement || document.webkitFullscreenElement) === quadro.current) sairCheia(); };
   }, []);
+  const [mudo, setMudo] = useState(false);
+  const trocarMudo = () => { const n = !mudo; setMudo(n); if (video.current) video.current.muted = n; };
   const trocarVel = () => { const n = VELOCIDADES[(VELOCIDADES.indexOf(vel) + 1) % VELOCIDADES.length]; setVel(n); if (video.current) video.current.playbackRate = n; };
 
   // ---- conferir, notas e o que falta fazer ----
@@ -190,6 +215,27 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, aoMandado = nu
     if (texto) setAba("notas");
     fecharEscrever();
   };
+  // nota feita na tela cheia nova: mesmo caminho do guardarNota (rascunho do vídeo), no ponto em que pausou
+  const anotarNaCheia = (texto) => {
+    if (texto) mudar((r) => ({ ...r, notas: [...r.notas, { quadro: Math.round((video.current?.currentTime ?? agora) * fps), texto }] }));
+    if (texto) setAba("notas");
+    video.current?.play().catch(() => {});
+  };
+  // saiu da tela cheia (✕ ou voltar do Android) com nota escrita e não salva: ela entra nas notas do mesmo jeito,
+  // no ponto em que estava pausado (revisão independente da etapa 6: não pode ficar escondida no aparelho)
+  const estavaCheia = useRef(false);
+  useEffect(() => {
+    if (cheia) { estavaCheia.current = true; return; }
+    if (!estavaCheia.current || !CHEIA_NOVA) return;
+    estavaCheia.current = false;
+    const k = `studio-revisao-escrita:${v.slug}:cheia`;
+    const texto = lerEscrita(k).trim();
+    if (!texto) return;
+    mudar((r) => ({ ...r, notas: [...r.notas, { quadro: Math.round((video.current?.currentTime ?? agora) * fps), texto }] }));
+    guardarEscrita(k, "");
+    setAba("notas");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cheia]);
   const ainda = (i) => { setItem(i.id); marcar(i, "nao"); abrirEscrever({ tipo: "falta", id: i.id }); };
   const tirarNota = (geral, idx) => mudar((r) => (geral ? { ...r, gerais: r.gerais.filter((_, i) => i !== idx) } : { ...r, notas: r.notas.filter((_, i) => i !== idx) }));
 
@@ -251,9 +297,35 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, aoMandado = nu
           onTimeUpdate={(e) => setAgora(e.currentTarget.currentTime)} onPlay={() => setTocando(true)} onPause={() => setTocando(false)}
           onError={() => setFonte({ estado: "erro", url: "" })} />
       )}
-      {ok && !tocando && <button className="tv-play" onClick={tocar} aria-label="Tocar">{IconeG("tocar", 30)}</button>}
+      {ok && !tocando && !(cheia && CHEIA_NOVA) && <button className="tv-play" onClick={tocar} aria-label="Tocar">{IconeG("tocar", 30)}</button>}
       {ok && podeCheia && !cheia && <button className="tv-cheia-b" onClick={entrarCheia} aria-label="Tela cheia">{IconeG("expandir", 22)}</button>}
-      {cheia && (
+      {cheia && CHEIA_NOVA && (
+        <div className={`tv-ch${tocando ? " tocando" : ""}`}>
+          <div className="tv-ch-topo">
+            <button className="tv-ch-x" onClick={sairCheia} aria-label="Sair da tela cheia">{IconeG("x", 22)}</button>
+            <b className="tv-ch-nome">{nomeUnico(v)}</b>
+            <button className={`tv-ch-mudo${mudo ? " on" : ""}`} onClick={trocarMudo} aria-pressed={mudo}>{mudo ? "mudo" : "som"}</button>
+          </div>
+          {!tocando && ok && <button className="tv-ch-play" onClick={tocar} aria-label="Tocar">{IconeG("tocar", 36)}</button>}
+          <div className="tv-ch-barra">
+            <div className="tv-ch-trilha">
+              <span className="tv-ch-feito" style={{ width: `${pctAgora}%` }} />
+              {(det?.notas ?? []).concat(notasDaqui).map((n, k) => <i key={`c${k}`} className="tv-ch-mk" style={{ left: `${pct(n.quadro)}%` }} aria-hidden="true" />)}
+              <span className="tv-ch-agulha" style={{ left: `${pctAgora}%` }} />
+              <input type="range" min="0" max={Math.max(total, 0.1)} step="0.05" value={Math.min(agora, total || agora)} onChange={(e) => ir(Number(e.target.value))} aria-label="Posição no vídeo" />
+            </div>
+            <div className="tv-ch-tempos"><b>{tempoCurto(agora)}</b><span>{tempoCurto(total)}</span></div>
+            <div className="tv-ch-ctl">
+              <button className="tv-ch-b" onClick={trocarVel} aria-label={`Velocidade ${vel}×`}>{String(vel).replace(".", ",")}×</button>
+              <button className="tv-ch-b" onClick={() => ir(agora - 1)} aria-label="Voltar 1 segundo"><b>−1s</b></button>
+              <button className="tv-ch-b" onClick={tocar} aria-label={tocando ? "Pausar" : "Tocar"}>{tocando ? IconeG("pausa", 22) : IconeG("tocar", 22)}</button>
+              <button className="tv-ch-b" onClick={() => ir(agora + 1)} aria-label="Avançar 1 segundo"><b>+1s</b></button>
+            </div>
+          </div>
+          {!tocando && ok && <AnotarCheia seg={agora} nJa={(det?.notas?.length ?? 0) + notasDaqui.length} chave={`studio-revisao-escrita:${v.slug}:cheia`} aoSalvar={anotarNaCheia} />}
+        </div>
+      )}
+      {cheia && !CHEIA_NOVA && (
         <div className="tv-cheia-ctl">
           <button className="tv-b" onClick={trocarVel} aria-label={`Velocidade ${vel}×`}>{String(vel).replace(".", ",")}×</button>
           <button className="tv-b" onClick={() => ir(agora - 1)} aria-label="Voltar 1 segundo"><b className="tv-seg">−1s</b></button>

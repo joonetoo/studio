@@ -516,7 +516,7 @@ function Casca() {
         <main className="palco">
           {celular && (
             <section className="aba aba-jota" hidden={aba !== "jota"}>
-              <Rede><TelaJota d={d} r={r} acordado={acordado} largo={largo} abrirConversa={toque.jota + cliquesJota}
+              <Rede><TelaJota d={d} r={r} acordado={acordado} largo={largo} abrirConversa={toque.jota + cliquesJota} topo={largo ? null : topoCel("Jota", <Config quadroDoRitmo={quadro} icone={IconeT("config", 20, 2.2)} />)}
                 extras={<><Rede><LimitesCelular /></Rede>{!largo && <Config quadroDoRitmo={quadro} icone={IconeG("config", 24)} />}</>} /></Rede>
             </section>
           )}

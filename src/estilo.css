@@ -2318,3 +2318,162 @@ html.escuro .cp-barra { background: #171511; box-shadow: inset 0 0 0 1px var(--h
 @media (prefers-reduced-motion: reduce) { .dn-col, .dn-barra, .dn-pop, .dn-ordem { animation: none; } }
 .dm.cel.dm-novo .dn-toque { min-height: 44px; justify-content: center; }
 .dn-pop:focus { outline: none; }
+
+/* ================================================================ STUDIO NOVO · etapa 6, celular (11/12/2026)
+   Telas do quadro: Tela-Cel-Jota, Tela-Cel-Conversa, Tela-Cel-Fila, Tela-Cel-Revisao, Tela-Cel-TelaCheia. Só o desenho
+   (prefixo cn-); mandar, anotar, conferir e aprovar continuam pelo caminho de antes. Religar: CEL_NOVO = false em
+   jota/Jota.jsx (aba Jota), REVISAO_CEL_NOVA = false em Revisao.jsx, CHEIA_NOVA = false em revisao/TelaDoVideo.jsx.
+   ============================================================================================================ */
+/* aba Jota: topo do Studio, "Conversa | Trabalhos" */
+.tj.cn { gap: 0; }
+.cn-seg.seg { display: flex; gap: 2px; margin: 8px 16px 8px; padding: 4px; border: 0; border-radius: 999px; background: var(--surface); box-shadow: var(--sombra); }
+.cn-seg.seg button { position: relative; flex: 1; height: 40px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-soft); font: 600 14px "Instrument Sans", sans-serif; transition: background var(--t-rapido) var(--ease), color var(--t-rapido) var(--ease); }
+.cn-seg.seg button.ativa { background: var(--ink); color: var(--surface); }
+.cn-seg-alerta { position: absolute; top: 9px; margin-left: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--coral); }
+/* Conversa */
+.cn-conversa { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 2px 14px 12px; }
+.cn-conversa .cp-fio { padding: 6px 2px; }
+.cn-conversa .cp-atalhos { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; }
+.cn-conversa .cp-atalhos::-webkit-scrollbar { display: none; }
+.cn-conversa .cp-atalho { flex: 0 0 auto; height: 38px; padding: 0 15px; font-size: 13px; background: var(--surface); box-shadow: none; }
+.cn-conversa .cp-barra { border-radius: 28px; padding: 8px 8px 8px 18px; }
+.cn-conversa .cp-barra textarea { font-size: 15px; }
+.cn-conversa .cp-mic { flex-basis: 50px; width: 50px; height: 50px; }
+/* Trabalhos */
+.cn-trab { display: flex; flex-direction: column; gap: 10px; padding: 4px 14px 16px; }
+.cn-trab > .cartao { margin: 0; background: var(--surface); box-shadow: var(--sombra); }
+.cn-resumo { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 16px; border-radius: 22px; }
+.cn-resumo-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.cn-resumo-tx b { font-size: 19px; line-height: 1.2; }
+.cn-resumo-tx .suave { font-size: 12.5px; }
+.jt-palco.cn-cena { flex: 0 1 186px; width: 186px; height: 58px; max-height: none; aspect-ratio: auto; border-radius: 14px; }
+.cn-precisa { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border-radius: 22px; background: var(--coral-wash); animation: sn-chega var(--t-lento) var(--ease) both; }
+.cn-precisa .sn-precisa-rosto { flex-basis: 38px; width: 38px; height: 38px; }
+.cn-precisa-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cn-precisa-tx b { font-size: 14px; font-weight: 700; }
+.cn-precisa-tx span { font-size: 12.5px; color: var(--coral-texto); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.cn-redondo { flex: 0 0 44px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--coral); color: #fff; }
+html.escuro .cn-redondo { color: #1F1C17; }
+.cn-redondo.claro { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px rgba(122, 46, 22, .3); }
+html.escuro .cn-redondo.claro { color: var(--ink); box-shadow: inset 0 0 0 1px var(--hair-forte); }
+.cn-ed { display: flex; flex-direction: column; gap: 10px; width: 100%; padding: 14px; border: 0; border-radius: 22px; text-align: left; color: inherit; font: inherit; }
+button.cn-ed { cursor: pointer; transition: transform var(--t-rapido) var(--ease); }
+button.cn-ed:active { transform: scale(.985); }
+.cn-ed .sn-ed-pe { font-size: 12.5px; display: flex; gap: 5px; min-width: 0; }
+.cn-ed .sn-ed-pe b { color: var(--ouro-texto); font-weight: 600; white-space: nowrap; }
+.cn-ed .sn-ed-pe .suave { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn-olho { flex: 0 0 auto; display: grid; place-items: center; color: var(--ink-soft); }
+.cn-ed .sn-eta + .cn-olho { margin-left: 4px; }
+.cn-ed .sn-ed-topo b + .cn-olho { margin-left: auto; }
+.cn-vazio { margin: 0; padding: 14px 6px; text-align: center; font-size: 13px; }
+.cn-envios { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 22px; }
+.cn-env { display: flex; flex-direction: column; gap: 8px; }
+.cn-env-topo { display: flex; gap: 8px; font-size: 13px; min-width: 0; }
+.cn-env-topo b { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn-env-topo .suave { margin-left: auto; flex: 0 0 auto; }
+.cn-fila-b { display: flex; flex-direction: column; gap: 3px; width: 100%; min-height: 64px; padding: 12px 14px; border: 0; border-radius: 20px; background: transparent; box-shadow: inset 0 0 0 1px var(--hair-forte); color: var(--ink); text-align: left; font: inherit; }
+.cn-fila-b-topo { display: flex; align-items: center; gap: 6px; }
+.cn-fila-b-topo b { font-weight: 600; }
+.cn-fila-b-topo .ic { margin-left: auto; color: var(--ink-soft); }
+.cn-fila-b > .suave { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn-todas { align-self: center; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--ink-soft); font: 600 13px "Instrument Sans", sans-serif; text-decoration: underline; text-underline-offset: 3px; }
+.cn-todas-lista { display: flex; flex-direction: column; gap: 8px; }
+/* folha da fila */
+.cn-fila-fundo { z-index: 60; }
+.folha.cn-fila { display: flex; flex-direction: column; gap: 10px; max-height: 82vh; overflow-y: auto; padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 30px 30px 0 0; background: var(--surface); animation: sn-sobe .45s var(--ease) both; }
+.cn-fila-cab { display: flex; align-items: flex-start; gap: 10px; }
+.cn-fila-cab > div { flex: 1 1 auto; display: flex; flex-direction: column; }
+.cn-fila-cab h2 { margin: 0; font-size: 24px; }
+.cn-fila-cab .suave { font-size: 12.5px; }
+.cn-fila-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cn-fila-lista li { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; border-radius: 18px; background: var(--wash); }
+.cn-fila-lista li.precisa { background: var(--coral-wash); }
+.cn-n { flex: 0 0 26px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--surface); color: var(--ink-soft); }
+.cn-fila-nome { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.cn-fila-nome b { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn-fila-nome .suave { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn-fila-pede { flex: 0 0 auto; height: 26px; padding: 0 10px; border-radius: 99px; background: var(--coral); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+html.escuro .cn-fila-pede { color: #1F1C17; }
+.cn-fila-dica { margin: 4px 0 0; text-align: center; font-size: 12px; }
+/* Revisão do celular em pé (Tela-Cel-Revisao) */
+.rv.cn-rv { gap: 12px; padding: 6px 14px 16px; }
+.cn-rv-cab { display: flex; align-items: center; gap: 10px; margin: 4px 4px 0; }
+.cn-rv-cab h1 { margin: 0; font-size: 28px; font-weight: 500; line-height: 1.05; }
+.cn-rv-cab .vao { flex: 1 1 auto; }
+.cn-rv-b { flex: 0 0 44px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--surface); color: var(--ink); box-shadow: var(--sombra); }
+.cn-rv-b[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.cn-rv-filtro.pilula { align-self: stretch; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+.cn-rv-filtro.pilula::-webkit-scrollbar { display: none; }
+.cn-rv-filtro.pilula button { flex: 0 0 auto; }
+.cn-rv-grade { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cn-rv-li { min-width: 0; border-radius: 24px; }
+.cn-rv-li.sn-brilha { box-shadow: 0 0 0 1.5px rgba(233, 199, 102, .75), 0 14px 40px -12px rgba(222, 150, 60, .6); }
+@media (prefers-reduced-motion: no-preference) { .cn-rv-li.sn-brilha { animation: sn-brilho 2.8s ease-in-out infinite; } }
+.cn-rv-card { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 24px; background: var(--surface); box-shadow: var(--sombra); color: inherit; text-decoration: none; animation: sn-chega var(--t-lento) var(--ease) both; }
+a.cn-rv-card:active { transform: scale(.985); }
+.cn-capa { position: relative; display: block; height: 150px; border-radius: 18px; overflow: hidden; }
+.cn-capa .rv-capa { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
+.cn-capa .sn-play { width: 40px; height: 40px; margin: -20px 0 0 -20px; background: rgba(31, 28, 23, .5); }
+a.cn-rv-card:active .sn-play { background: var(--play); }
+.cn-capa .sn-dur { right: 8px; bottom: 8px; height: 20px; padding: 0 7px; font-size: 11px; }
+.cn-novo { position: absolute; top: 8px; left: 8px; height: 24px; padding: 0 10px; border-radius: 99px; background: var(--ouro); color: #1F1C17; font-size: 12px; font-weight: 600; display: grid; place-items: center; }
+.cn-rv-nome { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 0 4px 4px; }
+.cn-rv-nome .rv-titulo { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cn-rv-nome .rv-titulo b { font-size: 13px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn-rv-nome .rv-titulo .rv-copia { margin-left: auto; flex: 0 0 auto; }
+.cn-rv-det { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn-rv-sub { font-size: 12px; color: var(--ink-faint); }
+.cn-rv-nome .rv-etqs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.cn-rv-nome .rv-etqs .etiqueta { font-size: 11px; }
+.cn-rv-sem { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; font-size: 12px; }
+.cn-rv-sem .botao { min-height: 40px; justify-content: center; }
+.cn-aprov { padding: 14px 16px; border-radius: 24px; }
+.cn-aprov h2 { font-size: 18px; }
+.cn-aprov .rv-total { font-size: 16px; }
+.cn-chegando { display: flex; flex-direction: column; gap: 10px; padding: 14px 18px 16px; border-radius: var(--r-poco); background: var(--wash); }
+.cn-chegando-tit { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 11.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-faint); }
+.cn-chegando ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.cn-chega { display: flex; align-items: center; gap: 10px; }
+.cn-chega-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.cn-chega-tx b { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn-chega-tx .suave { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn-anel.sn-anel { flex-basis: 44px; width: 44px; height: 44px; }
+.cn-anel.sn-anel > span { background: var(--wash); font-size: 10.5px; }
+.cn-chega.chegou .cn-anel > span { color: var(--sage); }
+
+/* ---- Studio novo · etapa 6: tela cheia que pausa e anota (religar a antiga: CHEIA_NOVA = false em revisao/TelaDoVideo.jsx) ---- */
+.tv-video.cheia { z-index: 80; }
+.tv-video.cheia .tv-ch { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; color: #F7F2E7; }
+.tv-ch > * { pointer-events: auto; }
+.tv-ch-topo { display: flex; align-items: center; gap: 12px; padding: max(14px, env(safe-area-inset-top)) 16px 28px; background: linear-gradient(rgba(20,16,10,.62), rgba(20,16,10,0)); }
+.tv-ch-x { width: 40px; height: 40px; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(247,242,231,.18); color: #F7F2E7; cursor: pointer; }
+.tv-ch-nome { flex: 1; min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tv-ch-mudo { border: 0; border-radius: 999px; padding: 6px 12px; min-height: 32px; font: inherit; font-size: 13px; font-weight: 700; background: rgba(247,242,231,.18); color: #F7F2E7; cursor: pointer; }
+.tv-ch-mudo.on { background: var(--ouro); color: #2A2116; }
+.tv-ch-play { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: 76px; height: 76px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--play); color: #fff; box-shadow: 0 10px 30px rgba(255,0,51,.35); cursor: pointer; animation: sn-chega var(--t-medio, .3s) var(--ease, ease-out); }
+.tv-ch-barra { padding: 30px 18px max(16px, env(safe-area-inset-bottom)); background: linear-gradient(rgba(20,16,10,0), rgba(20,16,10,.7)); transition: opacity var(--t-medio, .3s) var(--ease, ease-out); }
+.tv-ch:not(.tocando) .tv-ch-barra { padding-bottom: 268px; }
+.tv-ch-trilha { position: relative; height: 22px; }
+.tv-ch-trilha::before { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 4px; border-radius: 4px; background: rgba(247,242,231,.28); }
+.tv-ch-feito { position: absolute; left: 0; top: 9px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--ouro), var(--wa, var(--ouro))); }
+.tv-ch-agulha { position: absolute; top: 4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #F7F2E7; box-shadow: 0 0 0 5px rgba(231,180,74,.35); pointer-events: none; }
+.tv-ch-mk { position: absolute; top: 5px; width: 4px; height: 12px; margin-left: -2px; border-radius: 2px; background: var(--coral); }
+.tv-ch-trilha input { position: absolute; inset: 0; width: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.tv-ch-tempos { display: flex; justify-content: space-between; font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.tv-ch-tempos span { opacity: .75; }
+.tv-ch-ctl { display: flex; justify-content: center; gap: 12px; margin-top: 10px; }
+.tv-ch-b { min-width: 48px; height: 44px; border-radius: 999px; border: 0; padding: 0 12px; display: grid; place-items: center; font: inherit; font-weight: 700; background: rgba(247,242,231,.18); color: #F7F2E7; cursor: pointer; }
+.tv-ch-folha { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 18px max(18px, env(safe-area-inset-bottom)); border-radius: var(--r-card, 28px) var(--r-card, 28px) 0 0; background: var(--surface); color: var(--ink); box-shadow: 0 -12px 40px rgba(20,16,10,.3); animation: sn-sobe .45s var(--ease, ease-out); display: flex; flex-direction: column; gap: 10px; }
+.tv-ch-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.tv-ch-cab b { font-size: 17px; }
+.tv-ch-cab span { font-size: 13px; color: var(--ink-soft); }
+.tv-ch-area { width: 100%; min-height: 88px; resize: none; border: 0; border-radius: var(--r-poco, 20px); padding: 12px 14px; background: var(--wash); color: var(--ink); font: inherit; font-size: 16px; }
+.tv-ch-pe { display: flex; gap: 10px; }
+.tv-ch-pe .botao { flex: 1; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.tv-ch-falar.ouvindo { background: var(--coral-wash); color: var(--coral-texto); }
+/* etapa 6, ajustes da conferência: nome do cartão em até 2 linhas (não corta o cliente); topo da aba Jota com a engrenagem cabe em 390 px */
+.cn-rv-nome .rv-titulo b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+.cn-rv-nome .cn-rv-det { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tj.cn .topo-novo-cel { gap: 6px; }
+.tj.cn .topo-novo-cel .chip-jota { min-width: 0; flex-shrink: 1; padding-right: 12px; }
+.tj.cn .topo-novo-cel .chip-jota-txt span { max-width: 112px; }

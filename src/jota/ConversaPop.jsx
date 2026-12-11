@@ -33,7 +33,7 @@ function Fala({ m, tentar }) {
   );
 }
 
-function Fio({ falas, tentar, pensando }) {
+export function Fio({ falas, tentar, pensando }) {
   const ref = useRef(null);
   const blocos = useMemo(() => semOPassoDeAgora(blocosDoFio(falas), pensando), [falas, pensando]);
   const seps = useMemo(() => separadores(blocos), [blocos]);
@@ -64,7 +64,12 @@ function Fio({ falas, tentar, pensando }) {
 
 // a barra de fala: vazio = microfone; falando, o texto aparece na hora e o botão (quadrado) só PARA (Joel, 09/12: no Mac
 // não manda sozinho, ele lê antes); com texto, vira Enviar. Enter envia, Shift + Enter pula linha.
-function BarraDeFala({ j, falar = 0, foco }) {
+// `paraEManda` (celular, etapa 6): o jeito do toque de sempre (Celular 2): o mesmo botão para E manda.
+// "Responder falando" vale UMA vez: o mesmo pedido não liga o mic de novo quando a barra remonta (trocar de vista,
+// reabrir a conversa). Revisão independente da etapa 6, 11/12/2026.
+const FALAR_USADOS = new Set();
+export const usarFalar = (falar) => { if (!falar || FALAR_USADOS.has(falar)) return false; FALAR_USADOS.add(falar); return true; };
+export function BarraDeFala({ j, falar = 0, foco, paraEManda = false }) {
   const [t, setT] = useState(() => { try { return localStorage.getItem(RASCUNHO) ?? ""; } catch { return ""; } });
   const ref = useRef(null);
   useEffect(() => { try { localStorage.setItem(RASCUNHO, t); } catch { /* cheio */ } }, [t]);
@@ -72,7 +77,7 @@ function BarraDeFala({ j, falar = 0, foco }) {
   const ditado = useDitado(setT);
   const ouvindo = ditado.ouvindo;
   const falarVisto = useRef(0);
-  useEffect(() => { if (falar && falar !== falarVisto.current) { falarVisto.current = falar; if (!ditado.ouvindo) ditado.comecar(t); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [falar]);
+  useEffect(() => { if (falar && falar !== falarVisto.current) { falarVisto.current = falar; if (usarFalar(falar) && !ditado.ouvindo) ditado.comecar(t); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [falar]);
   // o relógio do "Ouvindo · 0:07"
   const [desde, setDesde] = useState(null);
   const [, tique] = useState(0);
@@ -96,7 +101,7 @@ function BarraDeFala({ j, falar = 0, foco }) {
         </div>
         {ouvindo && <span className="cp-onda" aria-hidden="true">{[12, 22, 28, 18, 24, 10].map((h, i) => <i key={i} style={{ height: h, animationDelay: `${i * 0.12}s` }} />)}</span>}
         {virouMic
-          ? <button className={`cp-mic${ouvindo ? " ouvindo" : ""}`} onClick={() => (ouvindo ? ditado.parar() : ditado.comecar(t))} aria-label={ouvindo ? "Parar de gravar" : "Falar com o Jota"} aria-pressed={ouvindo} title={ouvindo ? "Parar (você lê antes de mandar)" : "Falar"}>
+          ? <button className={`cp-mic${ouvindo ? " ouvindo" : ""}`} onClick={() => (ouvindo ? (paraEManda ? mandar() : ditado.parar()) : ditado.comecar(t))} aria-label={ouvindo ? (paraEManda ? "Parar e enviar ao Jota" : "Parar de gravar") : "Falar com o Jota"} aria-pressed={ouvindo} title={ouvindo ? (paraEManda ? "Parar e enviar" : "Parar (você lê antes de mandar)") : "Falar"}>
             {ouvindo ? <span className="cp-parar" /> : IconeT("mic", 22, 2.2)}</button>
           : <button className="cp-mic" onClick={() => mandar()} aria-label="Enviar ao Jota" title="Enviar (Enter)">{IconeT("enviar", 22, 2.6)}</button>}
       </div>

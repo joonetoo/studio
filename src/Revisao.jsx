@@ -9,6 +9,7 @@ import { AGENCIAS } from "./demandas/logica.js";
 import { Icone, IconeT } from "./marca.jsx";
 import { PLAY_CHEIO } from "./icones.jsx";
 import TelaDoVideo from "./revisao/TelaDoVideo.jsx";
+import { AvatarRosto } from "./jota/Avatar.jsx";
 import { CHAVE_ENVIADOS, anotarRespostas, dividir, respostasDoMac, lerEnviados, marcarEnviado, recusado, rodadaDeRevisao, tirarEnviado } from "./revisao/comOJota.js";
 import { comRespostas } from "./revisao/celular.js";
 import { chaveDe, contaNoCelular, estadoNoCelular, mudarChave, oQueFalta } from "./revisao/interruptor.js";
@@ -128,6 +129,11 @@ function duracao(v, det) {
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
 }
 const APROVADOS_A_VISTA = 3;
+// Studio novo, etapa 6 (11/12/2026): a Revisão do celular em pé com o desenho do quadro (Tela-Cel-Revisao): cartões em
+// duas colunas com capa, play e duração, "Aprovados hoje" com 1 à vista e "Chegando para revisar" com o anel. `false`
+// volta à lista de antes (cartões largos, "Com o Jota · N" no meio). O celular deitado (largo) continua o de antes.
+const REVISAO_CEL_NOVA = true;
+const APROVADOS_CEL = 1;
 const CHAVE_FILTRO = "studio-revisao-agencia";
 const filtroGuardado = () => { try { const f = localStorage.getItem(CHAVE_FILTRO); return AGENCIAS[f] ? f : ""; } catch { return ""; } };
 const DE_QUEM = { wide: " da WIDE", wad: " da WAD", fabio: " do Fábio", avulso: " dos avulsos" };
@@ -135,6 +141,10 @@ const DE_QUEM = { wide: " da WIDE", wad: " da WAD", fabio: " do Fábio", avulso:
 const Bolinha = ({ ag }) => (ag ? <span className={`bolinha pequena ag-${ag}`} aria-hidden="true">{SIGLAS[ag] ?? ""}</span> : null);
 
 // Uma linha de "Aprovados hoje": o que entrou no Ritmo (com Desfazer) ou por que não entrou (com o botão de lançar).
+// "Aprovados hoje" dobrado (etapa 6, revisão independente): só dobra o que já está lançado no Ritmo; o que pede ação
+// (falhou, recusou, desfeito, apagado lá, esperando) aparece sempre, além do limite.
+const aprovResolvido = (v, lancamento) => { const reg = lancamento?.livro?.[v.slug]; return !!(reg && !reg.desfeito && !reg.sumiu); };
+const aprovADobrar = (aprovados, lancamento, n, todos) => (todos ? aprovados : aprovados.filter((v, i) => i < n || !aprovResolvido(v, lancamento)));
 function Aprovado({ v, lancamento }) {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
@@ -512,6 +522,32 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
     const rod = rodadaDeRevisao(v);
     const recusa = recusado(enviados[v.slug], v, d.mac?.revisoes); // o Mac não aplicou o envio do celular: volta com o motivo
     const etqs = <>{rod && <span className="etiqueta tom-rodada">↻ {rod}ª rodada</span>}<span className={`etiqueta tom-${e.tom}`}>{e.texto}</span>{v.notas > 0 && <span className="etiqueta tom-neutro">{v.notas === 1 ? "1 nota sua" : `${v.notas} notas suas`}</span>}{recusa && <span className="etiqueta tom-recusa" title={recusa}>o Mac não aplicou: {recusa}</span>}</>;
+    if (celular && REVISAO_CEL_NOVA && !largo) {
+      const dur = duracao(v, r.detalhe?.[v.slug]);
+      const novo = Date.now() - (Date.parse(v.desde) || 0) < 15 * 60 * 1000;
+      const sem = est?.tipo === "sem";
+      const extras = rod || v.notas > 0 || recusa;
+      const corpo = (
+        <>
+          <span className="cn-capa"><Capa src={capas[v.slug]} classe="alta" />
+            {!sem && <span className="sn-play" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24">{PLAY_CHEIO}</svg></span>}
+            {dur && <span className="sn-dur">{dur}</span>}
+            {novo && !rod && <span className="cn-novo">novo</span>}</span>
+          <span className="cn-rv-nome"><span className="rv-titulo"><Bolinha ag={ag} /><b>{nomeUnico(v)}</b>{!sem && copia}</span>
+            {det && <span className="suave cn-rv-det">{det}</span>}
+            <span className="cn-rv-sub">{e.texto}{qd ? ` · ${qd}` : ""}</span>
+            {extras && <span className="rv-etqs">{rod && <span className="etiqueta tom-rodada">↻ {rod}ª rodada</span>}{v.notas > 0 && <span className="etiqueta tom-neutro">{v.notas === 1 ? "1 nota sua" : `${v.notas} notas suas`}</span>}{recusa && <span className="etiqueta tom-recusa" title={recusa}>o Mac não aplicou: {recusa}</span>}</span>}
+            {preparo}
+            {sem && <span className="cn-rv-sem"><span className="suave">{est.texto}</span><button className="botao tinta" onClick={ligarEste} disabled={cel.gravando}>{Icone.celular}Ligar só este</button></span>}</span>
+        </>
+      );
+      return (
+        <li key={v.slug} className={novo && !rod ? "sn-brilha cn-rv-li" : "cn-rv-li"}>
+          {sem ? <div className="cartao cn-rv-card">{corpo}</div>
+            : <a className="cartao cn-rv-card" href={endereco(v.slug)} onClick={(ev) => { ev.preventDefault(); abrirNoCelular(v.slug); }} aria-label={`Revisar ${nomeUnico(v)}`}>{corpo}</a>}
+        </li>
+      );
+    }
     if (celular && est?.tipo === "sem") {
       return (
         <li key={v.slug}>
@@ -599,6 +635,19 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
         </li>
       );
     }
+    if (celular && REVISAO_CEL_NOVA && !largo) {
+      // "Chegando para revisar" do celular (etapa 6): linha no poço, com o anel do quanto falta
+      const frac = x.etapa === "render" && Number.isFinite(x.pct) ? x.pct / 100 : (x.passo + 0.5) / Math.max(1, t.passos?.length ?? PASSOS.length);
+      const falta = /falta ~(\d+) min/.exec(x.linha ?? "")?.[1];
+      const noAnel = falta ? `${falta} min` : x.etapa === "render" && Number.isFinite(x.pct) ? `${Math.round(x.pct)}%` : `${Math.min(x.passo + 1, t.passos?.length ?? PASSOS.length)}/${t.passos?.length ?? PASSOS.length}`;
+      return (
+        <li className={`cn-chega${x.etapa === "enviado" ? " chegou" : ""}`} key={v.slug}>
+          <Bolinha ag={ag} />
+          <span className="cn-chega-tx"><b title={nomeUnico(v)}>{nomeUnico(v)}</b><span className="suave">{t.nome}{t.estado ? ` · ${t.estado}` : ""}</span></span>
+          <span className="sn-anel cn-anel" style={{ "--p": `${Math.round(Math.max(0.04, Math.min(1, frac)) * 100)}%` }} role="img" aria-label={`${t.nome}: ${noAnel}`}><span>{noAnel}</span></span>
+        </li>
+      );
+    }
     return celular
       ? <li key={v.slug}><div className={`cartao rv-video-cel rv-foi${x.etapa === "enviado" ? " chegou" : ""}`}><Capa src={capas[v.slug]} classe="grande" />{miolo}</div></li>
       : <li className={`cartao rv-cartao rv-foi${x.etapa === "enviado" ? " chegou" : ""}`} key={v.slug}><Capa src={capas[v.slug]} classe="alta" />{miolo}</li>;
@@ -679,6 +728,49 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
     </section>
   );
 
+  if (celular && REVISAO_CEL_NOVA && !largo) {
+    const listaAprov = aprovADobrar(aprovados, lancamento, APROVADOS_CEL, verTodosAprov); const dobrados = aprovados.length - aprovADobrar(aprovados, lancamento, APROVADOS_CEL, false).length;
+    return (
+      <div className="rv cn-rv">
+        {avisos}
+        <div className="cn-rv-cab">
+          {vista === "agora"
+            ? <><h1 className="wm">Para você revisar</h1><span className="sn-conta">{revisar.length}</span></>
+            : <><h1 className="wm">Todos os vídeos</h1><span className="sn-conta neutra">{total}</span></>}
+          <span className="vao" />
+          <button className="cn-rv-b" onClick={() => setVista(vista === "agora" ? "todos" : "agora")} aria-pressed={vista === "todos"} aria-label={vista === "agora" ? "Ver todos os vídeos" : "Ver só o de agora"}>{IconeT(vista === "agora" ? "lista" : "revisao", 20)}</button>
+          <button className="cn-rv-b" onClick={r.atualizar} disabled={r.lendo} aria-label="Atualizar a lista"><span className={r.lendo ? "girando" : ""}>{IconeT("atualizar", 20)}</span></button>
+        </div>
+        <div className="pilula rv-filtro cn-rv-filtro" role="group" aria-label="Filtrar por agência">
+          <button className={filtro ? "" : "ativa"} aria-pressed={!filtro} onClick={() => filtrar("")}>Todas</button>
+          {Object.entries(AGENCIAS).map(([ag, a]) => (
+            <button key={ag} className={filtro === ag ? "ativa" : ""} aria-pressed={filtro === ag} onClick={() => filtrar(filtro === ag ? "" : ag)}><Bolinha ag={ag} />{a.nome}</button>
+          ))}
+        </div>
+        {vista === "agora" ? (
+          <>
+            {revisar.length ? <ul className="cn-rv-grade">{revisar.map(linhaRevisar)}</ul> : <p className="vazio">Nada{de} esperando revisão agora.</p>}
+            <section className="cartao sn-aprov cn-aprov">
+              <h2><span className="wm">Aprovados hoje</span>{aprovados.length > 0 && <span className="conta apagada">{aprovados.length}</span>}{lancadoHoje > 0 && <span className="rv-total">{lancadoHoje.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>}</h2>
+              {aprovados.length ? <ul>{listaAprov.map((v) => <Aprovado key={v.slug} v={v} lancamento={lancamento} />)}</ul> : <p className="vazio">Nenhum vídeo{de} aprovado hoje ainda.</p>}
+              {dobrados > 0 && (
+                <button className="sn-ver-todos" onClick={() => setVerTodosAprov((x) => !x)} aria-expanded={verTodosAprov}>
+                  {verTodosAprov ? "Mostrar menos" : `+ ${dobrados} ${dobrados === 1 ? "aprovado" : "aprovados"} · ver todos`}</button>
+              )}
+            </section>
+            {comJota.length > 0 && (
+              <section className="cn-chegando" aria-label="Chegando para revisar">
+                <h2 className="cn-chegando-tit"><AvatarRosto tam={22} />Chegando para revisar</h2>
+                <ul>{comJota.map(linhaComJota)}</ul>
+              </section>
+            )}
+            {faixaCel}
+          </>
+        ) : todos}
+        {avisoBaixo}
+      </div>
+    );
+  }
   if (celular) {
     return (
       <div className="rv">
@@ -690,7 +782,7 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
     );
   }
   if (NOVO_MAC) {
-    const listaAprov = verTodosAprov ? aprovados : aprovados.slice(0, APROVADOS_A_VISTA);
+    const listaAprov = aprovADobrar(aprovados, lancamento, APROVADOS_A_VISTA, verTodosAprov); const dobrados = aprovados.length - aprovADobrar(aprovados, lancamento, APROVADOS_A_VISTA, false).length;
     return raiz(
       <div className="rv sn-revisao">
         <div className="sn-vaga-faixa" ref={vagaFaixa} />
@@ -723,9 +815,9 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
             <section className="cartao sn-aprov">
               <h2><span className="wm">Aprovados hoje</span>{aprovados.length > 0 && <span className="conta apagada">{aprovados.length}</span>}{lancadoHoje > 0 && <span className="rv-total">{lancadoHoje.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>}</h2>
               {aprovados.length ? <ul>{listaAprov.map((v) => <Aprovado key={v.slug} v={v} lancamento={lancamento} />)}</ul> : <p className="vazio">Nenhum vídeo{de} aprovado hoje ainda.</p>}
-              {aprovados.length > APROVADOS_A_VISTA && (
+              {dobrados > 0 && (
                 <button className="sn-ver-todos" onClick={() => setVerTodosAprov((x) => !x)} aria-expanded={verTodosAprov}>
-                  {verTodosAprov ? "Mostrar menos" : `+ ${aprovados.length - APROVADOS_A_VISTA} aprovados · ver todos`}</button>
+                  {verTodosAprov ? "Mostrar menos" : `+ ${dobrados} ${dobrados === 1 ? "aprovado" : "aprovados"} · ver todos`}</button>
               )}
             </section>
           </>
