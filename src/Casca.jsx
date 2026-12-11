@@ -397,7 +397,7 @@ function Casca() {
   // o Jota só é um lugar no toque: virou Mac (janela alargou) com ele aberto, vai para Demandas
   useEffect(() => { if (!celular && aba === "jota") setAba("demandas"); }, [celular, aba]);
   // o Ritmo carrega na primeira vez que a aba abre, ou já na abertura se ficou edição guardada no aparelho
-  const r = useEspelho(aba === "revisao"); // a lista e as capas do Studio de revisão (espelho que o Mac publica)
+  const r = useEspelho(aba === "revisao", aba === "jota"); // a lista e as capas do Studio de revisão (espelho que o Mac publica)
   const valores = useValores(); // valor fora do padrão anotado (ficha em Demandas, pedido ao Jota; 10/12/2026)
   const av = useAvulsos(); // demandas avulsas (05/12/2026): o quarto quadro da Demandas e o lançamento delas no Ritmo
   const [ritmoAberto, setRitmoAberto] = useState(() => aba === "ritmo" || temCaixaDoRitmo());

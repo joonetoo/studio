@@ -2641,3 +2641,12 @@ html.escuro .sn-tri { background: var(--bv-trilho); }
 .rv-cel-barra > span { transition: width .9s ease; }
 .rv-cel-barra.vazia > span { box-shadow: none !important; }
 .rv-cel-barra.acabou > span::after { content: none; }
+/* Com o Jota, 11/12/2026 (Joel): a cópia do celular etapa por etapa, no card em Editando ou em Renders e envios */
+.sn-env .sn-env-pe, .cn-env .sn-env-pe { font-size: 12.5px; line-height: 1.35; margin-top: -2px; }
+.sn-ed-cel .sn-ed-cel-tx { font-size: 12.5px; }
+.sn-env-pe.falhou, .sn-ed-cel.falhou .suave { color: var(--coral-texto, var(--ink)); }
+.sn-ed-cel { display: flex; flex-direction: column; gap: 5px; margin-top: 2px; min-width: 0; }
+.sn-ed-cel-tx { display: flex; align-items: center; gap: 6px; font-size: 12px; min-width: 0; }
+.sn-ed-cel-tx > b { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; font-weight: 600; }
+.sn-ed-cel-tx > .suave { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sn-ed-cel .sn-tri { height: 6px; }

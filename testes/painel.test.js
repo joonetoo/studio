@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { painelComJota, perguntaDoJota, prontasNovas, quemPrecisa, ESPERANDO_RESPOSTA } from "../src/jota/painel.js";
+import { copiasAgora, painelComJota, perguntaDoJota, prontasNovas, quemPrecisa, ESPERANDO_RESPOSTA } from "../src/jota/painel.js";
 import { listaDoJota } from "../src/jota/logica.js";
 
 const lista = listaDoJota([
@@ -50,5 +50,43 @@ describe("O Jota precisa de você", () => {
     expect(um.novas).toEqual([]);
     const outra = listaDoJota([{ id: "e", titulo: "👀 X" }, { id: "f", titulo: "👀 FÁBIO · Nova" }]);
     expect(prontasNovas(um.ids, outra).novas.map((x) => x.id)).toEqual(["f"]);
+  });
+});
+
+// (Joel, 11/12/2026) a cópia do celular etapa por etapa no "Com o Jota": no card em Editando ou em "Renders e envios"
+describe("cópia do celular no Com o Jota", () => {
+  const agora = Date.parse("2026-12-11T17:00:00Z");
+  const em = (s) => new Date(agora - s * 1000).toISOString();
+  const videos = [
+    { slug: "a", titulo: "WIDE · Ana (dez S03)" },
+    { slug: "b", titulo: "Fábio · Bruno 12 03" },
+    { slug: "c", titulo: "WAD · Caio · Vídeo 2" },
+    { slug: "d", titulo: "WIDE · Dora (jan S01)", aprovado: true },
+    { slug: "e", titulo: "WIDE · Eva (jan S01)" },
+  ];
+  const detalhe = { b: { preparo: { etapa: "esperando", pos: 1 } }, c: { copia: { arq: "c/v.mp4" } }, e: {} };
+  const andamento = { a: { etapa: "convertendo", pct: 45, falta: 42, em: em(2) }, d: { etapa: "convertendo", pct: 10, em: em(1) } };
+  const copias = copiasAgora({ videos, detalhe, chave: { todos: true, ligados: new Set() }, andamento, agora });
+  it("só as etapas que andam; aprovado, pronto de antes e 'subindo…' sem número ficam fora", () => {
+    expect(copias.map((c) => [c.slug, c.tipo, c.texto, c.curto])).toEqual([
+      ["a", "convertendo", "convertendo · 45% · ~40 s", "45%"],
+      ["b", "esperando", "esperando a fila do Jota · nº 1", "na fila"],
+    ]);
+    expect(copiasAgora({ videos: null })).toEqual([]);
+  });
+  it("pronto e falha aparecem; Mac desligado não", () => {
+    const c = copiasAgora({ videos, detalhe: { a: { copia: { arq: "a/v.mp4" } } }, chave: { todos: true, ligados: new Set() }, agora,
+      andamento: { a: { etapa: "pronto", levou: 70, em: em(5) }, e: { etapa: "falhou", motivo: "sem internet?", em: em(5) } } });
+    expect(c.map((x) => [x.slug, x.curto, x.texto])).toEqual([["a", "pronto ✓", "no celular ✓ · levou 1 min 10 s"], ["e", "não subiu", "não subiu · sem internet? · tenta de novo"]]);
+    expect(copiasAgora({ videos, detalhe, chave: { todos: true, ligados: new Set() }, andamento, agora, macLigado: false })).toEqual([]);
+  });
+  it("vídeo em Editando: a cópia vai no card dele; o resto vai para Renders e envios", () => {
+    const lista = { grupos: [{ id: "fazendo", itens: [{ id: "x1", nome: "WIDE · Ana (dez S03)", etiqueta: "ajustes" }] }] };
+    const p = painelComJota({ lista, copias, agora });
+    expect(p.editando[0].copia).toEqual({ texto: "convertendo · 45% · ~40 s", pct: 45, tipo: "convertendo" });
+    expect(p.envios.map((x) => [x.titulo, x.estado, x.detalhe, x.pct])).toEqual([["Cópia para o celular · Bruno 12 03", "na fila", "esperando a fila do Jota · nº 1", 0]]);
+    expect(p.nEnviando).toBe(1);
+    expect(p.resumo).toBe("editando 1 · 1 envio · 0 na fila");
+    expect(painelComJota({ lista, agora }).editando[0].copia).toBe(null); // sem cópias: como antes
   });
 });

@@ -151,6 +151,30 @@ function fingirEspiar(b) {
   try { const k = Object.keys(ag)[0]; if (k && localStorage.getItem("pergunta-falsa")) ag[k] = { ...ag[k], agora: "esperando sua resposta no Claude", trabalhando: false }; } catch { /* ok */ }
   if (JSON.stringify(b["studio-jota-agora-v1"]?.data?.conversas ?? null) !== JSON.stringify(ag)) b["studio-jota-agora-v1"] = { data: { versao: 1, conversas: ag, atualizado: new Date().toISOString() }, updated_at: new Date().toISOString() };
 }
+// A cópia do celular etapa por etapa (11/12/2026): a "ponte de mentira" anda com duas cópias em ciclo de 48 s, uma do
+// vídeo em Editando (Spa Jardim jan S03: aparece dentro do card dele no "Com o Jota") e outra de um vídeo fora de edição
+// (Clínica Aurora: aparece em "Renders e envios"), e deixa a Sofia Jardim esperando a fila (nº 1).
+// window.__semCopias = true desliga (como a ponte antiga).
+function fingirCopias(b) {
+  if (window.__semCopias) return;
+  const agora = Date.now(), em = new Date(agora).toISOString();
+  const passo = (atraso) => Math.floor((agora + atraso) / 3000) % 16; // 16 passos de 3 s
+  const etapa = (n, fim) => n < 6 ? { etapa: "convertendo", pct: Math.round((n / 6) * 95), falta: (6 - n) * 3 + 4, em }
+    : n < 9 ? { etapa: "enviando", pct: Math.round(((n - 6) / 3) * 90), falta: (9 - n) * 3, mb: 7.5, enviados: Math.round(((n - 6) / 3) * 75) / 10, em }
+      : n < 13 ? { ...fim, em: new Date(agora - (n - 9) * 3000).toISOString() } : null;
+  const videos = {};
+  const ed = etapa(passo(0), { etapa: "pronto", levou: 27 });
+  const fora = etapa(passo(24000), { etapa: "falhou", motivo: "sem internet?" });
+  if (ed) videos["spa-jardim-jan-s03"] = ed;
+  if (fora) videos["clinica-aurora-jan-s04"] = fora;
+  const antes = b["studio-celular-andamento-v1"]?.data?.videos;
+  if (JSON.stringify(antes ?? {}) !== JSON.stringify(videos)) b["studio-celular-andamento-v1"] = { data: { versao: 1, videos, atualizado: em }, updated_at: em };
+  const det = b["studio-revisao-detalhe-v1"]?.data?.videos;
+  if (det && !det["sofia-jardim-dez-s04"]?.preparo) {
+    det["sofia-jardim-dez-s04"] = { ...(det["sofia-jardim-dez-s04"] ?? {}), copia: null, preparo: { etapa: "esperando", desde: em, pos: 1 } };
+    b["studio-revisao-detalhe-v1"].updated_at = em;
+  }
+}
 function garantirMac() {
   const b = banco();
   if (!b["demandas-mac-v1"]) { b["demandas-mac-v1"] = { data: macInicial(), updated_at: new Date().toISOString() }; salvar(b); }
@@ -183,6 +207,7 @@ function garantirMac() {
     if (!antes || Date.now() - Date.parse(antes.updated_at) > 25000 || JSON.stringify({ ...antes.data, limitesLidoEm: 0, contextoLidoEm: 0, sessaoRenova: 0, semanaRenova: 0 }) !== JSON.stringify({ ...v, limitesLidoEm: 0, contextoLidoEm: 0, sessaoRenova: 0, semanaRenova: 0 })) b["studio-limites-v1"] = { data: v, updated_at: agora.toISOString() };
   }
   fingirEspiar(b);
+  fingirCopias(b);
   const m = b["demandas-mac-v1"];
   m.data.visto = new Date().toISOString();
   m.data.revisao = true;

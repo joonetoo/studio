@@ -17,7 +17,7 @@ const LINHAS = [LINHA_LISTA, LINHA_CAPAS, LINHA_DETALHE, LINHA_CELULAR, LINHA_AN
 const lerLocal = (k) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch { return null; } };
 const guardarLocal = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* aparelho cheio: fica só na memória */ } };
 
-export function useEspelho(ativa) {
+export function useEspelho(ativa, seguirCopias = false) {
   const [dados, setDados] = useState(() => Object.fromEntries(LINHAS.map((id) => [id, lerLocal(CACHE[id])])));
   const [ok, setOk] = useState(null); // null = ainda não li nesta abertura · true = li · false = a última leitura falhou
   const [lendo, setLendo] = useState(false);
@@ -59,10 +59,10 @@ export function useEspelho(ativa) {
   // com uma cópia andando (marca de menos de 20 s), pergunta a cada 3 s, para a barra do card encher de verdade
   const vivo = andamentoVivo(dados[LINHA_ANDAMENTO]?.valor?.videos);
   useEffect(() => {
-    if (!vivo || !ativa) return;
+    if (!vivo || !(ativa || seguirCopias)) return; // (seguirCopias: a aba Jota do celular mostra as cópias também)
     const t = setInterval(() => { if (document.visibilityState === "visible") atualizar(); }, 3000);
     return () => clearInterval(t);
-  }, [vivo, ativa, atualizar]);
+  }, [vivo, ativa, seguirCopias, atualizar]);
 
   // depois de gravar o interruptor, a tela já mostra o que foi gravado (sem esperar a próxima pergunta)
   const gravouCelular = useCallback((novo) => { if (!novo?.valor) return; guardarLocal(CACHE[LINHA_CELULAR], novo); setDados((d) => ({ ...d, [LINHA_CELULAR]: novo })); }, []);

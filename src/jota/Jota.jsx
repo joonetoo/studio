@@ -8,7 +8,8 @@ import { createPortal } from "react-dom";
 import { acrescentarPedido } from "../demandas/nuvem.js";
 import { Icone, IconeG, IconeT } from "../marca.jsx";
 import { SIGLAS } from "../casca-logica.js";
-import { painelComJota, prontasNovas, quemPrecisa } from "./painel.js";
+import { copiasAgora, painelComJota, prontasNovas, quemPrecisa } from "./painel.js";
+import { chaveDe } from "../revisao/interruptor.js";
 import { useDitado } from "../ditado.js";
 import { andamentosAgora, rendersAgora } from "../revisao/logica.js";
 import { AvatarRosto, CenaJota } from "./Avatar.jsx";
@@ -91,6 +92,9 @@ function useJota({ d, r, acordado }) {
   const renders = useMemo(() => rendersAgora(d.mac?.render, r.lista?.videos), [d.mac, r.lista]);
   // o que o Mac faz fora do render (ex.: subindo ao Drive): campo novo da ponte (etapa 8); sem ele, lista vazia
   const andamentos = useMemo(() => andamentosAgora(d.mac?.render), [d.mac]);
+  // a cópia do celular de cada vídeo, etapa por etapa (o mesmo texto do card da Revisão)
+  const copias = useMemo(() => copiasAgora({ videos: r.lista?.videos, detalhe: r.detalhe, chave: chaveDe(r.celular), andamento: r.andamento, celular: r.celular, macLigado: acordado !== false }),
+    [r.lista, r.detalhe, r.celular, r.andamento, acordado]);
   const estado = estadoDoJota({ contas: lista.contas, renders: renders.length, acordado });
   // as falas com os passos do Jota no meio (Joel, 05/12/2026: "ver o que ele está fazendo, como no Claude")
   const falas = useMemo(() => conversaComPassos(conversaNaTela(espelho, enviadas, d.mac), espelho?.passos), [espelho, enviadas, d.mac]);
@@ -109,7 +113,7 @@ function useJota({ d, r, acordado }) {
   const ativo = acordado !== false && espelho?.trabalhando && Date.now() - (Date.parse(espelho.atualizado) || 0) < 15 * 60 * 1000
     ? (typeof espelho.agora === "string" && espelho.agora && espelho.agora !== "pensando" ? espelho.agora : "pensando") : null;
   const pensandoAgora = pensando === "Jota está pensando" || pensando === null ? (ativo ?? pensando) : pensando;
-  return { lista, renders, andamentos, estado, falas, pensando: pensandoAgora, enviar, tentarDeNovo, temConversa: !!espelho, agoras };
+  return { lista, renders, andamentos, copias, estado, falas, pensando: pensandoAgora, enviar, tentarDeNovo, temConversa: !!espelho, agoras };
 }
 
 // ---------------------------------------------------------------- pedaços
@@ -292,6 +296,13 @@ function Janela({ titulo, sub, onFechar, onFora = onFechar, rotulo = "Fechar", c
 // Bolinha da agência no tamanho pedido
 const Ag = ({ ag, tam = 22 }) => (ag ? <span className={`bolinha pequena ag-${ag} sn-ag`} style={{ width: tam, height: tam, flexBasis: tam }} aria-hidden="true">{SIGLAS[ag] ?? ""}</span> : null);
 // trilha de luz: com % enche até ele; sem %, a luz passa pela trilha inteira (está andando, sem saber quanto)
+// a cópia do celular dentro do card do vídeo em Editando: uma linha com a etapa e a barrinha dela
+const CopiaNoCard = ({ c, ag }) => (
+  <span className={`sn-ed-cel ${c.tipo}`}>
+    <span className="sn-ed-cel-tx"><b>{IconeT("celular", 15, 2.4)}Cópia</b><span className="suave">{c.texto}</span></span>
+    <Trilha pct={c.pct} ag={ag} rotulo={`Cópia para o celular: ${c.texto}`} />
+  </span>
+);
 const Trilha = ({ pct, ag, rotulo }) => (
   <span className={`sn-tri${ag ? ` ${ag}` : ""}${Number.isFinite(pct) ? "" : " solta"}`} role={Number.isFinite(pct) ? "progressbar" : "img"} aria-label={rotulo}
     {...(Number.isFinite(pct) ? { "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.floor(pct) } : {})}>
@@ -313,7 +324,7 @@ function FaixaPrecisa({ quem, ver, responder }) {
   );
 }
 function PainelRevisao({ j, espiar, abrirLista }) {
-  const p = useMemo(() => painelComJota({ lista: j.lista, renders: j.renders, agoras: j.agoras, outros: j.andamentos }), [j.lista, j.renders, j.agoras, j.andamentos]);
+  const p = useMemo(() => painelComJota({ lista: j.lista, renders: j.renders, agoras: j.agoras, outros: j.andamentos, copias: j.copias }), [j.lista, j.renders, j.agoras, j.andamentos, j.copias]);
   // "ficou pronta": aparece uns segundos quando uma conversa entra em "Prontos para você"
   const vistos = useRef(null);
   const [pronta, setPronta] = useState(null);
@@ -342,6 +353,7 @@ function PainelRevisao({ j, espiar, abrirLista }) {
             <Trilha pct={x.pct} ag={x.ag} rotulo={x.render ?? `${x.etiqueta}: andando`} />
             <div className="sn-ed-pe"><b>{x.render ?? x.etiqueta}</b>{x.agora && <span className="suave">· {x.agora}</span>}
               {podeEspiar(x.id) && <button className="botao so-icone sn-olho" onClick={() => espiar(x.item)} aria-label={`Ver o que o Jota está fazendo em ${x.item.nome}`} title="Ver o resumo">{IconeT("olho", 18)}</button>}</div>
+            {x.copia && <CopiaNoCard c={x.copia} ag={x.ag} />}
           </div>
         )) : <p className="suave sn-vazio">Nada sendo editado agora.</p>}
         {p.envios.length > 0 && <>
@@ -350,7 +362,8 @@ function PainelRevisao({ j, espiar, abrirLista }) {
             <div className="sn-env" key={x.chave}>
               <div className="sn-env-topo"><span className={`sn-ic ${x.tipo}`}>{IconeT(x.tipo === "celular" ? "celular" : x.tipo === "drive" ? "enviar" : "tela", 20, 2.4)}</span><b title={x.titulo}>{x.titulo}</b>
                 <span className="suave">{x.estado ?? (Number.isFinite(x.pct) ? `${Math.floor(x.pct)}%` : "preparando")}{x.min != null ? ` · ~${x.min} min` : ""}</span></div>
-              <Trilha pct={x.pct} ag={x.ag} rotulo={x.titulo} />
+              <Trilha pct={x.pct} ag={x.ag} rotulo={x.detalhe ?? x.titulo} />
+              {x.detalhe && <span className={`suave sn-env-pe${x.etapa ? ` ${x.etapa}` : ""}`}>{x.detalhe}</span>}
             </div>
           ))}
         </>}
@@ -487,7 +500,7 @@ function FolhaFila({ p, quem, onFechar }) {
 }
 
 function Trabalhos({ j, quem, espiar, abrirFila, responder, verTudo, setVerTudo }) {
-  const p = useMemo(() => painelComJota({ lista: j.lista, renders: j.renders, agoras: j.agoras, outros: j.andamentos }), [j.lista, j.renders, j.agoras, j.andamentos]);
+  const p = useMemo(() => painelComJota({ lista: j.lista, renders: j.renders, agoras: j.agoras, outros: j.andamentos, copias: j.copias }), [j.lista, j.renders, j.agoras, j.andamentos, j.copias]);
   const cena = cenaDe(j);
   const q = quem[0];
   return (
@@ -510,6 +523,7 @@ function Trabalhos({ j, quem, espiar, abrirFila, responder, verTudo, setVerTudo 
           <span className="sn-ed-topo"><Ag ag={x.ag} /><b title={x.item.nome}>{x.nome}</b>{x.min != null && <span className="sn-eta">{IconeT("fila", 15, 2.4)}~{x.min} min</span>}{pode && <span className="cn-olho" aria-hidden="true">{IconeT("olho", 18)}</span>}</span>
           <Trilha pct={x.pct} ag={x.ag} rotulo={x.render ?? `${x.etiqueta}: andando`} />
           <span className="sn-ed-pe"><b>{x.render ?? x.etiqueta}</b>{x.agora && <span className="suave">· {x.agora}</span>}</span>
+          {x.copia && <CopiaNoCard c={x.copia} ag={x.ag} />}
         </>;
         return pode
           ? <button key={x.id} className="cartao cn-ed" onClick={() => espiar(x.item)} aria-label={`${x.item.nome}: ver o que o Jota está fazendo`}>{corpo}</button>
@@ -520,7 +534,8 @@ function Trabalhos({ j, quem, espiar, abrirFila, responder, verTudo, setVerTudo 
         <div className="cartao cn-envios">{p.envios.map((x) => (
           <div className="cn-env" key={x.chave}>
             <span className="cn-env-topo"><b title={x.titulo}>{x.titulo}</b><span className="suave">{x.estado ?? (Number.isFinite(x.pct) ? `${Math.floor(x.pct)}%` : "preparando")}{x.min != null ? ` · ~${x.min} min` : ""}</span></span>
-            <Trilha pct={x.pct} ag={x.ag} rotulo={x.titulo} />
+            <Trilha pct={x.pct} ag={x.ag} rotulo={x.detalhe ?? x.titulo} />
+            {x.detalhe && <span className={`suave sn-env-pe${x.etapa ? ` ${x.etapa}` : ""}`}>{x.detalhe}</span>}
           </div>
         ))}</div>
       )}
@@ -587,7 +602,7 @@ export function TelaJota({ d, r, acordado, largo, abrirConversa = 0, extras = nu
   // fecharia uma folha escondida e pareceria não fazer nada
   useEffect(() => { if (!naFrente) fecharFolhas(true); }, [naFrente, fecharFolhas]);
   const quem = useMemo(() => quemPrecisa({ lista: j.lista, agoras: j.agoras, falas: j.falas }), [j.lista, j.agoras, j.falas]);
-  const painel = useMemo(() => painelComJota({ lista: j.lista, renders: j.renders, agoras: j.agoras, outros: j.andamentos }), [j.lista, j.renders, j.agoras, j.andamentos]);
+  const painel = useMemo(() => painelComJota({ lista: j.lista, renders: j.renders, agoras: j.agoras, outros: j.andamentos, copias: j.copias }), [j.lista, j.renders, j.agoras, j.andamentos, j.copias]);
   const [falar, setFalar] = useState(0);
   const responderFalando = useCallback(() => { trocar("conversa"); setFalar(Date.now()); }, []);
   const [verTudo, setVerTudo] = useState(false);
