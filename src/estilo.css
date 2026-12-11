@@ -2022,6 +2022,10 @@ html.escuro .ol-veu { background: rgba(10, 9, 7, .5); }
 .ol-folha { position: absolute; top: 16px; right: 16px; bottom: 16px; width: min(660px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 20px; padding: 28px 30px 24px; border-radius: 32px; background: var(--surface); box-shadow: var(--sombra-janela); overflow: hidden; animation: ol-entra var(--t-medio) var(--ease) both; }
 @keyframes ol-entra { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ol-folha, .cp { animation: none; } }
+/* a janela da fila ("Ver tudo" no painel Com o Jota) abre do lado do Jota, à direita, e entra da direita como o olhinho
+   (Joel, 11/12/2026: abrir à esquerda e voltar para a direita era esquisito). Só no Mac; o olhinho fica por cima dela. */
+.mac .jt-janela.lista { left: auto; right: 20px; animation: ol-entra var(--t-medio) var(--ease) both; }
+@media (prefers-reduced-motion: reduce) { .mac .jt-janela.lista { animation: none; } }
 .ol-cab { flex: 0 0 auto; display: flex; align-items: flex-start; gap: 14px; }
 .ol-capa { flex: 0 0 46px; width: 46px; height: 82px; border-radius: 12px; background: var(--wash) center / cover no-repeat; }
 .ol-capa.vazia { display: grid; place-items: center; color: var(--tf); opacity: .75; }
