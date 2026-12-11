@@ -136,6 +136,13 @@ export function lancadosHoje(livro, aprovados = [], agora = new Date(), agencia 
   }
   return { total, fora };
 }
+// O que a tela mostra no total de hoje (Joel, 11/12/2026: "o Ritmo não pode falhar, afeta meu faturamento"): sem o livro
+// do Ritmo lido, ou com o Ritmo ainda carregando, NUNCA um número (seria menor que o de verdade): "conferindo".
+export function totalDeHoje({ livro, pronto, aprovados = [], agencia = null, agora = new Date() }) {
+  if (!livro || typeof livro !== "object" || pronto === false) return { estado: "conferindo", total: null, fora: [] };
+  const r = lancadosHoje(livro, aprovados, agora, agencia);
+  return { estado: r.total > 0 ? "valor" : "nada", ...r };
+}
 export function somaLancadaHoje(livro, agora = new Date(), agencia = null) {
   return lancadosHoje(livro, [], agora, agencia).total;
 }

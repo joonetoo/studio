@@ -213,7 +213,7 @@ describe("quando o vídeo entrou no Ritmo (10/12/2026)", () => {
   });
 });
 
-import { lancadosHoje } from "../src/revisao/lancamento.js";
+import { lancadosHoje, totalDeHoje } from "../src/revisao/lancamento.js";
 // (Joel, 11/12/2026) "o Ritmo diz R$ 400 e a Revisão mostrou R$ 400 e de repente R$ 300": as duas Marcelle lançadas hoje
 // voltaram para ajuste, saíram dos aprovados e levavam R$ 100 junto
 describe("total de hoje sai do livro, não da lista", () => {
@@ -235,5 +235,19 @@ describe("total de hoje sai do livro, não da lista", () => {
   it("com o filtro de agência, só aquela", () => {
     expect(lancadosHoje(livro, aprovados, agora, "fabio")).toEqual({ total: 70, fora: [] });
     expect(lancadosHoje(livro, aprovados, agora, "wad").total).toBe(0); // o 18 entrou ontem
+  });
+});
+
+// (Joel, 11/12/2026) "o Ritmo não pode falhar de jeito nenhum": leitura que não veio nunca vira um total menor
+describe("total de hoje nunca mostra número sem o livro", () => {
+  const agora = new Date(2026, 11, 11, 16, 40);
+  const livro = { a: { cliente: "wide", valor: 50, lancadoEm: [new Date(2026, 11, 11, 13, 0).toISOString()] } };
+  it("sem livro ou com o Ritmo carregando: conferindo, sem número", () => {
+    expect(totalDeHoje({ livro: null, agora })).toEqual({ estado: "conferindo", total: null, fora: [] });
+    expect(totalDeHoje({ livro, pronto: false, agora }).estado).toBe("conferindo");
+  });
+  it("com o livro: o total dele, mesmo com a lista vazia ou cortada", () => {
+    expect(totalDeHoje({ livro, pronto: true, aprovados: [], agora })).toMatchObject({ estado: "valor", total: 50 });
+    expect(totalDeHoje({ livro: {}, pronto: true, agora }).estado).toBe("nada");
   });
 });
