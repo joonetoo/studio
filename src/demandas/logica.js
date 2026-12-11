@@ -173,3 +173,21 @@ export function partesComLinks(texto, max = 46) {
   if (i < t.length) partes.push({ texto: t.slice(i) });
   return partes;
 }
+
+// Studio novo, etapa 5 (11/12/2026): o nome curto do card na barra "2 escolhidos" ("Ana S04, depois Andressa 4").
+// Primeiro nome (sem Dr./Dra.) + o pedaço final curto (S04, 4, 3) se houver.
+const TITULOS = /^(dr|dra|sr|sra)\.?$/i;
+export function nomeCurto(cli) {
+  const [antes, depois] = String(cli ?? "").split("·").map((x) => x.trim());
+  const nome = (antes ?? "").split(/\s+/).filter((p) => p && !TITULOS.test(p));
+  const primeiro = nome[0] ?? "";
+  const fim = depois ? depois.split(/\s+/).at(-1) : nome.length > 1 ? nome.at(-1) : "";
+  const curto = fim && fim.length <= 4 && /\d/.test(fim) ? fim : "";
+  return [primeiro, curto].filter(Boolean).join(" ") || String(cli ?? "");
+}
+export function resumoEscolhidos(selecao) {
+  const nomes = selecao.map((c) => nomeCurto(c.cli));
+  if (nomes.length <= 1) return nomes[0] ?? "";
+  if (nomes.length <= 3) return `${nomes.slice(0, -1).join(", ")}, depois ${nomes.at(-1)}`;
+  return `${nomes.slice(0, 2).join(", ")} e mais ${nomes.length - 2}`;
+}

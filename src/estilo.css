@@ -2193,3 +2193,128 @@ html.escuro .cp-barra { background: #171511; box-shadow: inset 0 0 0 1px var(--h
 .be-acao { height: 38px; padding: 0 16px; border-radius: 999px; border-color: var(--hair-forte); }
 .be-acao.escuro { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 .be-acao.escuro:hover:not(:disabled) { background: var(--ink); filter: brightness(1.15); }
+
+/* ================================================================ STUDIO NOVO · etapa 5, Demandas no Mac e no celular (11/12/2026)
+   Telas do quadro: Tela-Mac-Demandas e Tela-Cel-Demandas. Só o desenho (prefixo dn-, dentro de .dm-novo); os toques,
+   o pedido, o valor e os avulsos são os de antes. Religar o arranjo antigo: DEMANDAS_NOVO = false em demandas/Demandas.jsx.
+   ============================================================================================================ */
+.dm-novo .dn-ag { flex: 0 0 22px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 9px; font-weight: 700; color: var(--tf); }
+.dm-novo .dn-ag.grande { flex-basis: 30px; width: 30px; height: 30px; font-size: 10.5px; background: rgba(255, 255, 255, .55); }
+.ag-avulso.dn-ag, .dm-novo .ag-avulso { background: var(--av); }
+/* colunas */
+.mac .com-topo .dm.dm-novo { gap: 12px; padding: 0; }
+/* Mac: a aba não rola; cada coluna rola sozinha e a barra fica embaixo, sem cobrir cartão */
+.mac .aba:has(> .dm-novo) { overflow: hidden; }
+.mac .dm.dm-novo:not(.cel) { height: 100%; }
+.mac .dm.dm-novo:not(.cel) > .faixa { flex: 0 0 auto; }
+.dn-colunas { flex: 1 1 auto; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; align-items: stretch; }
+@media (max-width: 1040px) { .dn-colunas { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); } }
+.dn-col { min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; display: flex; flex-direction: column; border-radius: 26px; background: var(--surface); box-shadow: var(--sombra); padding-bottom: 6px; animation: sn-chega var(--t-lento) var(--ease) both; }
+.dn-cabeca { position: sticky; top: 0; z-index: 1; flex: 0 0 auto; display: flex; align-items: center; gap: 8px; min-height: 58px; padding: 12px 14px 12px 14px; color: var(--tf); }
+.quadro-wide .dn-cabeca { background: var(--wi); } .quadro-fabio .dn-cabeca { background: var(--fa); }
+.quadro-wad .dn-cabeca { background: var(--wa); } .quadro-avulso .dn-cabeca { background: var(--av); }
+.dn-cabeca h2 { flex: 1 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--titulo); font-size: 19px; font-weight: 600; letter-spacing: -.025em; }
+.dn-fonte { flex: 0 0 auto; font-size: 12.5px; font-weight: 600; opacity: .8; }
+.dn-abrir { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .45); color: var(--tf); font: inherit; font-size: 12.5px; font-weight: 700; text-decoration: none; cursor: pointer; }
+.dn-abrir:hover { background: rgba(255, 255, 255, .7); }
+.dn-lido { margin: 8px 16px 0; font-size: 12px; color: var(--ink-faint); }
+.dn-secoes { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 10px; }
+.dn-secoes button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 6px 0 12px; border: 0; border-radius: 999px; background: var(--wash); color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background var(--t-medio) var(--ease), color var(--t-medio) var(--ease); }
+.dn-secoes button.zero { background: transparent; color: var(--ink-faint); box-shadow: inset 0 0 0 1px var(--hair-forte); }
+.dn-secoes button.ativa { background: var(--ink); color: var(--surface); }
+.dn-secoes .quanto { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; display: grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--hair); }
+.dn-secoes button.ativa .quanto { background: color-mix(in srgb, var(--surface) 22%, transparent); }
+.dn-lista { list-style: none; margin: 0; padding: 0 10px; display: flex; flex-direction: column; gap: 2px; }
+.dn-mais { margin: 6px 16px; font-size: 12.5px; color: var(--ink-soft); }
+/* cartão */
+.dn-item { display: flex; flex-direction: column; }
+.dn-card { display: flex; flex-direction: column; gap: 6px; padding: 11px 13px; border-radius: 18px; background: var(--wash); transition: box-shadow var(--t-rapido) var(--ease); }
+.dn-card.escolhido { box-shadow: 0 0 0 2px var(--ink); }
+.dn-card.apagado { opacity: .62; }
+.dn-toque { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dn-toque:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 10px; }
+.dn-cli { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.dn-cli b { min-width: 0; font-weight: 600; font-size: 13.5px; overflow-wrap: anywhere; }
+.dn-ordem { flex: 0 0 22px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--surface); font-size: 11px; font-weight: 700; animation: sn-pop var(--t-medio) var(--ease); }
+.dn-tit { font-size: 12.5px; line-height: 1.35; color: var(--ink-soft); overflow-wrap: anywhere; }
+.dn-estado { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dn-pil { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--hair); color: var(--ink-soft); }
+.dn-pil.dn-jota { padding-left: 3px; }
+.dn-pil.dn-jota .avatar-rosto, .dn-pil.dn-jota img, .dn-pil.dn-jota svg { border-radius: 50%; }
+.dn-pil.tom-nota { background: var(--gold-wash, #F6EBCB); color: var(--ouro-texto); }
+.dn-pil.tom-ok { background: var(--sage-wash); color: var(--sage); }
+.dn-pil.tom-apagado { padding-left: 9px; }
+.dn-pil.tom-alt { background: var(--coral-wash); color: var(--coral-texto); }
+.dn-pe { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.dn-prazo { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 2px; border-radius: 99px; font-size: 12px; font-weight: 500; color: var(--ink-faint); white-space: nowrap; }
+.dn-prazo.urgente { padding: 0 9px; font-weight: 700; background: var(--coral-wash); color: var(--coral); }
+.dn-prazo svg { width: 13px; height: 13px; }
+/* o valor (ValorFicha, a mesma de antes) dentro do cartão */
+.dm-novo .dn-pe-valor .dm-valor { order: 0; flex: 1 1 auto; min-width: 0; padding: 0; margin: 0; border: 0; background: none; border-radius: 0; font-size: 12px; gap: 4px 6px; }
+.dn-pe-valor .dn-prazo { order: 1; }
+.dm-novo .dn-pe-valor .dm-valor.editando { order: 2; flex-basis: 100%; margin-top: 4px; padding: 10px; border-radius: 14px; background: var(--surface); }
+.dn-pe-valor .dm-valor-pil { min-height: 24px; padding: 3px 10px; background: var(--surface); }
+.dn-pe-valor .dm-valor-mudar { margin-left: 0; font-size: 12px; min-height: 24px; }
+.dn-pe-valor .dm-valor-nota { order: 3; font-size: 11.5px; }
+.dn-ler { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; margin: 0 0 6px; padding: 0 8px; border: 0; border-radius: 999px; background: none; color: var(--ink-faint); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.dn-ler:hover { background: var(--wash); color: var(--ink); }
+/* vazio */
+.dn-vazio { margin: 2px 10px 6px; padding: 22px 16px; border-radius: 18px; border: 1.5px dashed var(--hair-forte); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; font-size: 13px; line-height: 1.4; color: var(--ink-soft); }
+/* botões */
+.dn-bt { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--ink); color: var(--surface); font: inherit; font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: transform var(--t-rapido) var(--ease); }
+.dn-bt:active { transform: scale(.97); }
+.dn-bt.ouro { background: var(--ouro); color: var(--tf); }
+.dn-bt.grande { min-height: 48px; padding: 0 18px; font-size: 14.5px; }
+.dn-bt.claro { background: color-mix(in srgb, var(--surface) 16%, transparent); color: inherit; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--surface) 35%, transparent); }
+.dn-redondo { flex: 0 0 auto; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--surface) 14%, transparent); color: inherit; cursor: pointer; }
+.dn-redondo.papel { background: var(--surface); color: var(--ink); box-shadow: var(--sombra-folha); }
+.dn-redondo.leve { width: 36px; height: 36px; background: var(--wash); color: var(--ink); }
+.dn-redondo:disabled { opacity: .5; }
+.dn-redondo .girando { display: grid; }
+/* a barra escura e o balão do pedido */
+.dn-barra { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 10px 10px 20px; border-radius: 26px; background: var(--ink); color: var(--surface); box-shadow: 0 14px 30px -14px rgba(31, 28, 23, .6); animation: sn-chega var(--t-medio) var(--ease) both; }
+.dn-barra-texto { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.dn-barra-texto b { font-weight: 600; font-size: 14.5px; }
+.dn-barra-texto span { font-size: 12.5px; opacity: .75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dn-pe-mac { position: relative; z-index: 5; flex: 0 0 auto; align-self: flex-start; width: min(620px, 100%); margin: 0 0 16px; }
+.dn-pe-linha { display: flex; align-items: center; gap: 10px; }
+.dn-pe-linha .dn-barra { flex: 1 1 auto; }
+.dn-pop { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); max-height: calc(100vh - 240px); overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px; border-radius: 26px; background: var(--surface); box-shadow: var(--sombra-janela); animation: sn-abre var(--t-medio) var(--ease) both; }
+.dn-pop .pedido-cabeca { display: flex; align-items: center; gap: 10px; }
+.dn-pop .pedido-cabeca h2 { margin: 0; font-family: var(--titulo); font-size: 19px; font-weight: 600; letter-spacing: -.02em; }
+.dn-pop .dn-fechar { order: 3; margin-left: 4px; }
+.dn-pop .pedido-cabeca .suave { margin-left: auto; }
+/* celular */
+.dm.cel.dm-novo .dn-filtros { flex: 0 0 auto; display: flex; gap: 6px; padding: 4px 14px 4px; overflow-x: auto; scrollbar-width: none; }
+.dm.cel.dm-novo .dn-filtros::-webkit-scrollbar { display: none; }
+.dn-filtros button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.dn-filtros button:has(.dn-ag) { padding-left: 8px; }
+.dn-filtros button.ativa { background: var(--ink); color: var(--surface); }
+.dn-filtros .quanto { opacity: .65; }
+.dn-filtros .dn-ag { flex-basis: 24px; width: 24px; height: 24px; font-size: 9px; }
+.dn-lidos { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 2px 14px 6px 18px; font-size: 12.5px; color: var(--ink-faint); }
+.dn-lidos > span { flex: 1 1 auto; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.dn-lidos i { width: 6px; height: 6px; border-radius: 50%; background: var(--sage); }
+.dm.cel.dm-novo .dm-rola { gap: 10px; padding: 2px 0 12px; }
+.dm.cel.dm-novo .dn-col { margin: 0 14px; flex: 0 0 auto; }
+.dm.cel.dm-novo .dn-cabeca { min-height: 56px; padding: 10px 10px 10px 16px; }
+.dm.cel.dm-novo .dn-abrir { min-height: 44px; }
+.dm.cel.dm-novo .dn-secoes { margin: 10px 12px 8px; gap: 6px; }
+.dm.cel.dm-novo .dn-secoes button { height: 44px; padding: 0 8px 0 14px; font-size: 14px; }
+.dm.cel.dm-novo .dn-lista { padding: 0 12px; gap: 4px; }
+.dm.cel.dm-novo .dn-card { padding: 13px 14px; border-radius: 20px; }
+.dm.cel.dm-novo .dn-cli b { font-size: 15px; }
+.dm.cel.dm-novo .dn-ordem, .dm.cel.dm-novo .dn-cli .dn-ag { flex-basis: 26px; width: 26px; height: 26px; font-size: 12px; }
+.dm.cel.dm-novo .dn-tit { font-size: 14px; }
+.dm.cel.dm-novo .dn-pil, .dm.cel.dm-novo .dn-prazo { font-size: 13px; height: 28px; }
+.dm.cel.dm-novo .dn-pe-valor .dm-valor { font-size: 13px; }
+.dm.cel.dm-novo .dn-pe-valor .dm-valor-pil { min-height: 28px; }
+.dm.cel.dm-novo .dn-pe-valor .botao.pequeno { margin-left: 0; min-height: 36px; }
+.dm.cel.dm-novo .dn-ler { min-height: 44px; font-size: 13.5px; margin-bottom: 4px; }
+.dm.cel.dm-novo .dn-vazio { margin: 2px 12px 8px; font-size: 14px; }
+.dm.cel.dm-novo .dn-vazio .dn-bt { min-height: 44px; }
+.dm.cel.dm-novo .dn-barra { flex: 0 0 auto; margin: 6px 12px 8px; padding: 8px 8px 8px 18px; }
+.cel.com-teclado .dm.cel.dm-novo .dn-barra { display: none; }
+@media (prefers-reduced-motion: reduce) { .dn-col, .dn-barra, .dn-pop, .dn-ordem { animation: none; } }
+.dm.cel.dm-novo .dn-toque { min-height: 44px; justify-content: center; }
+.dn-pop:focus { outline: none; }

@@ -71,6 +71,9 @@ export const TRACO = {
   x: <path d="M6 6l12 12M18 6L6 18" />,
   musica: <><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></>,
   enviar: <path d="M5 12h14M13 6l6 6-6 6" />,
+  // etapa 5 (Demandas)
+  ler: <path d="M5 5h14v11H9l-4 3z" />,
+  mais: <path d="M12 5v14M5 12h14" />,
 };
 // "Para revisar" é o play cheio (não é traço)
 export const PLAY_CHEIO = <path d="M8 5v14l11-7z" fill="currentColor" stroke="none" />;

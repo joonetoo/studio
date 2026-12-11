@@ -2,10 +2,11 @@ import { createPortal } from "react-dom";
 import ValorFicha from "./ValorFicha.jsx";
 import { AG_FIXAS, valorDoCard, clienteDoCard } from "../revisao/valores.js";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AGENCIAS, ESTADOS_JOTA, alternar, estadoDoPedido, horaCurta, jotaDoCard, pedidoRecente, prazoInfo, textoPedido } from "./logica.js";
+import { AGENCIAS, ESTADOS_JOTA, alternar, estadoDoPedido, horaCurta, jotaDoCard, pedidoRecente, prazoInfo, resumoEscolhidos, textoPedido } from "./logica.js";
 import { acrescentarPedido } from "./nuvem.js";
 import { SIGLAS } from "../casca-logica.js";
-import { Icone, IconeG, Seta } from "../marca.jsx";
+import { Icone, IconeG, IconeT, Seta } from "../marca.jsx";
+import { AvatarRosto } from "../jota/Avatar.jsx";
 import Leitura from "./Leitura.jsx";
 import { useDitado } from "../ditado.js";
 import Avulso from "./Avulso.jsx";
@@ -30,6 +31,11 @@ const guardar = (k, v) => { try { if (v === null) localStorage.removeItem(k); el
 const DESFAZER_S = 5; // Joel, 05/12/2026: 10 s era muito
 const TRES_MIN = 3 * 60 * 1000;
 const MAX_POR_SECAO = 60;
+// Studio novo, etapa 5 (11/12/2026): o arranjo do quadro aprovado (colunas com faixa de cor, abas em pílula, cartão
+// com o Jota, valor e prazo, barra escura "N escolhidos / Falar o pedido"; no Mac sem a coluna do Jota, o pedido abre
+// num balão em cima da barra). Só muda o desenho: tocar, mandar, os 5 s de Desfazer, o valor e os avulsos são os
+// mesmos de antes. Religar o arranjo antigo: false (e a coluna do Jota volta em Demandas, ver Casca.jsx).
+export const DEMANDAS_NOVO = true;
 
 export default function Demandas({ d, av, valores = null, padroes = null, celular, largo = false, acordado, aoAtencao, travado, vaga, aoPedido }) {
   const { quadros, lendo, erroQuadros, mac, pedidos, atualizarQuadros, atualizarFila, rapidoAte } = d;
@@ -42,6 +48,7 @@ export default function Demandas({ d, av, valores = null, padroes = null, celula
   const [apagadoAv, setApagadoAv] = useState(null); // { item, restam } durante os 10 s de desfazer de um avulso apagado
   const [filtro, setFiltro] = useState("tudo");
   // (se o Android descartou a página com a folha aberta, ela volta aberta: o histórico e a tela ficam de acordo)
+  const [popMac, setPopMac] = useState(false); // etapa 5: o balão do pedido no Mac
   const [folha, setFolha] = useState(() => { try { return celular && !!window.history.state?.folhaDoPedido; } catch { return false; } });
   const [envio, setEnvio] = useState(null); // { pedido, restam } durante os 5 s de desfazer
   const [mandando, setMandando] = useState(false); // a contagem acabou e a nuvem ainda não respondeu
@@ -116,6 +123,23 @@ export default function Demandas({ d, av, valores = null, padroes = null, celula
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [folha, celular, fecharFolha]);
   useEffect(() => { if (!celular && folha) fecharFolha(); }, [celular, folha, fecharFolha]); // a janela alargou: a folha não existe no Mac
+  useEffect(() => { if (celular) setPopMac(false); }, [celular]); // a janela estreitou: o balão do Mac vira a folha
+  // o Esc fecha o balão só se nada estiver aberto por cima dele (leitura de um card, janela de um avulso)
+  const porCima = !!lendoCard || !!janelaAv;
+  useEffect(() => {
+    if (!popMac || porCima) return;
+    const tecla = (e) => { if (e.key === "Escape" && !e.defaultPrevented) setPopMac(false); };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [popMac, porCima]);
+  // balão fechado: o microfone não fica ouvindo escondido (como a folha do celular)
+  useEffect(() => {
+    if (!celular && DEMANDAS_NOVO && !popMac && ditado.ouvindo) ditado.parar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [popMac, celular]);
+  // balão aberto: o foco vai para ele (teclado e leitor de tela)
+  const balao = useRef(null);
+  useEffect(() => { if (popMac) balao.current?.focus(); }, [popMac]);
 
   // ---- mandar, com 5 s para desfazer ----
   const emEnvio = useRef(new Set()); // ids saindo agora: o mesmo pedido nunca sai duas vezes ao mesmo tempo (a nuvem ainda confere o id)
@@ -134,7 +158,7 @@ export default function Demandas({ d, av, valores = null, padroes = null, celula
       mudarPendentes((l) => l.filter((x) => x.id !== pedido.id));
       setSelecao((s) => s.filter((c) => !pedido.cards.some((x) => x.id === c.id)));
       setFala((f) => (f.trim() === pedido.fala ? "" : f)); // só apaga o texto se ainda for o do pedido que saiu
-      if (!sozinho) fecharFolha();
+      if (!sozinho) { fecharFolha(); setPopMac(false); }
       setAviso({ texto: sozinho ? `O pedido de ${horaCurta(pedido.criado)}, que tinha ficado parado, saiu agora.` : "Pedido no ar. O Mac entrega ao Jota assim que pegar.", tom: "ok" });
       rapidoAte.current = Date.now() + 120000;
       atualizarFila();
@@ -254,6 +278,7 @@ export default function Demandas({ d, av, valores = null, padroes = null, celula
   const itensAv = av?.itens;
   const temAv = !!av;
   const colunas = useMemo(() => [...(quadros?.colunas ?? []), ...(temAv ? [colunaAvulsos(itensAv ?? [])] : [])], [quadros, temAv, itensAv]);
+  const lidoHora = quadros?.atualizado ? horaCurta(quadros.atualizado) : "";
   const contagem = (col) => (col.secoes ?? []).reduce((n, s) => n + (s.cards ?? []).filter((c) => !c.feito).length, 0);
 
   // As colunas só são refeitas quando muda o que elas mostram. Digitar ou ditar o pedido (que muda a cada
@@ -324,11 +349,90 @@ export default function Demandas({ d, av, valores = null, padroes = null, celula
         </section>
       );
     };
+    // ---- etapa 5: o cartão e a coluna do quadro novo (os mesmos toques e botões de cima, outro desenho) ----
+    const cartaoNovo = (c, secao) => {
+      const n = ordemDe.get(c.id);
+      const pz = prazoInfo(c.prazo);
+      const j = jotaDoCard(c, jota);
+      const temValor = AG_FIXAS.includes(c.ag) && !c.feito && !c.alt && j !== "ok" && !!valores;
+      const urgente = pz.urgente && !c.feito;
+      const prazo = <span className={`dn-prazo${urgente ? " urgente" : ""}`}>{urgente && Icone.raio}{c.feito ? "concluído" : pz.texto}</span>;
+      return (
+        <li key={c.id} className="dn-item">
+          <div className={`dn-card${n ? " escolhido" : ""}${c.feito || j === "ok" ? " apagado" : ""}`}>
+            <button className="dn-toque" onClick={() => tocar(c)} aria-pressed={!!n}>
+              <span className="dn-cli">
+                {n ? <span className="dn-ordem" aria-label={`Posição ${n} no pedido`}>{n}</span> : <span className={`dn-ag ag-${c.ag}`} aria-hidden="true">{SIGLAS[c.ag] ?? ""}</span>}
+                <b>{c.cli}</b>
+              </span>
+              {c.tit && <span className="dn-tit">{c.tit}</span>}
+              {(c.alt || j) && (
+                <span className="dn-estado">
+                  {c.alt && <span className="dn-pil tom-alt">alteração</span>}
+                  {j && <span className={`dn-pil dn-jota tom-${ESTADOS_JOTA[j].tom}`}>{j !== "ok" && <AvatarRosto tam={18} />}{ESTADOS_JOTA[j].texto}</span>}
+                </span>
+              )}
+              {!temValor && <span className="dn-pe">{prazo}</span>}
+            </button>
+            {temValor && <div className="dn-pe dn-pe-valor"><ValorFicha card={c} valores={valores} padroes={padroes} celular={celular} />{prazo}</div>}
+          </div>
+          <button className="dn-ler" aria-haspopup="dialog" onClick={() => (c.ag === "avulso" ? abrirAvulso((itensAv ?? []).find((a) => `avulso:${a.id}` === c.id) ?? null) : abrirCard(c, secao))}>
+            {IconeT("ler", 15, 2.2)}{c.ag === "avulso" ? "Ver e editar" : "Ver o que está escrito"}</button>
+        </li>
+      );
+    };
+    const vazioNovo = (col, sel) => {
+      if (col.avulsos && !/conclu/i.test(sel.nome)) {
+        return (
+          <div className="dn-vazio">
+            <span>Nada avulso agora.<br />Chegou pelo WhatsApp ou é do seu TikTok?</span>
+            <button className="dn-bt" onClick={() => abrirAvulso(null)}>{IconeT("mais", 16, 2.4)}Criar um</button>
+          </div>
+        );
+      }
+      return <div className="dn-vazio"><span>{col.avulsos ? "Nenhum avulso concluído ainda." : /altera/i.test(sel.nome) ? "Nenhuma alteração pedida." : col.ag === "fabio" && /demanda/i.test(sel.nome) ? "Nada novo do Fábio. Quando ele criar um card, aparece aqui." : "Nada aqui agora."}</span></div>;
+    };
+    const colunaNova = (col) => {
+      const todas = [...(col.secoes ?? []), ...(col.recolhidas ?? [])];
+      const sel = todas.find((x) => x.nome === secaoDe[col.ag]) ?? (col.secoes ?? []).find((x) => (x.cards ?? []).length) ?? todas[0];
+      const cards = sel?.cards ?? [];
+      const lido = col.avulsos ? "do seu jeito" : [col.fonte, lidoHora ? `lido às ${lidoHora}` : ""].filter(Boolean).join(" · ");
+      return (
+        <section className={`dn-col quadro-${col.ag}`} key={col.ag} aria-label={col.nome}>
+          <div className="dn-cabeca">
+            <span className="dn-ag grande" aria-hidden="true">{SIGLAS[col.ag] ?? ""}</span>
+            <h2>{col.nome}</h2>
+            {celular && !col.avulsos && col.fonte && <span className="dn-fonte">{col.fonte}</span>}
+            {col.avulsos
+              ? <button className="dn-abrir" onClick={() => abrirAvulso(null)} aria-label="Nova demanda avulsa">{IconeT("mais", 15, 2.4)}Nova</button>
+              : <a className="dn-abrir" href={col.url} target="_blank" rel="noreferrer" aria-label={`Abrir o quadro ${col.nome}`}>Abrir {Icone.abrir}</a>}
+          </div>
+          {!celular && lido && <p className="dn-lido">{lido}</p>}
+          <div className="dn-secoes" role="tablist" aria-label={`Listas de ${col.nome}`}>
+            {todas.map((x, i) => {
+              const n = (x.cards ?? []).length;
+              return (
+                <button key={`${x.nome}:${i}`} role="tab" aria-selected={x === sel} className={x === sel ? "ativa" : n ? "tem" : "zero"} onClick={() => setSecaoDe((a) => ({ ...a, [col.ag]: x.nome }))}>
+                  {x.nome}<span className="quanto">{n}</span>
+                </button>
+              );
+            })}
+          </div>
+          {sel && (cards.length ? (
+            <>
+              <ul className="dn-lista">{cards.slice(0, MAX_POR_SECAO).map((c) => cartaoNovo(c, sel.nome))}</ul>
+              {cards.length > MAX_POR_SECAO && <p className="dn-mais">E mais {cards.length - MAX_POR_SECAO} que não couberam aqui. Abra o quadro para ver todos.</p>}
+            </>
+          ) : vazioNovo(col, sel))}
+        </section>
+      );
+    };
     const visiveis = !celular || filtro === "tudo" ? colunas : colunas.filter((c) => c.ag === filtro);
+    if (DEMANDAS_NOVO) return visiveis.map((c) => colunaNova(c));
     return visiveis.map((c) => coluna(c, !celular || filtro === "tudo"));
     // `tocar` muda junto com a trava (contagem e envio), que está na lista abaixo; o pedido parado ele lê na hora
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [colunas, ordemDe, jota, secaoDe, celular, filtro, emContagem, mandando, abrirCard, abrirAvulso, itensAv, valores, padroes]);
+  }, [colunas, ordemDe, jota, secaoDe, celular, filtro, emContagem, mandando, abrirCard, abrirAvulso, itensAv, valores, padroes, lidoHora]);
 
   const ultimo = pedidos.filter((p) => !p?.conversa).at(-1); // as mensagens da conversa com o Jota não são pedido de vídeo
   const estUltimo = ultimo ? estadoDoPedido(ultimo, mac) : null;
@@ -371,6 +475,7 @@ export default function Demandas({ d, av, valores = null, padroes = null, celula
       <div className="pedido-cabeca">
         {celular && <button className="botao so-icone" onClick={fecharFolha} aria-label="Voltar para a lista">{Icone.voltar}</button>}
         <h2>Pedido ao Jota</h2>
+        {!celular && DEMANDAS_NOVO && <button className="dn-redondo leve dn-fechar" onClick={() => setPopMac(false)} aria-label="Fechar o pedido">{IconeT("x", 18, 2.4)}</button>}
         <span className="suave">{!selecao.length ? "sem card" : selecao.length === 1 ? "1 vídeo" : `${selecao.length} vídeos`}</span>
       </div>
       {celular && avisos}
@@ -474,6 +579,40 @@ export default function Demandas({ d, av, valores = null, padroes = null, celula
     <div className="dm"><div className="carregando"><p className="aviso-erro">{erroQuadros || "Não consegui ler os quadros."}</p>
       <button className="botao ouro" onClick={() => atualizarQuadros()}>Tentar de novo</button></div></div>
   );
+
+  // ---- etapa 5: a barra escura "N escolhidos / Falar o pedido" (Mac e celular) ----
+  const nEsc = selecao.length;
+  const barraNova = (
+    <div className={`dn-barra${celular ? " cel" : ""}`}>
+      <span className="dn-barra-texto">
+        <b>{nEsc ? `${nEsc} ${nEsc === 1 ? "escolhido" : "escolhidos"}` : "Nenhum escolhido"}</b>
+        <span>{nEsc ? resumoEscolhidos(selecao) : textoUltimo || "toque nos vídeos, ou só fale"}</span>
+      </span>
+      {nEsc > 0 && !travaEdicao && <button className="dn-redondo" onClick={limpar} aria-label="Tirar todos os escolhidos">{IconeT("x", 20, 2.4)}</button>}
+      {envio && <button className="dn-bt claro" onClick={desfazer}>Desfazer</button>}
+      <button className="dn-bt ouro grande" onClick={celular ? abrirFolha : () => setPopMac((x) => !x)} aria-expanded={celular ? undefined : popMac}>
+        {IconeT("mic", 20, 2.4)}{envio ? `Mandando em ${envio.restam} s` : mandando ? "Mandando…" : parado ? "Pedido parado" : "Falar o pedido"}</button>
+    </div>
+  );
+
+  if (!celular && DEMANDAS_NOVO) {
+    // Mac: as colunas na largura toda (a coluna do Jota sai de Demandas) e o pedido num balão em cima da barra
+    return (
+      <div className="dm dm-novo">
+        <h1 className="visualmente-oculto">Demandas</h1>
+        {avisosDosQuadros}
+        {faixaAvulsos}{faixaApagado}
+        {avisos}
+        <div className="dn-colunas">{colunasProntas}</div>
+        <div className="dn-pe-mac">
+          {popMac && <div className="dn-pop" role="dialog" aria-modal="true" aria-label="Pedido ao Jota" ref={balao} tabIndex={-1}>{painelPedido}</div>}
+          <div className="dn-pe-linha">{barraNova}{botaoAtualizar("dn-redondo papel so-icone")}</div>
+        </div>
+        {leitura}
+        {janelaAvulso}
+      </div>
+    );
+  }
 
   if (!celular && vaga) {
     // Mac com o Jota na lateral: os quadros ocupam a largura toda e o pedido vai para a coluna dele
@@ -580,22 +719,33 @@ export default function Demandas({ d, av, valores = null, padroes = null, celula
       {botaoAtualizar("tv-redondo so-icone")}
     </div>
   );
+  const filtrosNovos = (
+    <>
+      <nav className="dn-filtros" aria-label="Agências">
+        {[{ ag: "tudo", nome: "Todos", n: colunas.reduce((s, c) => s + contagem(c), 0) }, ...colunas.map((c) => ({ ag: c.ag, nome: c.nome, n: contagem(c) }))].map((a) => (
+          <button key={a.ag} className={filtro === a.ag ? "ativa" : undefined} onClick={() => setFiltro(a.ag)} aria-pressed={filtro === a.ag}>
+            {a.ag !== "tudo" && <span className={`dn-ag ag-${a.ag}`} aria-hidden="true">{SIGLAS[a.ag] ?? ""}</span>}{a.nome}<span className="quanto">{a.n}</span></button>
+        ))}
+      </nav>
+      <div className="dn-lidos">{lidosAs && <span><i aria-hidden="true" />{lidosAs}</span>}{botaoAtualizar("dn-redondo papel so-icone")}</div>
+    </>
+  );
   const quadrosCel = (
     <>
-      {filtrosCel}
+      {DEMANDAS_NOVO ? filtrosNovos : filtrosCel}
       {avisosDosQuadros}
       {faixaAvulsos}{faixaApagado}
       {!folha && avisos}
       <div className="dm-rola">
-        {lidosAs && <p className="fraco pequeno lidos-as">{lidosAs}</p>}
+        {!DEMANDAS_NOVO && lidosAs && <p className="fraco pequeno lidos-as">{lidosAs}</p>}
         {colunasProntas}
       </div>
-      {bandeja}
+      {DEMANDAS_NOVO ? barraNova : bandeja}
     </>
   );
   if (largo) {
     return (
-      <div className="dm cel largo">
+      <div className={`dm cel largo${DEMANDAS_NOVO ? " dm-novo" : ""}`}>
         <div className="dm-lado">{quadrosCel}</div>
         <div className="dm-leitura">{leitura || <p className="vazio dm-leitura-vazia">{IconeG("ler", 28)}Toque em “Ler o card” para ler aqui, ao lado.</p>}</div>
         {folha && pedidoCel}
@@ -604,7 +754,7 @@ export default function Demandas({ d, av, valores = null, padroes = null, celula
     );
   }
   return (
-    <div className="dm cel">
+    <div className={`dm cel${DEMANDAS_NOVO ? " dm-novo" : ""}`}>
       {quadrosCel}
       {folha && pedidoCel}
       {leitura}

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Demandas from "./demandas/Demandas.jsx";
+import Demandas, { DEMANDAS_NOVO } from "./demandas/Demandas.jsx";
 import Revisao from "./Revisao.jsx";
 import { IconeStudio, Marca, Icone, IconeG, IconeT } from "./marca.jsx";
 import { useFormato } from "./formato.js";
@@ -453,7 +453,9 @@ function Casca() {
   // fica numa coluna à direita em Demandas e no Studio de revisão (as etapas 2, 3 e 5 trocam o que vai nela); no Ritmo a
   // coluna some e a conversa abre pelo chip. Com um vídeo aberto continua a barra única do editor (etapa 4).
   const topoMac = !celular && !compacta;
-  const colunaJota = topoMac && aba !== "ritmo";
+  // etapa 5 (11/12/2026): em Demandas a coluna do Jota também sai (os quadros ganham a largura; o pedido abre num balão
+  // em cima da barra e a conversa pelo chip). Religar: DEMANDAS_NOVO = false em demandas/Demandas.jsx.
+  const colunaJota = topoMac && aba !== "ritmo" && !(DEMANDAS_NOVO && aba === "demandas");
   const lateral = LATERAL_2_0 && topoMac;
   const fina = lateral && aba === "ritmo";
   // modo: "nome" (lateral: ícone e nome curto lado a lado), "trilho" (Ritmo: nome embaixo do ícone), "icone" (barra do editor)
@@ -520,7 +522,7 @@ function Casca() {
           )}
           <section className="aba" hidden={aba !== "demandas"}>
             {celular && topoCel("Demandas")}
-            <Rede><Demandas d={d} av={av} valores={valores} padroes={ritmo.padroes} celular={celular} largo={largo} acordado={acordado} aoAtencao={setPedidoParado} travado={travado} vaga={comJota ? vagaPedido : null} aoPedido={setComPedido} /></Rede>
+            <Rede><Demandas d={d} av={av} valores={valores} padroes={ritmo.padroes} celular={celular} largo={largo} acordado={acordado} aoAtencao={setPedidoParado} travado={travado} vaga={comJota && !DEMANDAS_NOVO ? vagaPedido : null} aoPedido={setComPedido} /></Rede>
           </section>
           <section className="aba" hidden={aba !== "revisao"}>
             {celular && !tela && topoCel("Revisar")}
