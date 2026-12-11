@@ -104,6 +104,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .faixa .botao { border-color: currentColor; color: inherit; }
 .faixa-versao { flex: 0 0 auto; width: calc(100% - 56px); max-width: 1328px; margin: 0 auto 8px; }
 .cel .faixa-versao { width: auto; margin: 0 14px 8px; }
+.mac .faixa-versao { margin-top: 10px; } /* 11/12: com o topo novo ela encostava na barra */
 .faixa.neutro { background: var(--gold-wash); color: var(--gold-deep); }
 .faixa.ok { background: var(--sage-wash); color: var(--sage-deep); }
 .faixa.erro { background: var(--danger-wash); border: 1px solid var(--danger); color: var(--danger-texto); }

@@ -159,8 +159,9 @@ function useVersaoNova() {
     let ultima = 0;
     let jaConferiu = false;
     const conferir = async () => {
-      // até a primeira comparação dar certo, tenta sempre que chamado; depois, no máximo de 5 em 5 minutos
-      if (document.visibilityState !== "visible" || (jaConferiu && Date.now() - ultima < 5 * 60 * 1000)) return;
+      // até a primeira comparação dar certo, tenta sempre que chamado; depois, no máximo uma vez por minuto (11/12:
+      // eram 5 min e só no visibilitychange, e a janela do Mac atrás das outras não avisava por até 30 min)
+      if (document.visibilityState !== "visible" || (jaConferiu && Date.now() - ultima < 60 * 1000)) return;
       ultima = Date.now();
       try {
         const r = await fetch("./index.html", { cache: "no-store", signal: AbortSignal.timeout(10000) });
@@ -174,8 +175,15 @@ function useVersaoNova() {
     conferir(); // já na abertura (antes só conferia ao voltar para a frente)
     const cedo = setInterval(() => { if (!jaConferiu) conferir(); }, 30 * 1000);
     const t = setInterval(conferir, 30 * 60 * 1000);
-    document.addEventListener("visibilitychange", conferir);
-    return () => { clearInterval(cedo); clearInterval(t); document.removeEventListener("visibilitychange", conferir); };
+    // voltar para a janela do Mac (focus) e reabrir do cache do navegador (pageshow) também conferem
+    const vez = () => { conferir(); };
+    document.addEventListener("visibilitychange", vez);
+    window.addEventListener("focus", vez);
+    window.addEventListener("pageshow", vez);
+    return () => {
+      clearInterval(cedo); clearInterval(t);
+      document.removeEventListener("visibilitychange", vez); window.removeEventListener("focus", vez); window.removeEventListener("pageshow", vez);
+    };
   }, []);
   return { nova, conferida };
 }
