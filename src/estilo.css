@@ -1781,6 +1781,8 @@ html.escuro {
 .tn-dir .cfg-ancora > .botao { width: 40px; height: 40px; color: var(--ink-soft); }
 .tn-dir .tn-atualizar { width: 40px; height: 40px; color: var(--ink-soft); }
 .tn-dir .tn-atualizar .girando { display: grid; }
+.tn-atualizar-ancora { position: relative; display: inline-flex; }
+.tn-atualizar-aviso { position: absolute; top: 50px; right: -8px; z-index: 60; width: max-content; max-width: 300px; padding: 10px 14px; border-radius: 16px; background: var(--ink); color: var(--surface); font-size: 13px; line-height: 1.35; box-shadow: var(--sombra); animation: sn-chega var(--t-medio) var(--ease) both; }
 .tn-dir .cfg { top: 52px; left: auto; right: -120px; }
 .mac .tn-dir .lim-mac.no-topo { position: relative; }
 .mac .tn-dir .lim-mac.no-topo .lim-indic { height: 40px; min-height: 40px; padding: 0 14px; gap: 8px; border: 0; background: none;

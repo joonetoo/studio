@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PuxarApp from "./PuxarApp.jsx";
+import { decidir, travasDoRitmo } from "./recarregar.js";
 import Demandas, { DEMANDAS_NOVO } from "./demandas/Demandas.jsx";
 import Revisao from "./Revisao.jsx";
 import { IconeStudio, Marca, Icone, IconeG, IconeT } from "./marca.jsx";
@@ -230,6 +231,42 @@ function useTemaDoRitmo() {
 // Configurações do app (Joel, 04/12/2026): por enquanto o tema. É o MESMO tema do Ritmo (chave "ritmo-tema", só
 // aparência, guardada no aparelho): mudou aqui, o Ritmo de dentro acompanha na hora, e vice-versa.
 const TEMAS = [["claro", "Claro"], ["escuro", "Escuro"], ["auto", "Automático"]];
+// Mac (Joel, 11/12/2026: "deixa ele sempre lá em cima do lado do solzinho"): um atualizar só, ao lado do sol, que
+// atualiza a aba aberta. Demandas = os quadros; Revisão = a lista do Mac; Ritmo = recarrega só o quadro do Ritmo, e só
+// se nada estiver pela metade nele (as mesmas travas do puxar do celular, recarregar.js: salvando, campo não salvo,
+// janela aberta). O Ritmo puxa sozinho o que outro aparelho gravou; isto é o F5 dele.
+function AtualizarAba({ aba, d, r, quadroDoRitmo }) {
+  const [ritmoLendo, setRitmoLendo] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const tempo = useRef(null);
+  useEffect(() => () => clearTimeout(tempo.current), []);
+  useEffect(() => { setAviso(""); }, [aba]);
+  const avisar = (t) => { clearTimeout(tempo.current); setAviso(t); tempo.current = setTimeout(() => setAviso(""), 6000); };
+  const recarregarRitmo = () => {
+    const q = quadroDoRitmo.current;
+    let doc = null; try { doc = q?.contentDocument ?? null; } catch { /* outro endereço (teste) */ }
+    // sem conseguir olhar dentro do Ritmo não dá para saber se há algo pela metade: não recarrega (zero perda de dado)
+    if (!q || !doc) { avisar(q ? "Não consegui conferir o Ritmo, então não atualizei." : "O Ritmo ainda não abriu."); return; }
+    const dec = decidir(travasDoRitmo(doc));
+    if (dec.acao !== "pode") { avisar(`Não atualizei o Ritmo: ${dec.motivos.join("; ")}. ${dec.acao === "esperar" ? "Tente daqui a pouco." : "Termine isso e tente de novo."}`); return; }
+    setRitmoLendo(true); setAviso("");
+    const fim = () => { q.removeEventListener("load", fim); setRitmoLendo(false); };
+    q.addEventListener("load", fim);
+    setTimeout(fim, 15000); // se o load não vier, o ícone não gira para sempre
+    try { q.contentWindow.location.reload(); } catch { fim(); }
+  };
+  const lendo = aba === "demandas" ? d.lendo : aba === "revisao" ? r.lendo : ritmoLendo;
+  const rotulo = aba === "demandas" ? "Atualizar os quadros" : aba === "revisao" ? "Atualizar a lista" : "Atualizar o Ritmo";
+  const fazer = () => { setAviso(""); if (aba === "demandas") d.atualizarQuadros(); else if (aba === "revisao") r.atualizar(true); else recarregarRitmo(); };
+  return (
+    <span className="tn-atualizar-ancora">
+      <button className="botao so-icone leve tn-atualizar" onClick={fazer} disabled={lendo} aria-label={rotulo} title={lendo ? "Atualizando…" : rotulo}>
+        <span className={lendo ? "girando" : ""}>{IconeT("atualizar", 20, 2.2)}</span></button>
+      {aviso && <span className="tn-atualizar-aviso" role="status">{aviso}</span>}
+    </span>
+  );
+}
+
 function Config({ quadroDoRitmo, icone = Icone.config, rotulo = null }) {
   const [aberta, setAberta] = useState(false);
   const [tema, setTema] = useState(() => { try { return localStorage.getItem("ritmo-tema") || "auto"; } catch { return "auto"; } });
@@ -496,12 +533,8 @@ function Casca() {
           <div className="tn-marca"><IconeStudio tam={34} /><Marca tam={20} /></div>
           <nav className="tn-abas" aria-label="Abas do Studio">{botoesDasAbas("topo")}</nav>
           <div className="tn-dir">
-            {/* Joel, 11/12/2026: o atualizar de Demandas mora aqui, ao lado do sol (saiu de baixo, do lado do pedido) */}
-            {aba === "demandas" && DEMANDAS_NOVO && (
-              <button className="botao so-icone leve tn-atualizar" onClick={() => d.atualizarQuadros()} disabled={d.lendo}
-                aria-label="Atualizar os quadros" title={d.lendo ? "Lendo os quadros…" : "Atualizar os quadros"}>
-                <span className={d.lendo ? "girando" : ""}>{IconeT("atualizar", 20, 2.2)}</span></button>
-            )}
+            {/* Joel, 11/12/2026: o atualizar do Mac mora aqui, ao lado do sol, em todas as abas (saiu de cada tela) */}
+            <AtualizarAba aba={aba} d={d} r={r} quadroDoRitmo={quadro} />
             <Config quadroDoRitmo={quadro} icone={IconeT("config", 20, 2.2)} />
             <Rede><LimitesMac topo /></Rede>
             <RedeQuieta><ChipJota d={d} r={r} acordado={acordado} aoTocar={() => setCliquesJota((n) => n + 1)} /></RedeQuieta>

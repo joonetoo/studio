@@ -804,7 +804,7 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
               ))}
             </div>
             <button className="botao sn-vista" onClick={() => setVista(vista === "agora" ? "todos" : "agora")} aria-pressed={vista === "todos"}>{IconeT(vista === "agora" ? "lista" : "revisao", 18)}{vista === "agora" ? "Todos os vídeos" : "Agora"}</button>
-            <button className="botao so-icone" onClick={r.atualizar} disabled={r.lendo} aria-label="Atualizar a lista" title="Atualizar a lista"><span className={r.lendo ? "girando" : ""}>{IconeT("atualizar", 18)}</span></button>
+            {/* o atualizar do Mac foi para o topo, ao lado do sol (AtualizarAba na Casca) */}
           </div>
         </div>
         {vista === "agora" ? (
