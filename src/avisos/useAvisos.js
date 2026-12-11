@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTravaRecarregar } from "../recarregar.js";
 import { lerLinha } from "../demandas/nuvem.js";
 import { mudarAvisos } from "./nuvem.js";
 import { LINHA_AVISOS, LINHA_AVISOS_MAC, aparelhosDaLinha, comEscolha, comMinhaEntrada, comTeste, meuAparelho, nomeDoAparelho, novoIdAparelho, semMinhaEntrada, TIPOS } from "./logica.js";
@@ -44,6 +45,7 @@ export function useAvisos(aberto) {
   const [ok, setOk] = useState(null); // a última leitura deu certo?
   const [ligando, setLigando] = useState(false);
   const [ocupado, setOcupado] = useState(""); // o tipo (ou "teste") que está gravando agora
+  useTravaRecarregar(!!ocupado, "um aviso está gravando", true);
   const [erro, setErro] = useState("");
   const [id, setId] = useState(lerId);
   const consertou = useRef(false);

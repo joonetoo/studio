@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTravaRecarregar } from "../recarregar.js";
 import { enderecoDaCopia, mandarRevisao } from "../demandas/nuvem.js";
 import { agenciaDe, detalhe as detalheDoNome, etiqueta, nomeUnico } from "./logica.js";
 import { acaoDaRevisao, antesDoItem, comRespostas, conferirCarimbo, emOrdemDeTempo, envioAceito, envioDeAgora, marcaNotasEdicao, notasDaEdicao, rascunhoLivre, relogio, rascunhoVazio, tempoCurto, TIPOS_NOTA_EDICAO } from "./celular.js";
@@ -137,6 +138,7 @@ export default function TelaDoVideo({ v, det, enviados, aoFechar, aoMandado = nu
   const [lerTudo, setLerTudo] = useState(false);
   const [confirma, setConfirma] = useState(null); // "mandar" | "aprovar"
   const [mandando, setMandando] = useState(false);
+  useTravaRecarregar(mandando, "a revisão do vídeo está sendo mandada", true);
   const [aviso, setAviso] = useState(() => (recuperouAgora(v.slug) ? { texto: "A nota que você escreveu na tela cheia e não salvou entrou nas notas.", tom: "neutro" } : null)); // { texto, tom }
   // Mandou os ajustes: a tela fecha e o vídeo fica apagado na lista, "com o Jota" (Joel, 06/12/2026). Fecha só DEPOIS de
   // o rascunho com o envio ter sido guardado no aparelho (o `mudar` grava ao desenhar; fechar antes perderia a gravação).

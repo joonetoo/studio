@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTravaRecarregar } from "./recarregar.js";
 import { createPortal } from "react-dom";
 import { horaCurta } from "./demandas/logica.js";
 import { agenciaDe, aprovadosHoje, detalhe, emEdicao, estaParaRevisar, estadoCurto, estadoDaCopia, etiqueta, nomeUnico, porMes, quando, soDaAgencia } from "./revisao/logica.js";
@@ -341,6 +342,7 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
   // interruptor do celular (09/12/2026): só o app grava a linha; a ponte só lê. Linha ausente = todos ligados (como antes)
   const chave = useMemo(() => chaveDe(r.celular), [r.celular]);
   const [cel, setCel] = useState({ gravando: false, erro: null, confirmar: false });
+  useTravaRecarregar(cel.gravando, "a cópia do celular está gravando", true);
   const { gravouCelular } = r;
   const mudarCel = useCallback(async (acao, slug = null) => {
     setCel({ gravando: true, erro: null, confirmar: false });

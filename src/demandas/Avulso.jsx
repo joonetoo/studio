@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useTravaRecarregar } from "../recarregar.js";
 import { ORIGENS, lerValor, novoId, valorTexto } from "./avulsos.js";
 import { prazoInfo } from "./logica.js";
 import { Icone } from "../marca.jsx";
@@ -29,6 +30,7 @@ export default function Avulso({ avulso, aoFechar, salvar, concluir, apagar, aoP
   useEffect(() => { if (!guarda) return; try { if (temTexto(f)) localStorage.setItem(CHAVE_RASC, JSON.stringify(f)); else localStorage.removeItem(CHAVE_RASC); } catch { /* ok */ } }, [guarda, f]);
   const [erro, setErro] = useState("");
   const [gravando, setGravando] = useState(false);
+  useTravaRecarregar(gravando, "um avulso está gravando", true);
   const fechar = useRef(null);
   const primeiro = useRef(null);
   const muda = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));

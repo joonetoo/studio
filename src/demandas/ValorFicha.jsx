@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useTravaRecarregar } from "../recarregar.js";
 import { clienteDoCard, lerValor, reaisCurto, valorDoCard } from "../revisao/valores.js";
 
 // A faixa "Valor no Ritmo" embaixo do card de um cliente fixo em Demandas (Joel, 10/12/2026; mockup aprovado
@@ -14,6 +15,8 @@ export default function ValorFicha({ card, valores, padroes, celular }) {
   const [texto, setTexto] = useState("");
   const [lembrar, setLembrar] = useState(true);
   const [ocupado, setOcupado] = useState(false);
+  useTravaRecarregar(editando, "um valor está aberto para editar");
+  useTravaRecarregar(ocupado, "um valor está gravando", true);
   const [erro, setErro] = useState("");
   const campo = useRef(null);
   useEffect(() => { if (editando) campo.current?.focus(); }, [editando]);

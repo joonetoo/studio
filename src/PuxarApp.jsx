@@ -1,0 +1,97 @@
+// Puxar para recarregar o app inteiro no celular (regras e travas em recarregar.js).
+// Ouve o toque na casca e dentro do quadro do Ritmo (mesmo endereço). Nunca segura a rolagem (ouvintes passivos):
+// só desenha a bolinha e, ao soltar depois do limite, recarrega se nada estiver pela metade.
+import { useEffect, useRef, useState } from "react";
+import { LUGARES_SEM_PUXAR, PUXAR_LIMITE, decidir, direcaoDoGesto, noTopo, puxadoDe, soltouParaRecarregar, travasAgora, travasDoRitmo } from "./recarregar.js";
+import { Icone } from "./marca.jsx";
+
+const ESPERA_MS = 4000;
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export default function PuxarApp({ ligado, quadroRitmo }) {
+  const [puxado, setPuxado] = useState(0);
+  const [aviso, setAviso] = useState(null); // { texto, erro }
+  const atual = useRef(0);
+  const gesto = useRef(null);
+  const ocupado = useRef(false);
+  const tempoAviso = useRef(null);
+
+  useEffect(() => {
+    if (!ligado) return undefined;
+    const mudar = (p) => { atual.current = p; setPuxado(p); };
+    const parar = () => { gesto.current = null; if (atual.current) mudar(0); };
+    const avisar = (texto, erro = false, ms = 0) => {
+      clearTimeout(tempoAviso.current); setAviso({ texto, erro });
+      if (ms) tempoAviso.current = setTimeout(() => setAviso(null), ms);
+    };
+    const docDoRitmo = () => { try { return quadroRitmo.current?.contentDocument ?? null; } catch { return null; } };
+    const olhar = () => decidir([...travasAgora(), ...travasDoRitmo(docDoRitmo())]);
+    const tentar = async () => {
+      if (ocupado.current) return;
+      ocupado.current = true;
+      let d = olhar();
+      if (d.acao === "esperar") {
+        avisar(`Esperando gravar: ${d.motivos.join(", ")}…`);
+        const ate = Date.now() + ESPERA_MS;
+        while (d.acao === "esperar" && Date.now() < ate) { await dormir(250); d = olhar(); }
+      }
+      if (d.acao === "pode") { avisar("Recarregando…"); window.location.reload(); return; }
+      ocupado.current = false;
+      avisar(`Não recarreguei: ${d.motivos.join("; ")}. ${d.acao === "esperar" ? "Puxe de novo daqui a pouco." : "Termine isso e puxe de novo."}`, true, 7000);
+    };
+    const travado = () => {
+      const c = document.querySelector(".casca");
+      return !c || c.classList.contains("com-teclado") || c.classList.contains("com-video");
+    };
+    const comeco = (doc) => (e) => {
+      gesto.current = null;
+      if (ocupado.current || e.touches.length !== 1 || travado()) return;
+      const alvo = e.target?.nodeType === 1 ? e.target : e.target?.parentElement;
+      if (!alvo || alvo.closest(LUGARES_SEM_PUXAR) || !noTopo(alvo, doc)) return;
+      const t = e.touches[0];
+      gesto.current = { x: t.clientX, y: t.clientY, alvo, doc, dir: "indeciso" };
+    };
+    const mexeu = (e) => {
+      const g = gesto.current;
+      if (!g) return;
+      if (e.touches.length !== 1) { parar(); return; }
+      const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+      if (g.dir === "indeciso") { g.dir = direcaoDoGesto(dx, dy); if (g.dir === "outro") { parar(); return; } if (g.dir === "indeciso") return; }
+      if (!noTopo(g.alvo, g.doc)) { parar(); return; } // a lista andou: era rolagem, não puxar
+      mudar(puxadoDe(dy));
+    };
+    const soltou = () => { const p = atual.current; const valia = !!gesto.current; parar(); if (valia && soltouParaRecarregar(p)) tentar(); };
+    const ligados = [];
+    const ligar = (doc) => {
+      const op = { passive: true, capture: true };
+      const ini = comeco(doc);
+      doc.addEventListener("touchstart", ini, op); doc.addEventListener("touchmove", mexeu, op);
+      doc.addEventListener("touchend", soltou, op); doc.addEventListener("touchcancel", parar, op);
+      ligados.push({ doc, tirar: () => { doc.removeEventListener("touchstart", ini, op); doc.removeEventListener("touchmove", mexeu, op); doc.removeEventListener("touchend", soltou, op); doc.removeEventListener("touchcancel", parar, op); } });
+    };
+    ligar(document);
+    // o quadro do Ritmo abre depois e pode recarregar sozinho: liga no documento dele quando aparecer ou mudar
+    let docRitmo = null, tirarRitmo = null;
+    const vigia = setInterval(() => {
+      const doc = docDoRitmo();
+      if (doc === docRitmo) return;
+      tirarRitmo?.(); tirarRitmo = null; docRitmo = doc;
+      if (doc) { ligar(doc); tirarRitmo = ligados.pop().tirar; }
+    }, 1500);
+    return () => { clearInterval(vigia); tirarRitmo?.(); ligados.forEach((l) => l.tirar()); clearTimeout(tempoAviso.current); };
+  }, [ligado, quadroRitmo]);
+
+  if (!ligado || (!puxado && !aviso)) return null;
+  const pronto = soltouParaRecarregar(puxado);
+  return (
+    <div className="puxar-app" aria-live="polite">
+      {puxado > 0 && (
+        <div className="puxar-desce" style={{ transform: `translateY(${puxado - 60}px)`, opacity: Math.min(1, puxado / (PUXAR_LIMITE * 0.6)) }}>
+          <span className={`puxar-bola${pronto ? " pronto" : ""}`}><span style={{ transform: `rotate(${puxado * 3}deg)` }}>{Icone.atualizar}</span></span>
+          <span className="puxar-dica">{pronto ? "Solte para recarregar o app" : "Puxe para recarregar"}</span>
+        </div>
+      )}
+      {!puxado && aviso && <p className={`puxar-aviso${aviso.erro ? " erro" : ""}`} role={aviso.erro ? "alert" : "status"}>{aviso.texto}</p>}
+    </div>
+  );
+}

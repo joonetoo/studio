@@ -3,6 +3,7 @@
 // prontas e a barra de fala. Mandar usa o MESMO caminho de sempre (j.enviar: nuvem → ponte → caixinha → conversa do
 // Jota). A janela antiga continua em Jota.jsx (CONVERSA_NOVA).
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTravaRecarregar } from "../recarregar.js";
 import { IconeT } from "../marca.jsx";
 import { useDitado } from "../ditado.js";
 import { AvatarRosto, CenaJota } from "./Avatar.jsx";
@@ -86,6 +87,8 @@ export function BarraDeFala({ j, falar = 0, foco, paraEManda = false }) {
   useEffect(() => { setDesde(ouvindo ? Date.now() : null); if (!ouvindo) return undefined; const k = setInterval(() => tique((x) => x + 1), 1000); return () => clearInterval(k); }, [ouvindo]);
   const [pronta, setPronta] = useState(null); // { texto, fim }
   const prontaRef = useRef(null);
+  useTravaRecarregar(!!pronta, "uma pergunta pronta está na contagem do Desfazer");
+  useTravaRecarregar(ouvindo, "o microfone da conversa está ouvindo");
   const jRef = useRef(j);
   jRef.current = j;
   const soltarPronta = () => { const p = prontaRef.current; if (!p) return; prontaRef.current = null; setPronta(null); jRef.current.enviar(p.texto); };

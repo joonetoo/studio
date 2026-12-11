@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import PuxarApp from "./PuxarApp.jsx";
 import Demandas, { DEMANDAS_NOVO } from "./demandas/Demandas.jsx";
 import Revisao from "./Revisao.jsx";
 import { IconeStudio, Marca, Icone, IconeG, IconeT } from "./marca.jsx";
@@ -547,6 +548,7 @@ function Casca() {
         )}
       </div>
       {barra4 && <nav className="barra barra-4" aria-label="Lugares do Studio"><div className="barra-pilula">{botoesCel}</div></nav>}
+      {celular && <PuxarApp ligado quadroRitmo={quadro} />}
     </div>
   );
 }
