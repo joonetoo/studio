@@ -425,6 +425,18 @@ export default function Revisao({ d, r, celular, largo = false, acordado, ativa,
         return;
       }
       if (typeof dd.solto === "string") { setSaindo((s) => (s?.id === dd.solto ? null : s)); return; }
+      // 11/12/2026: o editor nunca mostra a página inicial do 3200 aqui dentro (o "studio velho" que aparecia do nada,
+      // minutos depois de aprovar). Aprovou e o Jota recebeu, ou a inicial abriu no quadro: volta para a Lista com um aviso.
+      if (dd.inicio === true || typeof dd.aprovado === "string") {
+        const v = abertoRef.current;
+        if (!v) return;
+        if (typeof dd.aprovado === "string" && dd.inicio !== true && dd.aprovado !== v.slug) return;
+        const nome = detalhe(v).split(" · ")[0] || nomeUnico(v);
+        setVideo(null);
+        reler();
+        setAvisoEnvio({ texto: typeof dd.aprovado === "string" ? `${nome} aprovado: saiu de “Para revisar”.` : "O editor voltou para o começo dele; voltei para a Lista.", em: Date.now() });
+        return;
+      }
       if (!abertoRef.current) return;
       // Studio novo: o editor conta também como estão os botões de mandar e aprovar (a barra de cima desenha os dois)
       const ac = EDITOR_NOVO && dd.acoes && typeof dd.acoes === "object" ? dd.acoes : null;
