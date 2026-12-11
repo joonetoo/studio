@@ -2507,13 +2507,17 @@ a.cn-rv-card:active .sn-play { background: var(--play); }
 .cel .rv.cn-rv > .cn-rv-filtro.pilula button:first-child { padding: 0 16px; }
 .cel .rv.cn-rv > .cn-rv-filtro.pilula button.ativa { background: var(--ink); color: var(--surface); }
 
-/* ---- puxar para recarregar no celular = puxar NATIVO do Chrome (11/12/2026; PuxarApp.jsx + recarregar.js) ----
-   html.puxar-nativo só existe no celular. Libera o puxar do Chrome na página e nas caixas que rolam (antes "contain"
-   segurava o gesto), menos nas telas por cima (folha, janela, tela cheia, vídeo), que seguem presas.
-   html.sem-puxar: algo pela metade ou tela por cima → o Chrome não recarrega. */
-html.puxar-nativo, html.puxar-nativo body { overscroll-behavior-y: auto; }
-html.puxar-nativo .casca:not(.com-video) *:not(:is([aria-modal="true"], .folha, .tv-ch, .tv-esc, .tv-ch-folha, [aria-modal="true"] *, .folha *, .tv-ch *, .tv-esc *, .tv-ch-folha *)) { overscroll-behavior-y: auto !important; }
-html.puxar-nativo.sem-puxar, html.puxar-nativo.sem-puxar body { overscroll-behavior-y: none; }
-.puxar-app { position: fixed; z-index: 120; top: calc(env(safe-area-inset-top) + 6px); left: 0; right: 0; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+/* ---- puxar para recarregar o app inteiro (celular; PuxarApp.jsx + recarregar.js) ----
+   É nosso (o puxar nativo do Chrome segue desligado pelo html { overscroll-behavior: none }). Círculo que desce do
+   topo com a seta girando, como o do Chrome, nas cores do Studio. */
+.puxar-app { position: fixed; z-index: 120; top: env(safe-area-inset-top); left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
+.puxar-desce { display: flex; flex-direction: column; align-items: center; will-change: transform; }
+.puxar-bola { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--surface); color: var(--ink-soft); box-shadow: 0 2px 4px rgba(31, 28, 23, .18), 0 6px 18px rgba(31, 28, 23, .22); transition: color 120ms ease-out; }
+.puxar-bola.pronto { color: var(--ink); }
+.puxar-bola svg { display: block; }
+.puxar-gira { animation: puxar-gira 0.8s linear infinite; }
+@keyframes puxar-gira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .puxar-gira { animation-duration: 1.6s; } }
+html.escuro .puxar-bola { background: var(--wash); box-shadow: 0 2px 6px rgba(0, 0, 0, .45), 0 8px 20px rgba(0, 0, 0, .35); }
 .puxar-aviso { max-width: calc(100% - 32px); margin: 0; padding: 10px 16px; border-radius: 18px; background: var(--ink); color: var(--surface); font-size: 13.5px; line-height: 1.35; text-align: center; box-shadow: var(--sombra-folha, 0 8px 24px rgba(31, 28, 23, .25)); animation: sn-chega var(--t-medio) var(--ease) both; }
 .puxar-aviso.erro { background: var(--coral-wash); color: var(--coral-texto); }

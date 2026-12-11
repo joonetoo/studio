@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PuxarApp from "./PuxarApp.jsx";
-import { decidir, travasDoRitmo } from "./recarregar.js";
+import { decidir, livreParaAtualizar, travasAgora, travasDoRitmo } from "./recarregar.js";
 import Demandas, { DEMANDAS_NOVO } from "./demandas/Demandas.jsx";
 import Revisao from "./Revisao.jsx";
 import { IconeStudio, Marca, Icone, IconeG, IconeT } from "./marca.jsx";
@@ -178,6 +178,29 @@ function useVersaoNova() {
     return () => { clearInterval(cedo); clearInterval(t); document.removeEventListener("visibilitychange", conferir); };
   }, []);
   return { nova, conferida };
+}
+
+// Celular (11/12/2026, o Joel testou um build velho sem saber): com versão nova publicada, o app se atualiza sozinho
+// assim que estiver livre (livreParaAtualizar: nada pela metade, nada aberto por cima, sem campo em foco). Sem poder
+// olhar dentro do Ritmo, não atualiza. Se acabou de atualizar e a página publicada ainda não mudou (cache do GitHub),
+// não insiste por 3 min; a faixa "Saiu uma versão nova" continua para o toque.
+function useAtualizarSozinho(ligado, nova, quadro) {
+  useEffect(() => {
+    if (!ligado || !nova) return undefined;
+    let ultimo = 0;
+    try { ultimo = Number(sessionStorage.getItem("studio-atualizou-sozinho")) || 0; } catch { /* ok */ }
+    if (Date.now() - ultimo < 3 * 60 * 1000) return undefined;
+    const t = setInterval(() => {
+      const q = quadro.current;
+      let doc = null;
+      if (q) { try { doc = q.contentDocument; } catch { return; } if (!doc) return; }
+      if (!livreParaAtualizar(document, [...travasAgora(), ...travasDoRitmo(doc)])) return;
+      clearInterval(t);
+      try { sessionStorage.setItem("studio-atualizou-sozinho", String(Date.now())); } catch { /* ok */ }
+      window.location.reload();
+    }, 2000);
+    return () => clearInterval(t);
+  }, [ligado, nova, quadro]);
 }
 
 // O Ritmo guarda no aparelho ("caixa de saída") a edição que ainda não chegou na nuvem e reenvia ao abrir.
@@ -392,6 +415,7 @@ function Casca() {
   }, []);
   const [, setMinuto] = useState(0);
   const quadro = useRef(null);
+  useAtualizarSozinho(celular, versaoNova, quadro);
 
   // ---- aprovou no Studio de revisão → lança no Ritmo (etapa 3, 04/12/2026) ----
   // A casca só PEDE; quem lança e grava é o Ritmo, pelo caminho protegido dele, e é o livro dele que diz o que já
@@ -589,7 +613,7 @@ function Casca() {
         <main className="palco">
           {celular && (
             <section className="aba aba-jota" hidden={aba !== "jota"}>
-              <Rede><TelaJota d={d} r={r} acordado={acordado} largo={largo} naFrente={aba === "jota"} abrirConversa={toque.jota + cliquesJota} topo={largo ? null : topoCel("Jota", <Config cel quadroDoRitmo={quadro} icone={IconeT("config", 20, 2.2)} />)}
+              <Rede><TelaJota d={d} r={r} acordado={acordado} largo={largo} naFrente={aba === "jota"} abrirConversa={toque.jota + cliquesJota} topo={largo ? null : topoCel("Jota", <Config cel quadroDoRitmo={quadro} icone={IconeG("config", 24)} />)}
                 extras={<><Rede><LimitesCelular /></Rede>{!largo && <Config cel quadroDoRitmo={quadro} icone={IconeG("config", 24)} />}</>} /></Rede>
             </section>
           )}

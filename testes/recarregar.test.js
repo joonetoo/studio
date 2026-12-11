@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { PUXAR_LIMITE, PUXAR_MAX, decidir, direcaoDoGesto, puxadoDe, puxarDesligado, soltouParaRecarregar, telaSemPuxar, travar, travasAgora } from "../src/recarregar.js";
+import { PUXAR_LIMITE, PUXAR_MAX, decidir, direcaoDoGesto, puxadoDe, livreParaAtualizar, soltouParaRecarregar, telaSemPuxar, travar, travasAgora } from "../src/recarregar.js";
 
 describe("puxar para recarregar o app", () => {
   it("subir o dedo não puxa; a faixa anda metade do dedo, até o máximo", () => {
@@ -31,11 +31,6 @@ describe("puxar para recarregar o app", () => {
     soltar();
     expect(travasAgora().length).toBe(antes);
   });
-  it("puxar nativo: desliga com qualquer trava (até a que só espera gravar) ou tela por cima", () => {
-    expect(puxarDesligado([], null)).toBe(false);
-    expect(puxarDesligado([{ motivo: "gravando", espera: true }], null)).toBe(true);
-    expect(puxarDesligado([], "teclado aberto")).toBe(true);
-  });
   it("tela por cima: teclado, vídeo, folha e janela desligam; a casca sozinha não", () => {
     document.body.innerHTML = '<div class="casca cel pe"><section class="aba"><p>lista</p></section></div>';
     expect(telaSemPuxar(document)).toBe(null);
@@ -48,5 +43,19 @@ describe("puxar para recarregar o app", () => {
     expect(telaSemPuxar(document)).toBe("tela por cima");
     document.body.innerHTML = "";
     expect(telaSemPuxar(document)).toBe("sem casca");
+  });
+  it("versão nova: só atualiza sozinho com tudo livre", () => {
+    document.body.innerHTML = '<div class="casca cel pe"><section class="aba"><input id="c"></section></div>';
+    expect(livreParaAtualizar(document, [])).toBe(true);
+    expect(livreParaAtualizar(document, [{ motivo: "gravando", espera: true }])).toBe(false);
+    document.getElementById("c").focus();
+    expect(livreParaAtualizar(document, [])).toBe(false);
+    document.getElementById("c").blur();
+    document.querySelector(".aba").insertAdjacentHTML("beforeend", '<div role="dialog" aria-modal="true"></div>');
+    expect(livreParaAtualizar(document, [])).toBe(false);
+    document.body.innerHTML = '<div class="casca cel pe com-video"></div>';
+    expect(livreParaAtualizar(document, [])).toBe(false);
+    document.body.innerHTML = '<div class="casca cel pe"></div><div class="puxar-app"></div>';
+    expect(livreParaAtualizar(document, [])).toBe(false);
   });
 });

@@ -71,10 +71,9 @@ export function noTopo(alvo, doc) {
   return (doc.scrollingElement?.scrollTop ?? 0) <= 0;
 }
 
-// ---- puxar NATIVO do Chrome (como no Oink, pedido do Joel em 11/12/2026) ----
-// Quem recarrega é o próprio Chrome (o círculo azul). O app só desliga esse puxar enquanto há algo pela metade
-// (classe "sem-puxar" no <html>, que põe overscroll-behavior-y: none) e diz por quê quando ele tenta.
-// Telas abertas por cima onde o arrastar é da própria tela (folha, janela, tela cheia, vídeo): também desliga.
+// ---- telas por cima (folha, janela, tela cheia, vídeo) e teclado aberto ----
+// Usado pela atualização automática (versão nova): só recarrega sozinho com nada disso aberto.
+// (O puxar nativo do Chrome, tentado em f5c55ad, não funcionou no Android do Joel e saiu em 11/12/2026.)
 export const TELAS_POR_CIMA = '[aria-modal="true"], .folha, .tv-ch, .tv-esc, .tv-ch-folha';
 export function telaSemPuxar(doc) {
   const c = doc.querySelector(".casca");
@@ -84,5 +83,15 @@ export function telaSemPuxar(doc) {
   if (doc.querySelector(TELAS_POR_CIMA)) return "tela por cima";
   return null;
 }
-// O puxar nativo fica desligado agora? (qualquer trava, mesmo a que só espera gravar, ou tela por cima)
-export const puxarDesligado = (travasJuntas, tela) => !!tela || travasJuntas.length > 0;
+
+// Versão nova publicada (celular, 11/12/2026): o app se atualiza sozinho, mas só com nada pela metade e nada aberto
+// por cima: app na frente, sem trava (inclusive as do Ritmo), sem folha/janela/vídeo/teclado, sem campo em foco e
+// sem o dedo puxando.
+export function livreParaAtualizar(doc, travasJuntas) {
+  if (doc.visibilityState !== "visible") return false;
+  if (telaSemPuxar(doc)) return false;
+  if (doc.querySelector(".puxar-app")) return false;
+  const a = doc.activeElement;
+  if (a && a.closest?.('input, textarea, select, [contenteditable="true"]')) return false;
+  return decidir(travasJuntas).acao === "pode";
+}
