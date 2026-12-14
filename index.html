@@ -1,40 +1,44 @@
 <!doctype html>
 <html lang="pt-BR">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-    <title>Studio de produção</title>
-    <link rel="icon" type="image/png" href="favicon-v3.png" />
-    <link rel="apple-touch-icon" href="icon-192-v3.png" />
-    <link rel="manifest" href="manifest.json" />
-    <meta name="theme-color" content="#E2D9C5" />
-    <script>
-      /* mesmo tema do Ritmo (Claro / Escuro / Automático), guardado no aparelho: só aparência */
-      (function () {
-        try {
-          var t = localStorage.getItem("ritmo-tema") || "auto";
-          var e = t === "escuro" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
-          if (e) {
-            document.documentElement.classList.add("escuro");
-            var m = document.querySelector("meta[name=theme-color]");
-            if (m) m.content = "#272420";
-          }
-        } catch (x) {}
-      })();
-    </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="./assets/index-BOH48r5c.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-G_dom5CZ.css">
-  </head>
-  <body>
-    <!-- o que aparece no primeiro instante, antes do código chegar: o fundo do tema e o ícone (sem tela branca) -->
-    <style>
-      html, body { margin: 0; background: #E2D9C5; }
-      html.escuro, html.escuro body { background: #272420; }
-      .abrindo { display: flex; align-items: center; justify-content: center; height: 100vh; height: 100dvh; }
-    </style>
-    <div id="root"><div class="abrindo"><svg width="76" height="76" viewBox="0 0 100 100" aria-label="Abrindo o Studio de produção" role="img"><rect width="100" height="100" rx="28" fill="#18150F"/><rect x="20" y="27" width="36" height="13" rx="6.5" fill="#9CB9EC"/><rect x="38" y="43.5" width="42" height="13" rx="6.5" fill="#FAF5E8"/><rect x="20" y="60" width="28" height="13" rx="6.5" fill="#F08A5D"/><rect x="55.5" y="17" width="5" height="66" rx="2.5" fill="#F6CC4A"/><circle cx="58" cy="18" r="7" fill="#F6CC4A"/></svg></div></div>
-  </body>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>O Studio mudou para o TakeOne</title>
+<link rel="icon" type="image/png" href="favicon-v3.png" />
+<meta name="theme-color" content="#1d1b18" />
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+         background: #f4f1ea; color: #23201b;
+         font: 17px/1.5 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
+  main { max-width: 26rem; padding: 2rem 1.5rem; }
+  h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 .75rem; }
+  p { margin: 0 0 1.25rem; color: #4a453c; }
+  a.ir { display: inline-block; padding: .8rem 1.3rem; border-radius: .7rem;
+         background: #c2410c; color: #fff8f0; text-decoration: none; font-weight: 600; }
+  small { display: block; margin-top: 2rem; color: #6b6458; }
+  small a { color: inherit; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #1d1b18; color: #f1ece2; }
+    p { color: #cfc7b8; } small { color: #a39b8c; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>O Studio mudou para o TakeOne</h1>
+  <p>Desde 14/12/2026, demandas, revisão e lançamentos ficam no TakeOne.</p>
+  <a class="ir" href="/takeone/">Abrir o TakeOne</a>
+  <small>Orçamentos e histórico antigo: <a href="ritmo/">Ritmo (só leitura)</a></small>
+</main>
+<script>
+  // tira o guarda-esqueleto velho deste endereço (o do Ritmo, em ritmo/, fica)
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => {
+      if (!new URL(r.scope).pathname.includes('/ritmo/')) r.unregister();
+    }));
+  }
+  if (window.caches) caches.keys().then(ks => ks.filter(k => k.startsWith('studio-esqueleto:')).forEach(k => caches.delete(k)));
+</script>
+</body>
 </html>
